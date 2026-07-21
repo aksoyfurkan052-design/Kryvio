@@ -1,6 +1,6 @@
 # Kryvio Build Week Commit Evidence
 
-## Status: PUBLICATION SNAPSHOT PREPARED; HISTORICAL PROVENANCE BLOCKED
+## Status: PUBLICATION SNAPSHOT COMMITTED; HISTORICAL PROVENANCE BLOCKED
 
 The original workspace had an empty outer `.git` directory and no nested repository. The private GitHub repository was confirmed empty, then cloned into `C:\Users\aksoy\Downloads\Kryvio-submission`. A reviewed source snapshot is prepared there for the first publication commit.
 
@@ -10,7 +10,7 @@ The original workspace had an empty outer `.git` directory and no nested reposit
 - Candidate snapshot: 901 non-ignored files
 - Excluded: local environment files, logs, APK/AAB, generated builds, private QA artifacts, local Android configuration, and credentials
 
-The first commit will prove only the publication time of this snapshot. It cannot reconstruct the missing earlier history or separate pre-existing work from eligible Build Week work. No earlier hashes, dates, branches, or authors are invented.
+The first commit proves only the publication time of this snapshot. It cannot reconstruct the missing earlier history or separate pre-existing work from eligible Build Week work. No earlier hashes, dates, branches, or authors are invented.
 
 ## Official Window
 
@@ -22,7 +22,7 @@ The first commit will prove only the publication time of this snapshot. It canno
 
 | Commit | Date | Title | Build Week relevance | Feature |
 | --- | --- | --- | --- | --- |
-| PENDING | 2026-07-21 | Submission snapshot prepared | Publication only; not historical Build Week proof | Reviewed source snapshot |
+| `854e3c222cd02f22ea29486df469f704fd7fc58d` | 2026-07-21T15:03:36+02:00 | `chore: publish Build Week submission snapshot` | Publication only; not historical Build Week proof | 901 reviewed source files, 76,533 inserted lines |
 
 ## Recovery Procedure Used
 
@@ -32,7 +32,7 @@ The first commit will prove only the publication time of this snapshot. It canno
 4. Only reviewed source files were copied into the clone.
 5. Candidate tracked files and ignore behavior were inspected before staging.
 6. A high-confidence current-tree secret scan returned no candidate filename hits.
-7. Publication commit and push remain pending until a Git author identity is configured.
+7. Publication commit `854e3c222cd02f22ea29486df469f704fd7fc58d` was created with the configured GitHub no-reply identity.
 8. Historical feature attribution remains blocked because no earlier commits exist.
 
 ```powershell
@@ -56,7 +56,7 @@ The UTC offset in the first command reflects Pacific Daylight Time during July 2
 
 ## Required Snapshot Record
 
-After the publication commit, replace the pending row with its real hash and committer date:
+The publication snapshot record above contains the real hash and committer date. Future changes must be recorded separately rather than rewriting this boundary.
 
 | Commit hash | ISO date | Title | Prior state | New state | Files | Tests | Codex session evidence | GPT-5.6 evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
