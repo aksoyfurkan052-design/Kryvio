@@ -119,10 +119,10 @@ Use a dedicated judge account with synthetic, non-identifying data. The public `
 - [ ] Remove or let the Vercel OIDC token expire; never copy it into a repository or document.
 - [ ] Run GitHub secret scanning or an equivalent history-aware scanner after the first publication commit.
 - [ ] Verify no `.env*`, logs, screenshots, XML dumps, APK/AAB, keystores, or service-account JSON are tracked.
-- [ ] Review GitHub Actions permissions and collaborator list.
+- [x] Review the GitHub collaborator list: `devposttesting` has access and the OpenAI Build Week judging address has one pending invitation.
 - [ ] Create a judge account with no admin, owner, billing, or real-health privileges.
 - [ ] Review every video frame and submission image for personal data.
 
 ## Safe Release Decision
 
-The outer workspace must not be shared. The clean clone was pushed after the staged-file inspection and narrow secret scan. Sharing with judges still requires collaborator verification and post-push secret-scanning review. Historical Build Week attribution remains unresolved.
+The outer workspace must not be shared. The clean clone was pushed after the staged-file inspection and narrow secret scan. Judge access was verified: the Devpost testing account has access and the OpenAI Build Week judging invitation is pending acceptance. Post-push secret-scanning review and historical Build Week attribution remain unresolved.

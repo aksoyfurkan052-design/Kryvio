@@ -11,9 +11,9 @@ Last audited: 2026-07-21, Europe/Vienna
 - [x] README contains setup, architecture, limitations, test commands, and Build Week disclosure.
 - [x] Reviewed source snapshot has been pushed to the repository.
 - [x] Repository contains actual files, README, and a reproducible lock file.
-- [ ] `testing@devpost.com` has repository access.
-- [ ] `build-week-event@openai.com` has repository access.
-- [ ] GitHub collaborator list has been verified after sudo/2FA confirmation.
+- [x] `testing@devpost.com` resolves to the `devposttesting` GitHub account and has repository access.
+- [x] `build-week-event@openai.com` has a pending repository invitation.
+- [x] GitHub collaborator list was verified in the authenticated repository settings.
 - [ ] History-aware secret scan is complete.
 - [ ] Build Week commit boundary is supported by trustworthy dated evidence.
 
@@ -63,7 +63,7 @@ Last audited: 2026-07-21, Europe/Vienna
 
 Highest-priority blockers:
 
-1. Give the two required judging addresses access to the private repository.
+1. Confirm acceptance of the pending `build-week-event@openai.com` repository invitation.
 2. Resolve the parent/guardian entrant mismatch.
 3. Add the public under-three-minute YouTube demo and privacy-reviewed screenshots.
 4. Verify the claimed GPT-5.6 task and Build Week provenance.
