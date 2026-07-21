@@ -32,7 +32,7 @@ The account must:
 - have legal/onboarding state completed only with synthetic values;
 - remain available free of charge through the judging period.
 
-**Current status:** credentials have not been supplied to this repository audit.
+**Current status:** a dedicated synthetic Ultra beta account was created, auto-confirmed, calibrated with non-identifying values, and verified through the deployed login, legal gate, onboarding completion, starter-plan creation, and dashboard bootstrap. Credentials are stored only in the private Devpost judge field and are intentionally absent from the repository.
 
 ## Fastest Test Path
 
@@ -192,4 +192,3 @@ Do not use private symptoms or personal health details in the prompt.
 - Do not reuse the owner account.
 - Do not grant billing, admin, or service-role privileges.
 - Review notification content and screenshots before sharing.
-

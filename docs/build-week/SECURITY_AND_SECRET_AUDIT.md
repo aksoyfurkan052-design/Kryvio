@@ -120,7 +120,7 @@ Use a dedicated judge account with synthetic, non-identifying data. The public `
 - [ ] Run GitHub secret scanning or an equivalent history-aware scanner after the first publication commit.
 - [ ] Verify no `.env*`, logs, screenshots, XML dumps, APK/AAB, keystores, or service-account JSON are tracked.
 - [x] Review the GitHub collaborator list: `devposttesting` has access and the OpenAI Build Week judging address has one pending invitation.
-- [ ] Create a judge account with no admin, owner, billing, or real-health privileges.
+- [x] Create and verify a synthetic judge account with no admin, owner, billing, or real-health privileges; store credentials only in Devpost's private judge field.
 - [ ] Review every video frame and submission image for personal data.
 
 ## Safe Release Decision

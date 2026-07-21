@@ -6,13 +6,13 @@ Official requirement: a **public YouTube video under three minutes**, with audio
 
 Do not record the final submission until all are true:
 
-- [ ] A dedicated synthetic judge/demo account is ready.
+- [x] A dedicated synthetic judge/demo account is ready and its credentials are stored only in the private Devpost judge field.
 - [ ] The exact deployed build shown in the video is identified.
 - [ ] Every shown interaction works in one uninterrupted rehearsal.
 - [ ] No personal name, email, photo, Health value, notification, token, or device account is visible.
 - [ ] AI Gateway is configured, or the video intentionally shows the honest fallback.
 - [ ] The exact GPT-5.6 contribution is verified from timestamped evidence.
-- [ ] The repository is shared with the required judge accounts.
+- [x] The repository is shared with the required judge accounts; one OpenAI invitation remains pending acceptance.
 
 ## Shot List and Timing
 
@@ -77,5 +77,4 @@ This is a draft. Rewrite it in the developer's natural voice before submission.
 - [ ] Use a truthful title and description.
 - [ ] Put the final URL into Devpost and `DEVPOST_SUBMISSION_COPY.md`.
 
-Current video status: **BLOCKED** by missing verified GPT-5.6 evidence, judge/demo account, final recording, and public YouTube URL.
-
+Current video status: **BLOCKED** by missing verified GPT-5.6 evidence, final recording, and public YouTube URL. The synthetic judge account and private instructions are ready.

@@ -23,8 +23,8 @@ Last audited: 2026-07-21, Europe/Vienna
 - [x] TypeScript, ESLint, Next.js, and mobile builds pass.
 - [x] Existing public web root and `/demo` return HTTP 200.
 - [ ] Latest local source is available at the judge URL or clearly identified as newer than the deployed build.
-- [ ] Dedicated judge account exists without owner, billing, or real-health privileges.
-- [ ] Judge credentials and limitations are entered only in the private Devpost field.
+- [x] Dedicated synthetic judge account exists without owner, billing, or real-health privileges.
+- [x] Judge credentials and limitations are entered only in the private Devpost field.
 - [ ] AI provider path is available to judges or a clear manual fallback is documented.
 - [ ] Latest Android build has been physically verified on the Samsung.
 
