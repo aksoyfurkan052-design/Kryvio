@@ -1,8 +1,8 @@
 # Kryvio Build Week Commit Evidence
 
-## Status: PUBLICATION SNAPSHOT COMMITTED; HISTORICAL PROVENANCE BLOCKED
+## Status: PUBLICATION SNAPSHOT PUSHED; HISTORICAL PROVENANCE BLOCKED
 
-The original workspace had an empty outer `.git` directory and no nested repository. The private GitHub repository was confirmed empty, then cloned into `C:\Users\aksoy\Downloads\Kryvio-submission`. A reviewed source snapshot is prepared there for the first publication commit.
+The original workspace had an empty outer `.git` directory and no nested repository. The private GitHub repository was confirmed empty, then cloned into `C:\Users\aksoy\Downloads\Kryvio-submission`. The reviewed source snapshot was committed and pushed to `origin/main`.
 
 - Remote: `https://github.com/aksoyfurkan052-design/Kryvio.git`
 - Branch: `main`
@@ -23,6 +23,7 @@ The first commit proves only the publication time of this snapshot. It cannot re
 | Commit | Date | Title | Build Week relevance | Feature |
 | --- | --- | --- | --- | --- |
 | `854e3c222cd02f22ea29486df469f704fd7fc58d` | 2026-07-21T15:03:36+02:00 | `chore: publish Build Week submission snapshot` | Publication only; not historical Build Week proof | 901 reviewed source files, 76,533 inserted lines |
+| `c15e291` | 2026-07-21 | `docs: record submission snapshot evidence` | Documentation only | Commit evidence updated with the real publication boundary |
 
 ## Recovery Procedure Used
 
@@ -33,7 +34,8 @@ The first commit proves only the publication time of this snapshot. It cannot re
 5. Candidate tracked files and ignore behavior were inspected before staging.
 6. A high-confidence current-tree secret scan returned no candidate filename hits.
 7. Publication commit `854e3c222cd02f22ea29486df469f704fd7fc58d` was created with the configured GitHub no-reply identity.
-8. Historical feature attribution remains blocked because no earlier commits exist.
+8. The publication commit and documentation commit were pushed successfully to `origin/main`.
+9. Historical feature attribution remains blocked because no earlier commits exist.
 
 ```powershell
 git status --short --branch

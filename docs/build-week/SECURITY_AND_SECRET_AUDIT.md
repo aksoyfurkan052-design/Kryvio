@@ -5,7 +5,7 @@ Scope: original local working copy plus clean GitHub publication candidate, excl
 
 ## Result
 
-**Status: CLEAN SNAPSHOT CANDIDATE PASSED CURRENT-TREE CHECKS. External access review and historical provenance remain blocked.**
+**Status: CLEAN SNAPSHOT PUSHED AFTER CURRENT-TREE CHECKS. Post-push GitHub review and historical provenance remain blocked.**
 
 No secret value is reproduced in this document.
 
@@ -40,7 +40,7 @@ The hardened outer and inner `.gitignore` files now exclude `.env` and `.env.*` 
 - **Severity:** RESOLVED for current-tree publication safety; BLOCKED for historical provenance
 - **Evidence:** authenticated clean clone points to the intended private remote; the remote was empty; 901 non-ignored source candidates were inspected before staging.
 - **Observed:** only `.env.example` and `mobile/.env.example` are present; no suspicious binary, credential, database, log, or local-configuration filename is a publication candidate; no candidate file exceeds 20 MB.
-- **Required action:** inspect the staged file list, create the first publication commit, push it, and keep GitHub secret scanning enabled. Do not represent the new commit as reconstructed Build Week history.
+- **Resolution:** the staged file list was inspected, the first publication commit was created, and `main` was pushed successfully to the intended private remote. Keep GitHub secret scanning enabled and do not represent the new commit as reconstructed Build Week history.
 
 Do not initialize a new repository over this directory as a substitute for the missing history.
 
@@ -114,6 +114,7 @@ Use a dedicated judge account with synthetic, non-identifying data. The public `
 ## Rotation and Verification Checklist
 
 - [x] Confirm the outer `.env.local` was not copied into the clean publication clone; the target remote was empty at clone time.
+- [x] Push the reviewed source snapshot to the intended private repository.
 - [ ] Rotate the OpenAI API credential if prior exposure cannot be excluded.
 - [ ] Remove or let the Vercel OIDC token expire; never copy it into a repository or document.
 - [ ] Run GitHub secret scanning or an equivalent history-aware scanner after the first publication commit.
@@ -124,4 +125,4 @@ Use a dedicated judge account with synthetic, non-identifying data. The public `
 
 ## Safe Release Decision
 
-The outer workspace must not be shared. The clean clone is a valid current-tree publication candidate after the staged-file inspection and narrow secret scan. Sharing with judges still requires a successful push, collaborator verification, and post-push secret-scanning review. Historical Build Week attribution remains unresolved.
+The outer workspace must not be shared. The clean clone was pushed after the staged-file inspection and narrow secret scan. Sharing with judges still requires collaborator verification and post-push secret-scanning review. Historical Build Week attribution remains unresolved.

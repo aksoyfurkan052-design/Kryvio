@@ -9,8 +9,8 @@ Last audited: 2026-07-21, Europe/Vienna
 - [x] Narrow candidate-source secret scan found no high-confidence literal.
 - [x] Clean clone contains 901 staged source files; the staged index scan found no high-confidence literal or disallowed artifact filename.
 - [x] README contains setup, architecture, limitations, test commands, and Build Week disclosure.
-- [ ] Reviewed source snapshot has been pushed to the repository.
-- [ ] Repository contains actual files, README, and a reproducible lock file.
+- [x] Reviewed source snapshot has been pushed to the repository.
+- [x] Repository contains actual files, README, and a reproducible lock file.
 - [ ] `testing@devpost.com` has repository access.
 - [ ] `build-week-event@openai.com` has repository access.
 - [ ] GitHub collaborator list has been verified after sudo/2FA confirmation.
@@ -63,9 +63,8 @@ Last audited: 2026-07-21, Europe/Vienna
 
 Highest-priority blockers:
 
-1. Publish the reviewed source snapshot without secrets or private QA artifacts.
-2. Give the two required judging addresses access to the private repository.
-3. Resolve the parent/guardian entrant mismatch.
-4. Add the public under-three-minute YouTube demo and privacy-reviewed screenshots.
-5. Verify the claimed GPT-5.6 task and Build Week provenance.
-6. Perform one final judge-path review before accepting terms or submitting.
+1. Give the two required judging addresses access to the private repository.
+2. Resolve the parent/guardian entrant mismatch.
+3. Add the public under-three-minute YouTube demo and privacy-reviewed screenshots.
+4. Verify the claimed GPT-5.6 task and Build Week provenance.
+5. Perform one final judge-path review before accepting terms or submitting.
