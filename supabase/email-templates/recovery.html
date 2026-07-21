@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;background:#08090b;color:#f4f2ed;font-family:Arial,sans-serif">
+    <div style="max-width:560px;margin:0 auto;padding:48px 24px">
+      <p style="margin:0 0 32px;color:#d8d4cb;font-size:18px;font-weight:700">Kryvio</p>
+      {{ if eq .Data.locale "tr" }}
+        <h1 style="margin:0 0 16px;font-size:32px;line-height:1.15">Şifreni yenile.</h1>
+        <p style="margin:0 0 28px;color:#aaa7a1;line-height:1.7">Yeni bir Kryvio şifresi seçmek için güvenli bağlantıyı aç.</p>
+        <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;border-radius:8px;background:#f4f2ed;color:#08090b;padding:15px 22px;text-decoration:none;font-weight:700">Yeni şifre seç</a>
+      {{ else if eq .Data.locale "de" }}
+        <h1 style="margin:0 0 16px;font-size:32px;line-height:1.15">Setze dein Passwort zurück.</h1>
+        <p style="margin:0 0 28px;color:#aaa7a1;line-height:1.7">Öffne den sicheren Link, um ein neues Kryvio-Passwort festzulegen.</p>
+        <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;border-radius:8px;background:#f4f2ed;color:#08090b;padding:15px 22px;text-decoration:none;font-weight:700">Neues Passwort wählen</a>
+      {{ else }}
+        <h1 style="margin:0 0 16px;font-size:32px;line-height:1.15">Reset your password.</h1>
+        <p style="margin:0 0 28px;color:#aaa7a1;line-height:1.7">Open the secure link below to choose a new Kryvio password.</p>
+        <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;border-radius:8px;background:#f4f2ed;color:#08090b;padding:15px 22px;text-decoration:none;font-weight:700">Choose new password</a>
+      {{ end }}
+      <p style="margin:36px 0 0;color:#6f6d69;font-size:12px;line-height:1.6">Kryvio · This link can only be used once.</p>
+    </div>
+  </body>
+</html>

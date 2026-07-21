@@ -1,0 +1,67 @@
+# Dependencies and package-manager caches
+node_modules/
+**/node_modules/
+.npm/
+.pnpm-store/
+
+# Web and workspace build output
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Capacitor, Android, and iOS generated output
+mobile/dist/
+mobile/android/.gradle/
+mobile/android/.idea/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+mobile/android/captures/
+mobile/android/.cxx/
+mobile/ios/App/Pods/
+mobile/ios/DerivedData/
+
+# Local deployment and test tooling
+.vercel/
+.codex-runtime/
+.playwright-cli/
+artifacts/
+output/
+*.log
+
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+google-services.json
+
+# Local databases and exports
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+*.apk
+*.aab
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.tmp
+*.temp
+
+# Accidental local command output
+/0.001
+/Die

@@ -1,0 +1,20 @@
+{
+  "name": "@kryvio/product-ui",
+  "version": "41.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./daily-intelligence": "./src/daily-intelligence.ts",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "peerDependencies": {
+    "@phosphor-icons/react": ">=2.1.10",
+    "lucide-react": ">=0.468.0",
+    "react": ">=19"
+  },
+  "dependencies": {
+    "@kryvio/core": "file:../core",
+    "react-muscle-highlighter": "1.2.0"
+  }
+}

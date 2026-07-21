@@ -1,0 +1,40 @@
+-- Seed stable recipe identities used by favorites. Localized content remains versioned with the app catalog.
+
+insert into public.recipes (slug, image_path, tags, minutes, servings)
+values
+  ('skyr-berry-power-bowl', '/recipes/skyr-berry-power-bowl.png', array['high_protein','quick'], 8, 1),
+  ('egg-avocado-rye', '/recipes/egg-avocado-rye.png', array['quick','halal'], 12, 1),
+  ('overnight-protein-oats', '/recipes/overnight-protein-oats.png', array['high_protein','meal_prep'], 7, 1),
+  ('tofu-scramble-toast', '/recipes/tofu-scramble-toast.png', array['vegan','high_protein'], 16, 1),
+  ('cottage-apple-crunch', '/recipes/cottage-apple-crunch.png', array['high_protein','quick'], 6, 1),
+  ('banana-protein-pancakes', '/recipes/banana-protein-pancakes.png', array['high_protein','vegetarian'], 18, 2),
+  ('chicken-rice-balance-bowl', '/recipes/chicken-rice-balance-bowl.png', array['high_protein','meal_prep','halal'], 28, 2),
+  ('salmon-potato-greens', '/recipes/salmon-potato-greens.png', array['recovery','high_protein'], 32, 2),
+  ('turkey-quinoa-meal-prep', '/recipes/turkey-quinoa-meal-prep.png', array['meal_prep','high_protein','halal'], 30, 2),
+  ('beef-broccoli-noodles', '/recipes/beef-broccoli-noodles.png', array['high_protein','halal'], 24, 2),
+  ('lemon-chicken-couscous', '/recipes/chicken-rice-balance-bowl.png', array['quick','high_protein','halal'], 22, 2),
+  ('tuna-bean-salad', '/recipes/chicken-rice-balance-bowl.png', array['quick','high_protein'], 10, 2),
+  ('teriyaki-tofu-rice', '/recipes/tofu-scramble-toast.png', array['vegan','meal_prep'], 27, 2),
+  ('lentil-feta-bowl', '/recipes/tofu-scramble-toast.png', array['vegetarian','meal_prep'], 16, 2),
+  ('chickpea-spinach-curry', '/recipes/tofu-scramble-toast.png', array['vegan','meal_prep'], 28, 3),
+  ('vegan-power-chili', '/recipes/tofu-scramble-toast.png', array['vegan','meal_prep','recovery'], 35, 4),
+  ('shrimp-edamame-noodles', '/recipes/skyr-berry-power-bowl.png', array['quick','high_protein'], 19, 2),
+  ('turkey-meatballs-tomato', '/recipes/turkey-quinoa-meal-prep.png', array['high_protein','halal','meal_prep'], 36, 3),
+  ('chicken-burrito-bowl', '/recipes/turkey-quinoa-meal-prep.png', array['high_protein','meal_prep','halal'], 26, 2),
+  ('falafel-hummus-plate', '/recipes/tofu-scramble-toast.png', array['vegan','halal'], 20, 2),
+  ('recovery-berry-smoothie', '/recipes/skyr-berry-power-bowl.png', array['recovery','high_protein','quick'], 5, 1),
+  ('mango-skyr-shake', '/recipes/skyr-berry-power-bowl.png', array['quick','high_protein'], 5, 1),
+  ('cocoa-banana-recovery-oats', '/recipes/salmon-potato-greens.png', array['recovery','high_protein'], 11, 1),
+  ('protein-yogurt-bark', '/recipes/turkey-quinoa-meal-prep.png', array['high_protein','meal_prep'], 10, 4),
+  ('date-almond-bites', '/recipes/skyr-berry-power-bowl.png', array['vegan','quick'], 12, 8),
+  ('cottage-cheese-wraps', '/recipes/skyr-berry-power-bowl.png', array['quick','high_protein'], 9, 2),
+  ('quick-egg-fried-rice', '/recipes/skyr-berry-power-bowl.png', array['quick','vegetarian'], 14, 2),
+  ('pesto-chicken-pasta', '/recipes/turkey-quinoa-meal-prep.png', array['high_protein','meal_prep','halal'], 24, 3),
+  ('sesame-salmon-soba', '/recipes/salmon-potato-greens.png', array['recovery','high_protein'], 27, 2),
+  ('red-lentil-recovery-soup', '/recipes/tofu-scramble-toast.png', array['vegan','recovery','meal_prep'], 32, 4)
+on conflict (slug) do update set
+  image_path = excluded.image_path,
+  tags = excluded.tags,
+  minutes = excluded.minutes,
+  servings = excluded.servings,
+  updated_at = now();

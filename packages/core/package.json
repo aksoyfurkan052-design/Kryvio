@@ -1,0 +1,10 @@
+{
+  "name": "@kryvio/core",
+  "version": "41.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mobile-copy": "./src/mobile-copy.ts"
+  }
+}

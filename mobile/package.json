@@ -1,0 +1,41 @@
+{
+  "name": "kryvio-native",
+  "version": "45.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "sync:assets": "node scripts/sync-assets.mjs",
+    "build": "npm run sync:assets && tsc -b && vite build",
+    "sync": "npm run build && cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-mlkit/barcode-scanning": "8.1.0",
+    "@capacitor/android": "8.4.1",
+    "@capacitor/app": "8.1.0",
+    "@capacitor/browser": "8.0.3",
+    "@capacitor/camera": "8.2.0",
+    "@capacitor/core": "8.4.1",
+    "@capacitor/ios": "8.4.1",
+    "@capacitor/local-notifications": "8.2.0",
+    "@capacitor/preferences": "8.0.1",
+    "@capgo/capacitor-health": "8.7.0",
+    "@kryvio/core": "file:../packages/core",
+    "@kryvio/product-ui": "file:../packages/product-ui",
+    "@phosphor-icons/react": "2.1.10",
+    "@supabase/supabase-js": "2.110.0",
+    "lucide-react": "0.468.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.4.1",
+    "@types/react": "19.1.0",
+    "@types/react-dom": "19.1.0",
+    "@vitejs/plugin-react": "6.0.3",
+    "typescript": "5.9.3",
+    "vite": "8.1.2"
+  }
+}

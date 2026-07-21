@@ -1,0 +1,9 @@
+node_modules
+.next
+.vercel
+*.zip
+README.local.md
+tsconfig.tsbuildinfo
+mobile
+artifacts
+*.log
