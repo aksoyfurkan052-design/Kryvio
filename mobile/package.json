@@ -1,13 +1,15 @@
 {
   "name": "kryvio-native",
-  "version": "45.1.0",
+  "version": "45.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "sync:assets": "node scripts/sync-assets.mjs",
     "build": "npm run sync:assets && tsc -b && vite build",
+    "build:qa": "npm run sync:assets && tsc -b && vite build --mode qa",
     "sync": "npm run build && cap sync",
+    "sync:qa": "npm run build:qa && cap sync",
     "android": "cap open android",
     "ios": "cap open ios"
   },

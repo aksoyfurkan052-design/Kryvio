@@ -84,7 +84,7 @@ AI_GATEWAY_COACH_MODEL=dein-gateway-modell
 AI_GATEWAY_FOOD_MODEL=dein-multimodales-gateway-modell`
 
   return (
-    <main className="min-h-screen px-4 py-8 text-white">
+    <main className="min-h-screen px-4 py-8 text-white" data-screen-id="qa-debug">
       <div className="noise-layer" />
       <div className="core-grid fixed inset-0 pointer-events-none" />
       <div className="relative z-10 mx-auto max-w-5xl">

@@ -9,12 +9,20 @@
   "scripts": {
     "postinstall": "node scripts/patch-capacitor-camera.mjs",
     "dev": "next dev",
-    "build": "next build",
+    "dev:qa": "node scripts/start-preview-qa.mjs",
+    "build": "node scripts/build-next.mjs",
+    "build:production": "node scripts/build-next.mjs production",
+    "build:preview": "node scripts/build-next.mjs preview",
+    "build:qa": "npm run build:preview",
+    "build:production:vercel": "node scripts/build-next-vercel.mjs production",
+    "build:preview:vercel": "node scripts/build-next-vercel.mjs preview",
+    "verify:build:production": "node scripts/verify-next-build.mjs production",
+    "verify:build:preview": "node scripts/verify-next-build.mjs preview",
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "doctor": "next build"
+    "doctor": "npm run build"
   },
   "dependencies": {
     "@kryvio/core": "file:packages/core",

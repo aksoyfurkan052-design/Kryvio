@@ -1,0 +1,19 @@
+html[data-kryvio-environment="preview"] body::before {
+  content: "PREVIEW";
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 3px);
+  left: 50%;
+  z-index: 300;
+  padding: 2px 7px;
+  border: 1px solid rgba(102, 217, 232, .55);
+  border-radius: 4px;
+  color: #dffaff;
+  background: rgba(8, 9, 11, .92);
+  font: 700 9px/1.25 "Geist Mono", monospace;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+html[data-kryvio-environment="preview"][data-kryvio-test-clock="active"] body::before {
+  content: "PREVIEW - TEST CLOCK";
+}

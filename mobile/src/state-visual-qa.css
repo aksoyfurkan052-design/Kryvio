@@ -1,0 +1,8 @@
+.qa-cached-state {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  padding: calc(var(--space-8, 32px) + env(safe-area-inset-top)) var(--space-5, 20px) calc(var(--space-8, 32px) + env(safe-area-inset-bottom));
+  color: var(--text);
+  background: var(--bg);
+}

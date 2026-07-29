@@ -35,6 +35,7 @@ export default defineConfig(({ mode }) => {
       __KRYVIO_SECURITY_EMAIL__: JSON.stringify(env.KRYVIO_SECURITY_EMAIL || "security@kryvio.app"),
       __KRYVIO_BILLING_EMAIL__: JSON.stringify(env.KRYVIO_BILLING_EMAIL || "billing@kryvio.app"),
       __KRYVIO_RELEASE_MODE__: JSON.stringify(env.KRYVIO_RELEASE_MODE || "closed_beta"),
+      __KRYVIO_QA_INSTRUMENTATION__: JSON.stringify(env.KRYVIO_QA_INSTRUMENTATION === "1"),
     },
     build: {
       outDir: "dist",

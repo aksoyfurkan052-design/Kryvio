@@ -26,3 +26,4 @@ declare const __KRYVIO_PRIVACY_EMAIL__: string
 declare const __KRYVIO_SECURITY_EMAIL__: string
 declare const __KRYVIO_BILLING_EMAIL__: string
 declare const __KRYVIO_RELEASE_MODE__: string
+declare const __KRYVIO_QA_INSTRUMENTATION__: boolean

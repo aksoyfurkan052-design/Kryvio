@@ -1,0 +1,60 @@
+{
+  "baselineId": "preview_schema_baseline_v1",
+  "description": "Production-equivalent Kryvio schema through V48, assembled for an empty isolated Preview project.",
+  "productionEquivalentThrough": "20260718134500_v48_intelligence_activity_source",
+  "sources": [
+    "supabase/schema.sql",
+    "supabase/migrations/20260701210000_v29_adaptive_recovery_native_premium.sql",
+    "supabase/migrations/20260701211500_v29_advisor_hardening.sql",
+    "supabase/migrations/20260702151644_v30_global_fuel_training_os.sql",
+    "supabase/migrations/20260702160000_v29_seed_recipe_catalog.sql",
+    "supabase/migrations/20260703062234_v30_advisor_followup.sql",
+    "supabase/migrations/20260703171103_v31_morning_briefing_settings.sql",
+    "supabase/migrations/20260704174519_v32_accurate_intelligence.sql",
+    "supabase/migrations/20260709115011_v32_nullable_daily_decision_readiness.sql",
+    "supabase/migrations/20260710105634_v35_closed_beta_signature.sql",
+    "supabase/migrations/20260710130000_v35_beta_invites_explicit_deny.sql",
+    "supabase/migrations/20260710131500_v35_exercise_media_bucket.sql",
+    "supabase/migrations/20260710134559_v36_recovery_core_daily_loop.sql",
+    "supabase/migrations/20260711145926_v37_secure_coach_additive.sql",
+    "supabase/migrations/20260711145932_v37_secure_coach_enforcement.sql",
+    "supabase/migrations/20260711160931_v37_quota_function_fix.sql",
+    "supabase/migrations/20260711162000_v37_meal_review_idempotency_fix.sql",
+    "supabase/migrations/20260712120000_v38_fuel_intelligence_additive.sql",
+    "supabase/migrations/20260712123000_v38_meals_server_write_enforcement.sql",
+    "supabase/migrations/20260712184500_v39_food_vision_additive.sql",
+    "supabase/migrations/20260712190000_v39_meal_review_index.sql",
+    "supabase/migrations/20260712205526_v40_personal_calibration_daily_intelligence.sql",
+    "supabase/migrations/20260712213014_v40_supplement_fk_index.sql",
+    "supabase/migrations/20260713125727_v41_consent_supplement_health_ui.sql",
+    "supabase/migrations/20260713160810_v42_weight_expenditure.sql",
+    "supabase/migrations/20260714190002_recovery_safety_checkin.sql",
+    "supabase/migrations/20260715185547_v45_data_first_intelligence.sql",
+    "supabase/migrations/20260716205819_v45_english_locale_default.sql",
+    "supabase/migrations/20260717220000_v47_adaptive_performance_os.sql",
+    "supabase/migrations/20260718053515_v47_service_grants_hardening.sql",
+    "supabase/migrations/20260718053839_v47_plan_adjustments_fk_index.sql",
+    "supabase/migrations/20260718134500_v48_intelligence_activity_source.sql"
+  ],
+  "additiveMigrations": [
+    "supabase/migrations/20260721120000_legal_privacy_protection.sql",
+    "supabase/migrations/20260721210000_subscription_usage_policy.sql"
+  ],
+  "verificationMigrations": [
+    "supabase/migrations/20260727102000_workout_session_durability.sql"
+  ],
+  "excludedMigrations": [
+    {
+      "path": "supabase/migrations/20260711184500_v37_bind_owner_invite.sql",
+      "reason": "Production-only owner binding requires exactly one historical profile and must not copy or infer identity in Preview."
+    },
+    {
+      "path": "supabase/migrations/20260717173500_v46_remove_legacy_health_fixtures.sql",
+      "reason": "Data cleanup is unnecessary and inappropriate for an empty Preview baseline."
+    },
+    {
+      "path": "supabase/migrations/20260727102000_workout_session_durability.sql",
+      "reason": "The same partial unique index is already created by the V30 baseline source; retained separately as an idempotent verification migration."
+    }
+  ]
+}

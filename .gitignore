@@ -27,9 +27,17 @@ mobile/ios/DerivedData/
 .vercel/
 .codex-runtime/
 .playwright-cli/
+/.kryvio-next-build.lock
+/app/api/env-check/
+/app/debug/
 artifacts/
 output/
 *.log
+/.codex-*.xml
+/docs/kryvio-wow/evidence/**/*-logcat.txt
+/docs/kryvio-wow/evidence/**/*-gfxinfo.txt
+/docs/kryvio-wow/evidence/**/*-ui.xml
+/docs/kryvio-wow/evidence/**/*-screen.xml
 
 # Secrets and machine-local configuration
 .env

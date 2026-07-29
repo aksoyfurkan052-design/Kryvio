@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isExpectedPreviewTarget } from "@/lib/environment/previewTarget"
 
 export const dynamic = "force-dynamic"
 
@@ -14,5 +15,6 @@ export async function GET(request: NextRequest) {
     hasCoachModel: Boolean(process.env.AI_GATEWAY_COACH_MODEL),
     hasFoodModel: Boolean(process.env.AI_GATEWAY_FOOD_MODEL),
     hasVercelOidc: Boolean(request.headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN),
+    previewTargetConfirmed: isExpectedPreviewTarget(),
   })
 }

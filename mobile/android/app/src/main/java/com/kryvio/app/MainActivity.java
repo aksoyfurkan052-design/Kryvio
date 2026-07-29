@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SecureStoragePlugin.class);
         registerPlugin(PlayBillingPlugin.class);
+        registerPlugin(KryvioNetworkPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
