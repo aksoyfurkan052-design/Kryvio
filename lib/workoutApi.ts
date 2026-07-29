@@ -49,6 +49,7 @@ export const sessionUpdateSchema = z.object({
   exercises: z.array(exerciseSchema).max(60).optional(),
   elapsedSeconds: z.number().int().min(0).max(86400).optional(),
   metrics: z.record(z.string(), z.unknown()).optional(),
+  mutationCreatedAt: z.string().datetime().optional(),
   pausedAt: z.string().datetime().nullable().optional(),
   endedAt: z.string().datetime().nullable().optional(),
   completedDayKey: z.string().date().optional(),
@@ -151,10 +152,37 @@ export function buildTemplate(input: z.infer<typeof templatePayloadSchema>, id?:
   }
 }
 
-export async function startSessionFromTemplate(context: AuthenticatedRequest, input: z.infer<typeof sessionStartSchema>) {
-  const live = await context.supabase.from("workouts").select("id").eq("user_id", context.user.id).in("status", ["active", "paused"]).limit(1)
+export function workoutSessionIdForRequest(requestId: string) {
+  return `workout-${requestId}`
+}
+
+export function classifyWorkoutMutation(
+  current: { status?: unknown; metrics?: unknown },
+  incoming: { status?: unknown; mutationCreatedAt?: string },
+  requestId: string,
+): "apply" | "replay" | "stale" {
+  const metrics = recordValue(current.metrics)
+  if (metrics._kryvioMutationId === requestId) return "replay"
+  if (current.status === "completed") return incoming.status === "completed" ? "replay" : "stale"
+  const previousTime = dateValue(metrics._kryvioMutationAt)
+  const incomingTime = dateValue(incoming.mutationCreatedAt)
+  if (previousTime !== null && incomingTime !== null && incomingTime <= previousTime) return "stale"
+  return "apply"
+}
+
+export async function startSessionFromTemplate(context: AuthenticatedRequest, input: z.infer<typeof sessionStartSchema>, requestId: string) {
+  const sessionId = workoutSessionIdForRequest(requestId)
+  const existing = await context.supabase.from("workouts").select("*").eq("user_id", context.user.id).eq("id", sessionId).maybeSingle()
+  if (existing.error) return { error: "workout_live_check_failed" as const, status: 500 }
+  if (existing.data) return { workout: rowToWorkout(existing.data), replayed: true as const }
+
+  const live = await context.supabase.from("workouts").select("*").eq("user_id", context.user.id).in("status", ["active", "paused"]).limit(1)
   if (live.error) return { error: "workout_live_check_failed" as const, status: 500 }
-  if (live.data?.length) return { error: "active_session_exists" as const, status: 409 }
+  if (live.data?.length) {
+    const active = live.data[0]
+    if (active.template_id === input.templateId) return { workout: rowToWorkout(active), replayed: true as const }
+    return { error: "active_session_exists" as const, status: 409 }
+  }
 
   const templateResult = await context.supabase.from("workout_templates").select("*").eq("user_id", context.user.id).eq("id", input.templateId).maybeSingle()
   if (templateResult.error) return { error: "template_read_failed" as const, status: 500 }
@@ -186,7 +214,7 @@ export async function startSessionFromTemplate(context: AuthenticatedRequest, in
     return { error: "no_unaffected_exercises_available" as const, status: 409, safety }
   }
   const session: WorkoutSession = {
-    id: `workout-${crypto.randomUUID()}`,
+    id: sessionId,
     templateId: template.id,
     name: template.name,
     type: template.type,
@@ -204,11 +232,42 @@ export async function startSessionFromTemplate(context: AuthenticatedRequest, in
     createdAt: now,
   }
   const insert = await context.supabase.from("workouts").insert(workoutToRow(context.user.id, session)).select("*").single()
-  if (insert.error) return { error: insert.error.code === "23505" ? "active_session_exists" as const : "session_start_failed" as const, status: insert.error.code === "23505" ? 409 : 500 }
+  if (insert.error?.code === "23505") {
+    const replay = await context.supabase.from("workouts").select("*").eq("user_id", context.user.id).eq("id", sessionId).maybeSingle()
+    if (replay.data) return { workout: rowToWorkout(replay.data), replayed: true as const }
+    const activeAfterConflict = await context.supabase.from("workouts").select("*").eq("user_id", context.user.id).in("status", ["active", "paused"]).limit(1)
+    if (activeAfterConflict.data?.[0]?.template_id === input.templateId) {
+      return { workout: rowToWorkout(activeAfterConflict.data[0]), replayed: true as const }
+    }
+    return { error: "active_session_exists" as const, status: 409 }
+  }
+  if (insert.error) return { error: "session_start_failed" as const, status: 500 }
   return { workout: rowToWorkout(insert.data) }
 }
 
 export async function updateWorkoutSession(context: AuthenticatedRequest, id: string, input: z.infer<typeof sessionUpdateSchema>, requestId?: string) {
+  return updateWorkoutSessionAttempt(context, id, input, requestId, 0)
+}
+
+type WorkoutUpdateResult =
+  | { error: string; status: number }
+  | { workout: WorkoutSession; intelligence?: unknown; replanFailures?: unknown[]; replayed?: boolean; staleIgnored?: boolean }
+
+async function updateWorkoutSessionAttempt(context: AuthenticatedRequest, id: string, input: z.infer<typeof sessionUpdateSchema>, requestId: string | undefined, attempt: number): Promise<WorkoutUpdateResult> {
+  const currentResult = await context.supabase.from("workouts").select("*").eq("id", id).eq("user_id", context.user.id).maybeSingle()
+  if (currentResult.error) return { error: "session_update_failed" as const, status: 500 }
+  if (!currentResult.data) return { error: "session_not_found" as const, status: 404 }
+
+  const mutationId = requestId ?? crypto.randomUUID()
+  const disposition = classifyWorkoutMutation(currentResult.data, input, mutationId)
+  if (disposition !== "apply") {
+    return {
+      workout: rowToWorkout(currentResult.data),
+      replayed: disposition === "replay",
+      staleIgnored: disposition === "stale",
+    }
+  }
+
   const now = new Date().toISOString()
   const values: Record<string, unknown> = { updated_at: now }
   if (input.status) {
@@ -221,11 +280,20 @@ export async function updateWorkoutSession(context: AuthenticatedRequest, id: st
   if (input.progress !== undefined) values.progress = input.progress
   if (input.exercises) values.exercises = normalizeExercises(input.exercises, "session")
   if (input.elapsedSeconds !== undefined) values.elapsed_seconds = input.elapsedSeconds
-  if (input.metrics) values.metrics = normalizeMetrics(input.metrics, input.elapsedSeconds)
+  values.metrics = {
+    ...recordValue(currentResult.data.metrics),
+    ...(input.metrics ? normalizeMetrics(input.metrics, input.elapsedSeconds) : {}),
+    ...(input.elapsedSeconds !== undefined ? { durationSeconds: input.elapsedSeconds } : {}),
+    _kryvioMutationId: mutationId,
+    _kryvioMutationAt: input.mutationCreatedAt ?? now,
+  }
 
-  const result = await context.supabase.from("workouts").update(values).eq("id", id).eq("user_id", context.user.id).select("*").maybeSingle()
+  let updateQuery = context.supabase.from("workouts").update(values).eq("id", id).eq("user_id", context.user.id)
+  if (currentResult.data.updated_at) updateQuery = updateQuery.eq("updated_at", currentResult.data.updated_at)
+  const result = await updateQuery.select("*").maybeSingle()
   if (result.error) return { error: "session_update_failed" as const, status: 500 }
-  if (!result.data) return { error: "session_not_found" as const, status: 404 }
+  if (!result.data && attempt < 1) return updateWorkoutSessionAttempt(context, id, input, requestId, attempt + 1)
+  if (!result.data) return { error: "session_update_conflict" as const, status: 409 }
   if (input.status === "completed") {
     const operationContext = { ...context, timeZone: input.timezone ?? context.timeZone }
     const dateKey = input.completedDayKey ?? dayKeyAt(input.endedAt ?? now, operationContext.timeZone)
@@ -266,6 +334,16 @@ function normalizeMetrics(metrics: Record<string, unknown>, elapsedSeconds?: num
     ...metrics,
     durationSeconds: Number(metrics.durationSeconds ?? elapsedSeconds ?? 0),
   } as ActivityMetrics
+}
+
+function recordValue(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
+}
+
+function dateValue(value: unknown) {
+  if (typeof value !== "string") return null
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : null
 }
 
 function adjustedDuration(durationMin: number, snapshot: Record<string, unknown>) {

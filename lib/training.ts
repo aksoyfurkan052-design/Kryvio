@@ -1,6 +1,13 @@
 import type { ActivityType, WorkoutSession, WorkoutTemplate } from "./types"
 import { id } from "./utils"
 
+let lastWorkoutMutationMs = 0
+
+export function orderedWorkoutMutationTimestamp(now = Date.now()) {
+  lastWorkoutMutationMs = Math.max(now, lastWorkoutMutationMs + 1)
+  return new Date(lastWorkoutMutationMs).toISOString()
+}
+
 export function isLiveWorkout(workout: WorkoutSession) {
   return workout.status === "active" || workout.status === "paused"
 }

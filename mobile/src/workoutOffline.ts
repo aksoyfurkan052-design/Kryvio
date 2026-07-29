@@ -1,4 +1,5 @@
 import { dayKeyAt, runtimeTimeZone } from "@kryvio/core"
+import type { WorkoutSession } from "../../lib/types"
 
 type RecordValue = Record<string, unknown>
 
@@ -6,6 +7,16 @@ export type NormalizedWorkoutOperation = {
   id: string
   body: RecordValue
   idempotencyKey: string
+}
+
+export function workoutsWithQueuedCompletion(workouts: WorkoutSession[], queuedCompletion: WorkoutSession | null) {
+  const serverCompleted = workouts.filter((workout) => workout.status === "completed")
+  if (!queuedCompletion || serverCompleted.some((workout) => workout.id === queuedCompletion.id)) return serverCompleted
+  return [queuedCompletion, ...serverCompleted]
+}
+
+export function activeWorkoutWithQueuedCompletion(workouts: WorkoutSession[], queuedCompletion: WorkoutSession | null) {
+  return workouts.find((workout) => (workout.status === "active" || workout.status === "paused") && workout.id !== queuedCompletion?.id)
 }
 
 export function normalizeWorkoutOperationPayload(
@@ -35,6 +46,7 @@ export function normalizeWorkoutOperationPayload(
       exercises: source.exercises,
       elapsedSeconds: source.elapsedSeconds ?? source.elapsed_seconds,
       metrics: source.metrics,
+      mutationCreatedAt: stringValue(source.mutationCreatedAt ?? source.mutation_created_at) || fallback.createdAt,
       pausedAt: nullableString(source.pausedAt ?? source.paused_at),
       endedAt,
       completedDayKey: completedDayKey || undefined,
