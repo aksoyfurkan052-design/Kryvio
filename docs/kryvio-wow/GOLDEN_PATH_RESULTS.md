@@ -1,32 +1,70 @@
 # Kryvio Golden Path Results
 
-Stand: 2026-07-28
+Stand: 2026-07-29
 
 ## Aktuelle Golden-Path-Wahrheit
 
-Kanonische Quelle:
-[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+Kanonische Quellen:
+[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+fuer die drei abgeschlossenen Preview-Pfade und
+[COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md)
+fuer die produktive Coach-Action.
 
 | Pfad | Ergebnis |
 | --- | --- |
 | Food Scan | **PASS** |
 | Mutating Offline Replay | **PASS** |
 | Safe Day Rollover | **PASS** |
+| Produktive reversible Coach-Action - Codevertrag | **PASS** |
+| Coach Proposal -> Apply -> Reload -> Undo auf Preview | **PASS** |
+| Coach Apply-/Undo-Replays | **PASS** |
+| Coach Account-A/B-Isolation auf Preview | **PASS** |
+| Coach Audit, Result-Version und Cleanup | **PASS** |
 
-Finale Regression: **143/143 Testdateien, 699/699 Tests**.
+Aktuelle Regression: **151/151 Testdateien, 750/750 Tests**.
 
-Finales APK:
+Aktuelles QA-Debug-APK:
 
 - Version: **45.2 (47)**
-- Groesse: **54.485.512 Bytes**
+- Groesse: **54.533.706 Bytes**
 - SHA-256:
-  `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`
+  `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`
 - Samsung-Installation: **PASS**
 - Root-Tabs: **5/5 PASS**
 - Crash / ANR / ungefangener TypeError: **0 / 0 / 0**
 
-Offen bleiben die produktive reversible Coach-Action, der nicht autorisierte
-QA Account Delete, Google Play Internal Testing sowie externe Legal- und
+Das unsigned Production-Release-Artefakt wurde separat aus Production-Assets
+gebaut: **46.160.421 Bytes**, SHA-256
+`B495C4E9BAFD9A0B36F46BCAF365112070DB2A3D2F77B86DB565D2C02383EE4B`.
+Es wurde weder installiert noch veroeffentlicht.
+
+## Produktive Coach-Action - aktuelles Golden-Path-Ergebnis
+
+Implementiert ist `adjust_calorie_target`: ein serverautoritatives, auf
+maximal 75 kcal begrenztes, bestaetigungspflichtiges und rueckgaengig
+machbares Proposal. Der Codevertrag deckt Stale-Schutz, Transaktionssperre,
+Idempotenz, Audit-Historie, Konfliktschutz und service-only Mutationen ab.
+
+Die additive Migration
+`20260729120000_productive_reversible_coach_action.sql` wurde bytegenau
+ausschliesslich auf `Kryvio Preview` angewendet. SHA-256:
+`EAFF62F7A038B65C6EAA5037805B8444A83352037FDC2FA4E997AED4D5DAAC32`.
+
+Mit synthetischen QA-Konten bestanden:
+
+1. QA A mit gueltiger canonical Nutrition-Recommendation;
+2. Proposal und Before-/After-Diff;
+3. ausdrueckliches Confirm;
+4. serverseitiges Apply genau einmal;
+5. Reload mit identischem Applied State;
+6. Apply-Replay ohne zweite Mutation;
+7. Undo und Reload auf den exakten Ausgangswert;
+8. Undo-Replay ohne zweite Mutation;
+9. QA B kann Proposal von A weder lesen noch resolven oder undoen;
+10. Audit-Historie, Result-Version 2 und vollstaendiger Fixture-Cleanup.
+
+Production blieb unveraendert. Offen bleiben der nicht autorisierte QA
+Account Delete, Google Play Internal Testing sowie externe Legal- und
 Betreiberfreigaben.
 
 **Gesamturteil: NOT READY - BLOCKERS REMAIN.**
@@ -200,7 +238,7 @@ Das instrumentierte 50-Transition-Harness war im normalen APK nicht aktiviert
 und meldete `qa_runtime_not_enabled`. Dieser Test wird nicht als bestanden
 gezaehlt; die reale 5-Tab-Matrix ist separat bestanden.
 
-## Golden-Path-Matrix
+## Historische Golden-Path-Matrix vor Preview-Provisionierung
 
 | Flow | Automatisiert | Physisch | Status |
 | --- | --- | --- | --- |

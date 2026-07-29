@@ -1,33 +1,52 @@
 # Kryvio WOW - Master Spec Status
 
-Stand: 2026-07-28
+Stand: 2026-07-29
 
 Diese Datei ist die zentrale Fortschrittswahrheit fuer den zwoelfteiligen WOW-Overhaul. Ein sichtbarer Screen, ein vorhandener API-Handler oder ein bestandener Build gilt nicht automatisch als end-to-end fertig.
 
 ## Aktuelle Release-Wahrheit
 
-Kanonische Quelle:
-[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+Kanonische Quellen:
+[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+und
+[COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
 
 | Gate | Aktueller Status |
 | --- | --- |
 | Food Scan | **PASS** |
 | Mutating Offline Replay | **PASS** |
 | Safe Day Rollover | **PASS** |
-| Vollstaendige Regression | **143/143 Testdateien, 699/699 Tests** |
-| Android-Artefakt | **45.2 (47)**, 54.485.512 Bytes |
-| SHA-256 | `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68` |
+| Produktive reversible Coach-Action - Code | **PASS** |
+| Produktive Coach-Action - Preview Apply/Undo | **PASS** |
+| Produktive Coach-Action - QA-A/B-Isolation | **PASS** |
+| Vollstaendige Regression | **151/151 Testdateien, 750/750 Tests** |
+| Android-Artefakt | **45.2 (47)**, 54.533.706 Bytes |
+| SHA-256 | `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043` |
 | Samsung-Installation | **PASS** |
+| Coach Home | **PASS** |
 | Root-Tabs | **5/5 PASS** |
 | Crash / ANR / ungefangener TypeError | **0 / 0 / 0** |
 
-Die drei verbleibenden technischen Preview-Blocker dieses Arbeitsblocks sind
-geschlossen. Offen bleiben ausserhalb dieses Scopes:
+Die drei vorherigen Preview-Blocker und der produktive reversible
+Coach-Action-Golden-Path sind geschlossen. Offen bleiben:
 
-1. eine produktive reversible Coach-Action;
-2. der nur mit eigener Owner-Freigabe zulaessige QA Account Delete;
-3. Google Play Internal Testing;
-4. externe Legal- und Betreiberfreigaben.
+1. der nur mit eigener Owner-Freigabe zulaessige QA Account Delete;
+2. Google Play Internal Testing;
+3. externe Legal- und Betreiberfreigaben.
+
+Aktueller Coach-Block:
+
+- Action: `adjust_calorie_target`;
+- serverautoritativ, account- und environmentgebunden;
+- maximal 75 kcal, nur bei gueltiger canonical Product Truth;
+- explizites Confirm, kein optimistischer Erfolg;
+- transaktionales Apply und konfliktsicheres Undo;
+- Migration ausschliesslich auf `Kryvio Preview` angewendet, SHA-256
+  `EAFF62F7A038B65C6EAA5037805B8444A83352037FDC2FA4E997AED4D5DAAC32`;
+- Apply/Reload/Replay/Undo/Reload/Replay und QA-A/B-Isolation bestanden;
+- Result-Version 2, exakter Ausgangswert nach Undo und vollstaendiger
+  Fixture-Cleanup;
+- Production unveraendert; kein Deployment, kein Commit und kein Push.
 
 **Release-Urteil: NOT READY - BLOCKERS REMAIN.**
 

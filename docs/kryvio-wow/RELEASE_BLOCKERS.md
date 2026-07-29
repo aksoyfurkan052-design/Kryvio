@@ -1,20 +1,23 @@
 # Kryvio - Release Blockers
 
-Stand: 2026-07-28
+Stand: 2026-07-29
 
 ## Aktuelle Release-Entscheidung
 
-Kanonische Quelle:
-[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+Kanonische Quellen:
+[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+und
+[COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
 
 | Ziel oder Gate | Urteil | Aktuelle Evidenz beziehungsweise Restgrenze |
 | --- | --- | --- |
 | Food Scan | **PASS** | echter Providerpfad bis Confirm, Reload und History; Quota exakt einmal; Non-Food sicher abgelehnt |
 | Mutating Offline Replay | **PASS** | Check-in Queue ueber Force Stop persistent, account-/environment-/projectgebunden und exakt einmal replayed |
 | Safe Day Rollover | **PASS** | QA-only Test Clock, N -> N+1, N-History und Queue-Day-Key erhalten, keine Starterduplikate |
-| Technische Regression | **PASS** | 143/143 Testdateien, 699/699 Tests und alle dokumentierten Build-Gates |
-| Android Runtime | **PASS** | APK 45.2 (47) installiert; 5/5 Root-Tabs; 0 Crash, 0 ANR, 0 ungefangener TypeError |
-| Produktive reversible Coach-Action | **BLOCKED** | im aktuellen Product Scope nicht vorhanden; keine Navigation als Fake-Mutation |
+| Technische Regression | **PASS** | 151/151 Testdateien, 750/750 Tests und alle dokumentierten Build-Gates |
+| Android Runtime | **PASS** | aktuelles QA-APK 45.2 (47) installiert; Coach Home; 5/5 Root-Tabs; 0 Crash, 0 ANR, 0 ungefangener TypeError |
+| Produktive reversible Coach-Action - Code | **PASS** | deterministische `adjust_calorie_target`-Action mit Proposal, Confirm, Apply, Reload-Vertrag, Undo, Replay, Stale- und Konfliktschutz |
+| Produktive Coach-Action - Preview E2E | **PASS** | bytegenaue Migration nur auf Preview; Proposal, Diff, Confirm, Apply, Reload, Replays, Undo, exakte Wiederherstellung, QA-A/B-Isolation und Cleanup bestanden |
 | QA Account Delete | **BLOCKED** | nicht autorisiert; separate Owner-Freigabe erforderlich |
 | Google Play Internal Testing | **BLOCKED** | Store-Kauf-, Restore-, Pending-, Grace-, Refund- und RTDN-E2E offen |
 | Legal und Betreiberfreigaben | **BLOCKED** | externe fachliche Freigaben und finale Betreiberangaben offen |
@@ -22,14 +25,24 @@ Kanonische Quelle:
 Aktuelles Android-Artefakt:
 
 - Version: **45.2 (47)**
-- Groesse: **54.485.512 Bytes**
+- Groesse: **54.533.706 Bytes**
 - SHA-256:
-  `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`
+  `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`
 - Samsung-Installation: **PASS**
+- Coach Home: **PASS**
 - Root-Tabs: **5/5 PASS**
 - Crash / ANR / ungefangener TypeError: **0 / 0 / 0**
 
 Gesamturteil: **NOT READY - BLOCKERS REMAIN**.
+
+Der Coach-Action-Blocker ist geschlossen. Verbleibende Release-Gates sind
+QA Account Delete mit separater Owner-Freigabe, Google Play Internal Testing
+sowie externe Legal- und Betreiberfreigaben. Der nicht blockierende
+Datenbank-Performance-Advisor fuer den Recommendation-Foreign-Key benoetigt
+vor einer separaten additiven Optimierung ein eigenes Review.
+
+Production, Deployment, Commit und Push blieben in diesem Arbeitsblock
+unveraendert beziehungsweise ausgeschlossen.
 
 Abweichende Blocker-, Test- oder APK-Angaben in den nachfolgenden datierten
 Abschnitten sind historische Zwischenstaende.

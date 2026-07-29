@@ -1,23 +1,26 @@
 # Kryvio - Evidence Index
 
-Stand: 2026-07-28
+Stand: 2026-07-29
 
 Die vollstaendige aktuelle Befundmatrix steht in [TEST_EVIDENCE.md](./TEST_EVIDENCE.md). Die Ausgangsbewertung steht in [INITIAL_SCORECARD.md](./INITIAL_SCORECARD.md).
 
 ## Aktuelle Release-Evidenz
 
-Kanonische Quelle:
-[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+Kanonische Quellen:
+[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+und
+[COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
 
 | Evidenz | Aktueller Nachweis |
 | --- | --- |
 | Food Scan | **PASS** |
 | Mutating Offline Replay | **PASS** |
 | Safe Day Rollover | **PASS** |
-| Regression | **143/143 Testdateien, 699/699 Tests** |
-| APK | **45.2 (47)**, 54.485.512 Bytes |
-| SHA-256 | `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68` |
-| Samsung | Installation **PASS**, Root-Tabs **5/5 PASS** |
+| Produktive reversible Coach-Action | **PASS**; Apply, Reload, Replays, Undo, Audit und QA-A/B-Isolation |
+| Regression | **151/151 Testdateien, 750/750 Tests** |
+| APK | **45.2 (47)**, 54.533.706 Bytes |
+| SHA-256 | `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043` |
+| Samsung | Installation **PASS**, Coach Home **PASS**, Root-Tabs **5/5 PASS** |
 | Runtime | Crash / ANR / ungefangener TypeError **0 / 0 / 0** |
 
 Primaerer Evidenzordner:
@@ -27,6 +30,13 @@ Enthalten sind das synthetische Food-Scan-Bild, physische Food-Scan-,
 Offline-Queue- und Day-Rollover-Screens sowie `results.json`. Abweichende
 Zaehler, APKs oder offene Pfade in den folgenden datierten Abschnitten sind
 historische Evidenzstaende.
+
+Coach-Action-Evidenz:
+
+- Ergebnisvertrag:
+  `docs/kryvio-wow/COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md`;
+- synthetischer Samsung-Screenshot:
+  `docs/kryvio-wow/evidence/coach-action-qa-coach-home-2026-07-29.png`.
 
 ## Evidenzklassen
 

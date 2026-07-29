@@ -1,28 +1,40 @@
 # Kryvio WOW Overhaul - Status
 
-Stand: 2026-07-28
+Stand: 2026-07-29
 
 Die zentrale Fortschrittsdatei ist ab jetzt [MASTER_SPEC_STATUS.md](./MASTER_SPEC_STATUS.md). Dieses Dokument bleibt als Kurzstatus erhalten. Aeltere Dokumente unter `docs/kryvio-overhaul/` und `docs/kryvio-quality/` sind historische Nachweise und gelten bei Widerspruechen nicht als aktuelle Wahrheit.
 
 ## Aktuelle Release-Wahrheit
 
-Kanonische Quelle:
-[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+Kanonische Quellen:
+[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+und
+[COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
 
 - Food Scan: **PASS**
 - Mutating Offline Replay: **PASS**
 - Safe Day Rollover: **PASS**
-- Regression: **143/143 Testdateien, 699/699 Tests**
-- APK: **45.2 (47)**, **54.485.512 Bytes**
+- Produktive reversible Coach-Action - Code: **PASS**
+- Produktive Coach-Action - Preview Apply/Undo: **PASS**
+- Produktive Coach-Action - QA-A/B-Isolation: **PASS**
+- Regression: **151/151 Testdateien, 750/750 Tests**
+- APK: **45.2 (47)**, **54.533.706 Bytes**
 - SHA-256:
-  `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`
+  `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`
 - Samsung-Installation: **PASS**
+- Coach Home: **PASS**
 - Root-Tabs: **5/5 PASS**
 - Crash / ANR / ungefangener TypeError: **0 / 0 / 0**
 
-Weiter offen sind die produktive reversible Coach-Action, der nicht
-autorisierte QA Account Delete, Google Play Internal Testing sowie externe
-Legal- und Betreiberfreigaben.
+Implementiert ist `adjust_calorie_target` mit canonical Product Truth,
+Before-/After-Diff, Confirmation, serverseitigem Apply, Reload-Vertrag,
+idempotentem Undo, Stale-Schutz, Account-/Environment-Isolation und
+Audit-Historie. Die bytegenau freigegebene additive Migration wurde
+ausschliesslich auf `Kryvio Preview` angewendet. Apply, Reload, Replays, Undo,
+exakte Wiederherstellung, QA-A/B-Isolation und Cleanup sind bestanden.
+
+Weiter offen sind der nicht autorisierte QA Account Delete, Google Play
+Internal Testing sowie externe Legal- und Betreiberfreigaben.
 
 **Release-Urteil: NOT READY - BLOCKERS REMAIN.**
 
@@ -41,7 +53,7 @@ historische Momentaufnahmen und keine aktuelle Release-Wahrheit.
 | 6 | PASS WITH WARNINGS | Nutrition Search/Review/Save/Replay/Reload und Barcode Review/Scaling/Save/Reload sind gegen Preview belegt; Day-Rollover bleibt offen |
 | 7 | BLOCKED - Provider | Synthetisches QA-Bild erreicht den Food-Scan-Endpunkt, der Provider antwortet 503; es wird keine Mahlzeit gespeichert |
 | 8 | PASS WITH WARNINGS | Start, Ordering, Pause, Process Death, Restore, weitere Sets, Finish und History sind physisch belegt; mutierendes Offline Replay bleibt offen |
-| 9 | Canonical Action-Resolve gehaertet; mutierender Golden Path blockiert | Diff, Confirmation, stale Recommendation und Replay sind getestet; produktive mutierende Coach Action fehlt |
+| 9 | Produktive reversible Action und Preview-E2E abgeschlossen | `adjust_calorie_target`, Diff, Confirmation, Apply/Undo, Reload, Replays, stale Product Truth, Audit und QA-A/B-Isolation sind gegen Preview belegt |
 | 10 | Export und A/B-Scope bestanden; Delete bewusst offen | Privacy Export V2 ist fuer QA A/B belegt; Account Delete wurde gemaess Auftrag nicht ausgefuehrt |
 | 11 | Legal-/Protection-Codepass abgeschlossen; externe Gates offen | Versionierte DE/EN/TR-Texte, oeffentliche und offline mobile Routen, Release-Gate und Draft-Dokumentation existieren; Migration, Betreiberangaben, Legal Review, Billing und Store-Abnahme bleiben offen |
 | 12 | Automatisierte und zentrale physische QA gruen; Restblocker offen | 137/137 Dateien und 665/665 Tests sowie alle Builds sind gruen; Store, Legal, Food Scan, Day-Rollover und mutierendes Offline Replay fehlen |

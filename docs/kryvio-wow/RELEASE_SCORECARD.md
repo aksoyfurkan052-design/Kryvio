@@ -1,27 +1,33 @@
 # Kryvio - Release Scorecard
 
-Stand: 2026-07-28
+Stand: 2026-07-29
 
 ## Aktuelle Gates
 
-Kanonische Quelle:
-[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+Kanonische Quellen:
+[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+und
+[COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
 
 | Bereich | Automatisiert | Physisch/E2E | Urteil |
 | --- | --- | --- | --- |
-| Vollstaendige Regression | 143/143 Testdateien, 699/699 Tests | finales APK installiert | **PASS** |
+| Vollstaendige Regression | 151/151 Testdateien, 750/750 Tests | aktuelles QA-APK installiert | **PASS** |
 | Food Scan | Provider-, Review-, Confirm-, Quota- und Non-Food-Pfade bestanden | Analyze, Edit, Confirm, Reload und History auf Samsung | **PASS** |
 | Mutating Offline Replay | Binding-, Idempotenz- und Isolationstests bestanden | Check-in Queue ueber Force Stop, A/B-gebunden, exakt einmal replayed | **PASS** |
 | Safe Day Rollover | DST-, Mitternachts- und Zeitzonenwechseltests bestanden | QA-only N -> N+1, N-History erhalten | **PASS** |
-| Android-Artefakt | Version 45.2 (47), 54.485.512 Bytes | Samsung-Installation und 5/5 Root-Tabs | **PASS** |
+| Android-Artefakt | Version 45.2 (47), 54.533.706 Bytes | Samsung-Installation, Coach Home und 5/5 Root-Tabs | **PASS** |
 | Runtime-Stabilitaet | Runtime-Audit | Crash / ANR / ungefangener TypeError: 0 / 0 / 0 | **PASS** |
-| Coach Apply | kein produktiver mutierender Vertrag | nicht ausfuehrbar ohne Funktionserfindung | **BLOCKED** |
+| Coach Action Code | Proposal/Confirm/Apply/Undo, Replay, Stale-, Conflict- und A/B-Vertraege | Coach Home auf Samsung | **PASS** |
+| Coach Apply/Undo Preview | Migration, Persistenz-, Replay- und Audit-Tests | echter Preview Proposal/Apply/Reload/Undo/Replay und QA-A/B-Isolation | **PASS** |
 | QA Account Delete | sicherer Vertrag vorhanden | nicht autorisiert | **BLOCKED** |
 | Billing | lokale Vertraege | Google Play Internal Testing offen | **BLOCKED** |
 | Legal / Betreiber | Draft- und Release-Gates vorhanden | externe Freigaben offen | **BLOCKED** |
 
-Finales APK: SHA-256
-`6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`.
+Aktuelles QA-Debug-APK: SHA-256
+`10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`.
+
+Coach-Code-Gate und Preview-E2E: **PASS**. Die Migration wurde bytegenau und
+ausschliesslich auf Preview angewendet; Production blieb unveraendert.
 
 **Release-Urteil: NOT READY - BLOCKERS REMAIN.**
 

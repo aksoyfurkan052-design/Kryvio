@@ -1,6 +1,6 @@
 # Kryvio Documentation Index
 
-Stand: 2026-07-28
+Stand: 2026-07-29
 
 This index collects the product, architecture, design, trust, legal, QA and
 release documents created or maintained during the Kryvio overhaul. Status
@@ -11,22 +11,32 @@ Local browser view: [Open the documentation viewer](../kryvio-documentation.html
 
 ## Current release truth
 
-Canonical source:
-[Remaining Preview blocker results](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+Canonical sources:
+[Remaining Preview blocker results](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+and
+[Coach action Preview Golden Path](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
 
 - Food Scan: **PASS**
 - Mutating Offline Replay: **PASS**
 - Safe Day Rollover: **PASS**
-- Regression: **143/143 test files, 699/699 tests**
-- APK: **45.2 (47)**, **54,485,512 bytes**
+- Productive reversible Coach action code gate: **PASS**
+- Productive Coach Preview apply/undo E2E: **PASS**
+- Productive Coach QA-A/B isolation: **PASS**
+- Regression: **151/151 test files, 750/750 tests**
+- QA APK: **45.2 (47)**, **54,533,706 bytes**
 - SHA-256:
-  `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`
+  `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`
 - Samsung installation: **PASS**
+- Samsung Coach Home: **PASS**
 - Root tabs: **5/5 PASS**
 - Crash / ANR / uncaught TypeError: **0 / 0 / 0**
 - Release verdict: **NOT READY - BLOCKERS REMAIN**
 
-Remaining gates are the missing productive reversible Coach action, the
+The productive Coach contract is now implemented as a deterministic,
+server-authoritative and reversible calorie-target adjustment. Its additive
+migration was applied byte-for-byte only to `Kryvio Preview`. Proposal,
+confirmation, apply, reload, replays, undo, exact restoration, audit history,
+cleanup and QA A/B isolation passed. Other remaining gates are the
 not-authorized QA account deletion, Google Play Internal Testing, and external
 legal/operator approvals. Older differing counters, APKs, or blocker lists
 below are historical evidence snapshots.
@@ -43,6 +53,7 @@ below are historical evidence snapshots.
 - [Test evidence](./TEST_EVIDENCE.md)
 - [Visual QA](./VISUAL_QA.md)
 - [Remaining Preview blocker results](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+- [Coach action Preview Golden Path](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md)
 
 ## Product and architecture
 
@@ -149,9 +160,13 @@ below are historical evidence snapshots.
 
 - Food Scan Provider, mutierendes Offline Replay und sicherer Day Rollover
   sind gegen das isolierte Preview technisch und physisch bestanden.
-- Finale Regression: 143 Testdateien und 699 Tests; Typecheck, Lint, Web,
-  Mobile, QA-Capacitor und Android Debug gruen.
-- Finales APK: Version 45.2 (47), SHA-256
-  `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`.
-- Closed Beta bleibt wegen Coach Apply, nicht autorisiertem QA Delete,
-  Google Play Internal Testing und externer Legal-/Betreiberfreigabe No-Go.
+- Die produktive reversible Coach-Action ist als Codevertrag und echter
+  Preview-Pfad abgeschlossen; Migration, Apply, Reload, Replays, Undo,
+  QA-A/B-Isolation, Audit und Cleanup sind bestanden.
+- Finale Regression: 151 Testdateien und 750 Tests; Typecheck, Lint, Next
+  Production/Preview, Mobile Production/QA, Capacitor Production/QA und beide
+  Android-Builds gruen.
+- Aktuelles QA-APK: Version 45.2 (47), SHA-256
+  `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`.
+- Closed Beta bleibt wegen nicht autorisiertem QA Delete, Google Play Internal
+  Testing und externer Legal-/Betreiberfreigabe No-Go.

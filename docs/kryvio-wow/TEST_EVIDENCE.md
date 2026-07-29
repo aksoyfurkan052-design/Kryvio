@@ -1,38 +1,83 @@
 # Kryvio - Test Evidence
 
-Stand: 2026-07-28
+Stand: 2026-07-29
 
 ## Aktuelle verifizierte Release-Evidenz
 
-Kanonische Quelle:
-[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+Kanonische Quellen:
+[REMAINING_PREVIEW_BLOCKERS_RESULTS.md](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+und
+[COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
 
 | Gate | Ergebnis |
 | --- | --- |
 | Food Scan | **PASS** |
 | Mutating Offline Replay | **PASS** |
 | Safe Day Rollover | **PASS** |
-| Fokussierte Provider-/Queue-/Clock-Tests | 10/10 Dateien, 54/54 Tests |
-| Vollstaendige Regression | 143/143 Testdateien, 699/699 Tests, Exit 0 |
+| Fokussierte Coach-Action-Tests | 6/6 Dateien, 38/38 Tests, Exit 0 |
+| Vollstaendige Regression | 151/151 Testdateien, 750/750 Tests, Exit 0 |
 | Typecheck | Exit 0 |
 | ESLint | Exit 0 |
-| Next Build | Exit 0; 48/48 Seiten |
-| Mobile Build | Exit 0; 371 Module |
+| Next Production Build | Exit 0; Production-Graph verifiziert |
+| Next Preview Build | Exit 0; Preview-Graph verifiziert |
+| Mobile Production Build | Exit 0; 374 Module |
+| Mobile QA Build | Exit 0; 378 Module |
+| Capacitor Production Sync | Exit 0 |
 | Capacitor QA Sync | Exit 0 |
-| Android Debug Build | Exit 0; 309 Tasks |
+| Android Release Build | Exit 0; `assembleRelease`, 401 Tasks |
+| Android QA Debug Build | Exit 0; `assembleDebug`, 309 Tasks |
 | Samsung-Installation | **PASS** |
+| Samsung Coach Home | **PASS** |
 | Root-Tabs | **5/5 PASS** |
 | Crash / ANR / ungefangener TypeError | **0 / 0 / 0** |
+| Isolierter Preview-Migrations-Dry-Run | **PASS**; exakt eine ausstehende Migration |
+| Produktiver Coach Apply/Undo auf Preview | **PASS** |
+| Coach Apply-/Undo-Replays | **PASS**; jeweils keine zweite Mutation |
+| Coach QA-A/B-Isolation und Cleanup | **PASS** |
 
-Finales Android-Artefakt:
+Aktuelles QA-Debug-Artefakt:
 
 - Version: **45.2 (47)**
-- Groesse: **54.485.512 Bytes**
+- Groesse: **54.533.706 Bytes**
 - SHA-256:
-  `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`
+  `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`
+
+Production-Release-Nachweis:
+
+- unsigned APK, nicht installiert und nicht veroeffentlicht;
+- Groesse: **46.160.421 Bytes**;
+- SHA-256:
+  `B495C4E9BAFD9A0B36F46BCAF365112070DB2A3D2F77B86DB565D2C02383EE4B`.
+
+Coach-Action-Migration:
+
+- Datei:
+  `supabase/migrations/20260729120000_productive_reversible_coach_action.sql`;
+- 480 Zeilen, 17.035 Bytes;
+- SHA-256:
+  `EAFF62F7A038B65C6EAA5037805B8444A83352037FDC2FA4E997AED4D5DAAC32`;
+- ausschliesslich auf `Kryvio Preview` angewendet;
+- Preview-History enthaelt danach exakt die vier vorherigen Versionen plus
+  `20260729120000`;
+- Production nicht angewendet und unveraendert.
+
+Coach-Action-E2E:
+
+- Proposal: **PASS**, 3.789,6 ms;
+- Apply: **PASS**, 637,1 ms;
+- Applied Reload: **PASS**, 2.681,7 ms;
+- Apply-Replay: **PASS**, keine zweite Mutation;
+- Undo: **PASS**, 485,9 ms;
+- Undone Reload: **PASS**, 1.465,7 ms und exakter Ausgangswert;
+- Undo-Replay: **PASS**, keine zweite Mutation;
+- QA Account B: fremdes Read/Resolve/Undo jeweils blockiert;
+- finale Result-Version: **2**;
+- Fixture-, Adjustment- und Usage-Cleanup: **PASS**.
 
 Evidenzordner:
-`docs/kryvio-wow/evidence/preview-remaining-blockers-2026-07-27/`.
+`docs/kryvio-wow/evidence/preview-remaining-blockers-2026-07-27/` und der
+sichere synthetische Samsung-Nachweis
+`docs/kryvio-wow/evidence/coach-action-qa-coach-home-2026-07-29.png`.
 
 Abweichende Testzahlen, APK-Daten oder offene Pfade in den folgenden
 chronologischen Abschnitten sind historische Momentaufnahmen.
