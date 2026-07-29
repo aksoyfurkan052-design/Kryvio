@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { normalizeOpenFoodFacts, normalizeUsdaFoods, rankAndDedupeFoods, searchLocalFoods } from "@/lib/foodSearch"
+import { foodSearchDisplay, persistedMealDisplay } from "@/lib/foodDisplay"
+import { reviewDraftFromSearchResult } from "@/lib/nutritionProfile"
 
 describe("global food search", () => {
   it("finds localized staples across German, English and Turkish aliases", () => {
@@ -17,6 +19,42 @@ describe("global food search", () => {
   it("normalizes Open Food Facts nutrient values per 100 grams", () => {
     const [result] = normalizeOpenFoodFacts([{ code: "4001", product_name: "Protein Yogurt", brands: "Example", completeness: 0.8, nutriments: { "energy-kcal_100g": 72, proteins_100g: 10, carbohydrates_100g: 5, fat_100g: 1.2, salt_100g: 0.1 } }], "en", "global")
     expect(result).toMatchObject({ barcode: "4001", calories: 72, protein: 10, quality: "good", group: "brands" })
+  })
+
+  it("retains the provider original and displays only a structured localized alias", () => {
+    const [result] = normalizeOpenFoodFacts([{
+      code: "4003",
+      product_name: "Salatalık Yoğurt",
+      product_name_de: "Gurkenjoghurt",
+      completeness: 0.8,
+      nutriments: { "energy-kcal_100g": 72, proteins_100g: 10 },
+    }], "de", "global")
+
+    expect(result.name).toBe("Salatalık Yoğurt")
+    expect(foodSearchDisplay(result, "de")).toMatchObject({
+      displayName: "Gurkenjoghurt",
+      originalName: "Salatalık Yoğurt",
+      aliasApplied: true,
+    })
+    expect(foodSearchDisplay(result, "en").displayName).toBe("Salatalık Yoğurt")
+    expect(reviewDraftFromSearchResult(result, "Mittagessen")).toMatchObject({
+      name: "Salatalık Yoğurt",
+      originalName: "Salatalık Yoğurt",
+    })
+  })
+
+  it("uses the same system alias for search and a persisted timeline row", () => {
+    const search = searchLocalFoods("salatalik", "de")[0]
+    const timeline = persistedMealDisplay({
+      name: "Salatalık",
+      nutrition_reference: {
+        source: "local",
+        sourceFoodId: "local:cucumber",
+      },
+    }, "de")
+
+    expect(foodSearchDisplay(search, "de").displayName).toBe("Gurke")
+    expect(timeline.displayName).toBe("Gurke")
   })
 
   it("keeps barcode macros and measured micros in the review profile", () => {

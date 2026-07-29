@@ -14,10 +14,12 @@ describe("shared legal documents", () => {
     })
   }
 
-  it("keeps the fair-use draft inactive while finite quotas are implemented", () => {
+  it("publishes the fair-use offer only as a legal-review draft", () => {
     const document = buildLegalDocument("fairUse", "en")
-    expect(document.version).toContain("inactive")
-    expect(document.description).toContain("does not currently advertise an unlimited offer")
+    expect(document.version).toContain("draft-review")
+    expect(document.description).toContain("unlimited Ultra Food Scans")
+    expect(JSON.stringify(document)).toContain("no regular hidden daily or monthly quota")
+    expect(document.reviewRequired).toBe(true)
   })
 
   it("produces stable canonical text for acceptance hashing", () => {

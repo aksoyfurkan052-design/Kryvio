@@ -105,4 +105,80 @@ describe("OfflineQueue reliability", () => {
     expect(items[0].payload).toEqual({ status: "skipped" })
     expect(items[0].idempotencyKey).toBe("changed-status-request")
   })
+
+  it("keeps only the latest check-in snapshot for the same account and local day", async () => {
+    const queue = new OfflineQueue(memoryStorage(), ownerA)
+    const base = { id: "checkin:2026-07-19", operationType: "check_in_upsert" as const, createdAt: "2026-07-19T08:00:00.000Z" }
+    await queue.enqueue({ ...base, idempotencyKey: "morning-request", payload: { body: { dateKey: "2026-07-19", energy: 2 } } })
+    await queue.enqueue({ ...base, idempotencyKey: "updated-request", payload: { body: { dateKey: "2026-07-19", energy: 4 } } })
+
+    const items = await queue.list()
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      operationType: "check_in_upsert",
+      userId: ownerA.userId,
+      idempotencyKey: "updated-request",
+      payload: { body: { dateKey: "2026-07-19", energy: 4 } },
+    })
+  })
+
+  it("keeps the original check-in day across restart and replays concurrent reconnects exactly once", async () => {
+    const storage = memoryStorage()
+    const dayN = new OfflineQueue(storage, ownerA, { now: () => new Date("2026-07-27T21:58:00.000Z") })
+    await dayN.enqueue({
+      id: "checkin:2026-07-27",
+      operationType: "check_in_upsert",
+      idempotencyKey: "day-n-request",
+      createdAt: "2026-07-27T21:58:00.000Z",
+      payload: { body: { dateKey: "2026-07-27", energy: 3 }, idempotencyKey: "day-n-request", timezone: "Europe/Vienna" },
+    })
+
+    const afterRollover = new OfflineQueue(storage, ownerA, { now: () => new Date("2026-07-28T00:02:00.000Z") })
+    expect((await afterRollover.list())[0]).toMatchObject({
+      id: "checkin:2026-07-27",
+      payload: { body: { dateKey: "2026-07-27" } },
+    })
+    const execute = vi.fn(async () => ({ ok: true }))
+    const repository = { execute } as unknown as KryvioRepository
+    const [first, second] = await Promise.all([
+      afterRollover.flush(repository, "token", ownerA),
+      afterRollover.flush(repository, "token", ownerA),
+    ])
+
+    expect(first.completed + second.completed).toBe(1)
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(await afterRollover.list()).toEqual([])
+  })
+
+  it("does not let an older workout draft replace a queued completion", async () => {
+    const queue = new OfflineQueue(memoryStorage(), ownerA)
+    const base = { id: "workout:session-1", operationType: "workout_update" as const }
+    await queue.enqueue({
+      ...base,
+      idempotencyKey: "finish-request",
+      createdAt: "2026-07-19T08:00:02.000Z",
+      payload: {
+        id: "session-1",
+        idempotencyKey: "finish-request",
+        body: { status: "completed", mutationCreatedAt: "2026-07-19T08:00:02.000Z" },
+      },
+    })
+    await queue.enqueue({
+      ...base,
+      idempotencyKey: "late-autosave-request",
+      createdAt: "2026-07-19T08:00:01.000Z",
+      payload: {
+        id: "session-1",
+        idempotencyKey: "late-autosave-request",
+        body: { status: "active", mutationCreatedAt: "2026-07-19T08:00:01.000Z" },
+      },
+    })
+
+    const items = await queue.list()
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      idempotencyKey: "finish-request",
+      payload: { body: { status: "completed", mutationCreatedAt: "2026-07-19T08:00:02.000Z" } },
+    })
+  })
 })

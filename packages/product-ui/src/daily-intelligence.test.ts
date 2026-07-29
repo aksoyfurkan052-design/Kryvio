@@ -3,7 +3,9 @@ import {
   buildProductTruth,
   createDayContext,
   createNutritionTodayV4,
+  localizedWorkoutName,
   resolveProductCapabilities,
+  type DashboardViewModel,
   type EntitlementSnapshot,
   type HealthSignalState,
   type IntelligenceActivityItem,
@@ -18,6 +20,7 @@ import {
   hasUnseenBriefingPreparation,
   parseBriefingReceipt,
   recommendationVersion,
+  resolveBriefingPresentationMode,
   shouldPresentBriefing,
 } from "./daily-intelligence"
 import { dailyCopy } from "./daily-copy"
@@ -90,7 +93,7 @@ function signal(key: HealthSignalState["key"], status: HealthSignalState["status
   }
 }
 
-function truth(input: { locale?: "en" | "de" | "tr"; displayName?: string | null; recommendation?: RankedRecommendation | null; recovery?: RecoveryStateV2 | null; checkin?: Record<string, unknown> | null; plan?: EntitlementSnapshot["plan"]; planAdjustments?: PlanAdjustment[] } = {}) {
+function truth(input: { locale?: "en" | "de" | "tr"; displayName?: string | null; recommendation?: RankedRecommendation | null; recovery?: RecoveryStateV2 | null; checkin?: Record<string, unknown> | null; currentWorkout?: Record<string, unknown> | null; plan?: EntitlementSnapshot["plan"]; planAdjustments?: PlanAdjustment[]; healthSignals?: HealthSignalState[] } = {}) {
   const plan = input.plan ?? "ultra"
   const planEntitlement = { ...entitlement, plan }
   return buildProductTruth({
@@ -102,11 +105,11 @@ function truth(input: { locale?: "en" | "de" | "tr"; displayName?: string | null
     entitlement: planEntitlement,
     nutritionToday: createNutritionTodayV4({ calories: 1700, protein: 122, carbs: 180, fat: 55 }, { calories: 2300, protein: 150, carbs: 250, fat: 70 }, [], "2026-07-20T06:00:00.000Z"),
     currentCheckin: input.checkin === undefined ? { id: "checkin-1" } : input.checkin,
-    currentWorkout: null,
+    currentWorkout: input.currentWorkout ?? null,
     readiness: input.recovery === undefined ? recovery : input.recovery,
     recommendations: input.recommendation === null ? [] : [input.recommendation ?? recommendation()],
     planAdjustments: input.planAdjustments ?? [],
-    healthSignals: [
+    healthSignals: input.healthSignals ?? [
       signal("sleep", "current", 405),
       signal("hrv", "missing", null),
       signal("restingHeartRate", "stale", 58),
@@ -117,12 +120,67 @@ function truth(input: { locale?: "en" | "de" | "tr"; displayName?: string | null
   })
 }
 
+function dashboardWithPlan(name: string): DashboardViewModel {
+  return {
+    decision: null,
+    recovery,
+    healthSignals: [],
+    calories: { consumed: 1700, target: 2300, remaining: 600 },
+    macros: {
+      protein: { consumed: 122, target: 150, remaining: 28 },
+      carbs: { consumed: 180, target: 250, remaining: 70 },
+      fat: { consumed: 55, target: 70, remaining: 15 },
+    },
+    nextWorkout: { id: "starter-user-1", name, durationMinutes: 40, route: "/workouts" },
+    habits: { checkIn: true, nutritionLogged: true, trainingCompleted: false, supplementsCompleted: 0, supplementsTotal: 0 },
+  }
+}
+
 describe("daily intelligence view", () => {
   it("uses the user's local time for the greeting and handles a missing name", () => {
     expect(buildDailyIntelligenceView({ truth: truth(), now: "2026-07-20T05:30:00.000Z" }).greeting).toBe("Guten Morgen, Furkan.")
     expect(buildDailyIntelligenceView({ truth: truth({ displayName: null }), now: "2026-07-20T17:30:00.000Z" }).greeting).toBe("Guten Abend.")
     expect(buildDailyIntelligenceView({ truth: truth({ locale: "en" }), now: "2026-07-20T11:30:00.000Z" }).greeting).toBe("Good afternoon, Furkan.")
     expect(buildDailyIntelligenceView({ truth: truth({ locale: "tr" }), now: "2026-07-20T17:30:00.000Z" }).greeting).toBe("İyi akşamlar, Furkan.")
+  })
+
+  it("uses the same localized system plan display name on Today and Training", () => {
+    const template = { id: "starter-user-1", name: "Kryvio Ganzkörper Einstieg", source: "onboarding" }
+    const today = buildDailyIntelligenceView({
+      truth: truth({ locale: "tr" }),
+      dashboard: dashboardWithPlan(template.name),
+      workoutTemplates: [template],
+    })
+    const todayTrainingName = today.dailyPlan.find((row) => row.id === "training")?.status
+    expect(todayTrainingName).toBe("Kryvio Tüm Vücut Başlangıç")
+    expect(todayTrainingName).toBe(localizedWorkoutName(template, "tr"))
+  })
+
+  it("uses one presentation locale for the full view while Product Truth refreshes", () => {
+    const template = { id: "starter-user-1", name: "Kryvio Full Body Starter", source: "onboarding" }
+    const serverTruth = truth({ locale: "tr" })
+    const today = buildDailyIntelligenceView({
+      truth: serverTruth,
+      presentationLocale: "de",
+      dashboard: dashboardWithPlan(template.name),
+      workoutTemplates: [template],
+      workoutDisplayLocale: "de",
+    })
+
+    expect(today.locale).toBe("de")
+    expect(today.greeting).toBe("Guten Morgen, Furkan.")
+    expect(today.decision).toMatchObject({ title: "Trainiere heute kontrolliert.", actionLabel: "Training ansehen" })
+    expect(today.evidence.confidenceLabel).toBe(dailyCopy("de").confidenceLevels.medium)
+    expect(today.dailyPlan.find((row) => row.id === "training")?.status).toBe("Kryvio Ganzkörper-Einstieg")
+    expect(serverTruth.locale).toBe("tr")
+    expect(template.name).toBe("Kryvio Full Body Starter")
+  })
+
+  it("localizes an active starter session without changing its stored name", () => {
+    const session = { id: "workout-1", templateId: "starter-user-1", name: "Kryvio Ganzkörper Einstieg", source: "template" }
+    const view = buildDailyIntelligenceView({ truth: truth({ locale: "en", currentWorkout: session }) })
+    expect(view.dailyPlan.find((row) => row.id === "training")?.status).toBe("Kryvio Full Body Starter")
+    expect(session.name).toBe("Kryvio Ganzkörper Einstieg")
   })
 
   it("keeps decision title, reason, evidence, version and confidence on one recommendation", () => {
@@ -169,19 +227,132 @@ describe("daily intelligence view", () => {
     expect(JSON.stringify(signals)).not.toContain("health_connect")
   })
 
-  it("keeps an actionable missing signal in the four Recovery drivers", () => {
-    const manyEvidence = recommendation({
-      evidence: [
-        { signal: "sleep", value: 405, unit: "min", direction: "limiting", summaryKey: "sleep", source: "health_connect", measuredAt: "2026-07-20T05:50:00.000Z" },
-        { signal: "restingHeartRate", value: 58, unit: "bpm", direction: "supporting", summaryKey: "rhr", source: "health_connect", measuredAt: "2026-07-20T05:50:00.000Z" },
-        { signal: "trainingLoad", value: 240, unit: "load", direction: "supporting", summaryKey: "training_load", source: "workout_log", measuredAt: "2026-07-20T05:50:00.000Z" },
-        { signal: "stress", value: 4, unit: "score", direction: "neutral", summaryKey: "stress", source: "check_in", measuredAt: "2026-07-20T05:50:00.000Z" },
-      ],
+  it("keeps a Nutrition recommendation scoped to meal evidence instead of unrelated missing HRV", () => {
+    const nutritionEvidence = recommendation({
+      category: "nutrition",
+      titleKey: "decisionFuel",
+      summaryKey: "reasonNutritionGap",
+      evidence: [{ signal: "protein", value: 28, unit: "g", direction: "limiting", summaryKey: "nutritionProteinGapEvidence", source: "meal_log", measuredAt: null }],
+      missingSignals: [],
+      confidence: 0.9,
+      primaryAction: { id: "open_nutrition", route: "/nutrition", labelKey: "decisionFuel", requiresConfirmation: false },
     })
-    const view = buildDailyIntelligenceView({ truth: truth({ recommendation: manyEvidence }) })
-    expect(view.recoveryDrivers).toHaveLength(4)
-    expect(view.recoveryDrivers[0]).toMatchObject({ key: "hrv", status: "missing", repairAction: "sync_now" })
-    expect(view.recoveryDrivers.map((row) => row.key)).toContain("sleep")
+    const view = buildDailyIntelligenceView({ truth: truth({
+      locale: "en",
+      recommendation: nutritionEvidence,
+      healthSignals: [
+        signal("sleep", "current", 420),
+        signal("hrv", "missing", null),
+        signal("restingHeartRate", "current", 54),
+      ],
+    }) })
+
+    expect(view.evidence.category).toBe("nutrition")
+    expect(view.evidence.evidence.map((row) => row.key)).toEqual(["protein"])
+    expect(view.evidence.missing.map((row) => row.key)).not.toContain("hrv")
+    expect(view.evidence.unused.map((row) => row.key)).toEqual(["sleep", "restingHeartRate"])
+    expect(JSON.stringify(view.evidence.unused)).not.toContain('"key":"hrv"')
+  })
+
+  it("keeps relevant missing HRV and stale evidence attached to a Recovery recommendation", () => {
+    const recoveryRecommendation = recommendation({
+      category: "recovery",
+      titleKey: "decisionRecovery",
+      summaryKey: "reasonRecoveryPriority",
+      evidence: [{ signal: "sleep", value: 330, unit: "min", direction: "limiting", summaryKey: "sleep", source: "health_connect", measuredAt: "2026-07-19T21:00:00.000Z" }],
+      missingSignals: ["hrv"],
+      primaryAction: { id: "open_recovery", route: "/recovery", labelKey: "decisionRecovery", requiresConfirmation: false },
+    })
+    const view = buildDailyIntelligenceView({ truth: truth({
+      locale: "en",
+      recommendation: recoveryRecommendation,
+      healthSignals: [
+        signal("sleep", "stale", 330),
+        signal("hrv", "missing", null),
+        signal("restingHeartRate", "current", 54),
+      ],
+    }) })
+
+    expect(view.evidence.evidence[0]).toMatchObject({ key: "sleep", status: "limiting" })
+    expect(view.evidence.evidence[0]?.detail).toContain("Stale")
+    expect(view.evidence.missing[0]).toMatchObject({ key: "hrv", status: "missing" })
+    expect(view.evidence.unused.map((row) => row.key)).toEqual(["restingHeartRate"])
+  })
+
+  it("keeps Training evidence canonical and maps low, medium, and high without percentages", () => {
+    const completeRecovery: RecoveryStateV2 = {
+      ...recovery,
+      confidence: 0.95,
+      inputCoverage: 1,
+      freshness: "current",
+      insufficientData: false,
+      missingSignals: [],
+    }
+    const healthSignals = [
+      signal("sleep", "current", 420),
+      signal("hrv", "current", 62),
+      signal("restingHeartRate", "current", 54),
+    ]
+    const expected = [
+      { value: 0.2, level: "low" },
+      { value: 0.6, level: "medium" },
+      { value: 0.9, level: "high" },
+    ] as const
+
+    for (const item of expected) {
+      const trainingRecommendation = recommendation({
+        evidence: [{ signal: "hrv", value: 62, unit: "ms", direction: "supporting", summaryKey: "hrv", source: "health_connect", measuredAt: "2026-07-20T05:30:00.000Z" }],
+        missingSignals: [],
+        confidence: item.value,
+      })
+      const view = buildDailyIntelligenceView({ truth: truth({ locale: "en", recommendation: trainingRecommendation, recovery: completeRecovery, healthSignals }) })
+      expect(view.evidence.category).toBe("training")
+      expect(view.evidence.evidence.map((row) => row.key)).toEqual(["hrv"])
+      expect(view.evidence.confidence).toBe(item.level)
+      expect(view.evidence.confidenceLabel).toBe(dailyCopy("en").confidenceLevels[item.level])
+      expect(view.evidence.confidenceLabel).not.toContain("%")
+    }
+  })
+
+  it("keeps Recovery drivers tied to real health signals instead of the global decision category", () => {
+    const nutritionEvidence = recommendation({
+      category: "nutrition",
+      titleKey: "decisionFuel",
+      summaryKey: "reasonNutritionGap",
+      evidence: [{ signal: "protein", value: 180, unit: "g", direction: "limiting", summaryKey: "nutritionProteinGapEvidence", source: "meal_log", measuredAt: null }],
+      primaryAction: { id: "open_nutrition", route: "/nutrition", labelKey: "decisionFuel", requiresConfirmation: false },
+    })
+    const view = buildDailyIntelligenceView({ truth: truth({ recommendation: nutritionEvidence }) })
+
+    expect(view.recoveryDrivers.map((row) => row.key)).toEqual(["sleep", "hrv", "restingHeartRate"])
+    expect(view.recoveryDrivers.find((row) => row.key === "hrv")).toMatchObject({ status: "missing", repairAction: "sync_now" })
+    expect(view.recoveryDrivers.map((row) => row.key)).not.toContain("protein")
+  })
+
+  it("does not promote a Nutrition decision as the Recovery action", () => {
+    const nutritionEvidence = recommendation({
+      category: "nutrition",
+      titleKey: "decisionFuel",
+      summaryKey: "reasonNutritionGap",
+      evidence: [{ signal: "protein", value: 180, unit: "g", direction: "limiting", summaryKey: "nutritionProteinGapEvidence", source: "meal_log", measuredAt: null }],
+      primaryAction: { id: "open_nutrition", route: "/nutrition", labelKey: "decisionFuel", requiresConfirmation: false },
+    })
+    const nutritionView = buildDailyIntelligenceView({ truth: truth({ locale: "en", recommendation: nutritionEvidence }) })
+    const trainingView = buildDailyIntelligenceView({ truth: truth({ locale: "en" }) })
+
+    expect(nutritionView.recoveryHero).toMatchObject({
+      recommendationTitle: "Train as planned, but keep intensity controlled.",
+      actionLabel: null,
+      route: null,
+      usesDailyDecision: false,
+    })
+    expect(JSON.stringify(nutritionView.recoveryHero)).not.toContain("protein")
+    expect(trainingView.recoveryHero).toMatchObject({
+      recommendationTitle: "Train with control today.",
+      actionLabel: "View training",
+      route: "/workouts",
+      usesDailyDecision: true,
+    })
   })
 
   it("formats data-basis signal counts naturally in every locale", () => {
@@ -239,6 +410,8 @@ describe("daily intelligence view", () => {
   it("only creates preparation steps backed by loaded Product Truth fields", () => {
     const view = buildDailyIntelligenceView({ truth: truth({ checkin: null, recovery: null, recommendation: null }) })
     expect(view.preparationSteps.map((item) => item.id)).toEqual(["health", "nutrition"])
+    expect(view.preparationSteps).toHaveLength(2)
+    expect(view.preparationSteps[0]).toMatchObject({ state: "attention", detail: dailyCopy("de").staleTitle })
   })
 
   it("offers at most one optional briefing question", () => {
@@ -255,6 +428,14 @@ describe("morning briefing receipt", () => {
     expect(shouldPresentBriefing({ reason: "automatic", enabled: true, dayKey: "2026-07-20", recommendationVersion: version, receipt: null })).toBe(true)
     const receipt = createBriefingReceipt({ dayKey: "2026-07-20", recommendationVersion: version, action: "viewed", now: "2026-07-20T06:00:00.000Z" })
     expect(shouldPresentBriefing({ reason: "automatic", enabled: true, dayKey: "2026-07-20", recommendationVersion: version, receipt })).toBe(false)
+  })
+
+  it("uses full, compact, and genuine-update presentation without changing trigger persistence", () => {
+    expect(resolveBriefingPresentationMode({ dayKey: "2026-07-20", receipt: null, significantPreparation: false })).toBe("full")
+    const receipt = createBriefingReceipt({ dayKey: "2026-07-20", recommendationVersion: version, action: "viewed", now: "2026-07-20T06:00:00.000Z" })
+    expect(resolveBriefingPresentationMode({ dayKey: "2026-07-20", receipt, significantPreparation: false })).toBe("compact")
+    expect(resolveBriefingPresentationMode({ dayKey: "2026-07-20", receipt, significantPreparation: true })).toBe("update")
+    expect(resolveBriefingPresentationMode({ dayKey: "2026-07-21", receipt, significantPreparation: false })).toBe("full")
   })
 
   it("resets for a new day or unseen recommendation version", () => {

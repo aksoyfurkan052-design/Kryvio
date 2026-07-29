@@ -5,9 +5,14 @@ import { dayKeyAt } from "@kryvio/core"
 vi.mock("./runtime", () => ({ apiBase: () => "https://kryvio.example", apiPlatform: () => "android" }))
 vi.mock("./supabase", () => ({ supabase: null }))
 vi.mock("./offline", () => ({ persistOrQueue: vi.fn() }))
+vi.mock("./qaTestClock", () => ({
+  qaNowForUser: vi.fn(async () => new Date()),
+  qaRequestHeadersForUser: vi.fn(async () => ({})),
+}))
 
-import { loadMobileData, updateWorkout } from "./api"
+import { loadMobileData, saveMobileCheckIn, scanFood, updateWorkout } from "./api"
 import { persistOrQueue } from "./offline"
+import { qaNowForUser, qaRequestHeadersForUser } from "./qaTestClock"
 
 const session = { access_token: "aal2-token", user: { id: "user-1" } } as Session
 
@@ -16,6 +21,8 @@ describe("mobile bootstrap errors", () => {
     vi.stubGlobal("window", globalThis)
     vi.stubGlobal("navigator", { onLine: true })
     vi.mocked(persistOrQueue).mockReset()
+    vi.mocked(qaNowForUser).mockImplementation(async () => new Date())
+    vi.mocked(qaRequestHeadersForUser).mockResolvedValue({})
   })
 
   afterEach(() => {
@@ -41,6 +48,18 @@ describe("mobile bootstrap errors", () => {
     vi.stubGlobal("navigator", { onLine: false })
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network unavailable")))
     await expect(loadMobileData(session)).rejects.toMatchObject({ name: "MobileBootstrapError", code: "offline", retryable: true })
+  })
+
+  it("adds a persisted QA clock only to the Preview bootstrap request", async () => {
+    vi.mocked(qaRequestHeadersForUser).mockResolvedValue({ "X-Kryvio-Test-Now": "2026-07-28T00:02:00.000Z" })
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    }))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await expect(loadMobileData(session)).rejects.toMatchObject({ code: "unauthorized" })
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("X-Kryvio-Test-Now")).toBe("2026-07-28T00:02:00.000Z")
   })
 
   it("aborts a hanging bootstrap after twelve seconds", async () => {
@@ -111,5 +130,48 @@ describe("mobile bootstrap errors", () => {
     expect(body?.timezone).toEqual(expect.any(String))
     expect(body?.completedDayKey).toBe(dayKeyAt(endedAt, String(body?.timezone)))
     expect(body?.endedAt).toBe(endedAt)
+  })
+
+  it("queues one bounded check-in snapshot with a stable local-day identity", async () => {
+    vi.mocked(persistOrQueue).mockResolvedValue({ queued: true })
+    vi.mocked(qaNowForUser).mockResolvedValue(new Date("2026-07-28T00:02:00.000Z"))
+
+    await expect(saveMobileCheckIn(session, {
+      sleepHours: 18,
+      energy: 0,
+      stress: 8,
+      soreness: 3.6,
+      notes: "n".repeat(1_200),
+      locale: "de",
+    })).resolves.toMatchObject({ queued: true })
+
+    const operation = vi.mocked(persistOrQueue).mock.calls[0]?.[0]
+    const payload = operation?.payload as { body: Record<string, unknown>; timezone: string; idempotencyKey: string }
+    expect(operation).toMatchObject({
+      id: `checkin:${dayKeyAt("2026-07-28T00:02:00.000Z", payload.timezone)}`,
+      operationType: "check_in_upsert",
+      idempotencyKey: payload.idempotencyKey,
+    })
+    expect(payload.body).toMatchObject({ sleepHours: 16, energy: 1, stress: 5, soreness: 4, locale: "de", platform: "android" })
+    expect(String(payload.body.notes)).toHaveLength(1_000)
+    expect(payload.body.dateKey).toBe(dayKeyAt("2026-07-28T00:02:00.000Z", payload.timezone))
+    expect(operation?.createdAt).toBe("2026-07-28T00:02:00.000Z")
+  })
+
+  it("uses a caller-stable Food Scan request id for provider retries", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ version: 3, items: [] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    }))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await scanFood(session, "data:image/png;base64,image", "en", "stable-scan-request")
+    await scanFood(session, "data:image/png;base64,image", "en", "stable-scan-request")
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls.map((call) => new Headers((call[1] as RequestInit).headers).get("Idempotency-Key"))).toEqual([
+      "stable-scan-request",
+      "stable-scan-request",
+    ])
   })
 })

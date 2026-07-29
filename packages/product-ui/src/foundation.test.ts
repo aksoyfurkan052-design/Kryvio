@@ -13,6 +13,11 @@ describe("shared product foundation", () => {
     expect(foundation).toContain("quickAction?: ReactNode")
   })
 
+  it("provides one semantic root content container", () => {
+    expect(foundation).toContain("export function RootContent")
+    expect(foundation).toContain("kui-root-content")
+  })
+
   it("renders an unambiguous detail back action", () => {
     expect(foundation).toContain("export function DetailTopBar")
     expect(foundation).toContain("kui-detail-topbar")
@@ -39,5 +44,14 @@ describe("shared product foundation", () => {
     expect(overlays).toContain("label={closeLabel}")
     expect(overlays).toContain("if (!open) return null")
     expect(overlays).toContain('event.key === "Escape"')
+  })
+
+  it("unmounts closed touch layers and exposes only open overlays to QA", () => {
+    expect(overlays).toContain('data-kryvio-overlay="sheet"')
+    expect(overlays).toContain('data-kryvio-overlay="fullscreen"')
+    expect(overlays).toContain('data-kryvio-overlay="loading"')
+    expect(overlays.match(/data-overlay-open="true"/g)?.length).toBeGreaterThanOrEqual(3)
+    expect(overlays).toContain("onPointerDown={(event)")
+    expect(overlays).toContain("event.target === event.currentTarget")
   })
 })

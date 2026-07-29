@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canStartWorkout, duplicateTemplate, isLiveWorkout, sessionFromTemplate, shouldAutosaveWorkout, workoutAutosaveSnapshot } from "@/lib/training"
+import { canStartWorkout, duplicateTemplate, isLiveWorkout, orderedWorkoutMutationTimestamp, sessionFromTemplate, shouldAutosaveWorkout, workoutAutosaveSnapshot } from "@/lib/training"
 import type { WorkoutTemplate } from "@/lib/types"
 
 const template: WorkoutTemplate = {
@@ -50,5 +50,14 @@ describe("training session lifecycle", () => {
     const snapshot = workoutAutosaveSnapshot({ ...session, metrics: { durationSeconds: 0, distanceKm: 2.5 } }, 12.9)
     expect(snapshot.elapsedSeconds).toBe(12)
     expect(snapshot.metrics).toEqual({ durationSeconds: 12, distanceKm: 2.5 })
+  })
+
+  it("creates strictly ordered mutation timestamps when the wall clock does not advance", () => {
+    const first = Date.parse(orderedWorkoutMutationTimestamp(1_000))
+    const second = Date.parse(orderedWorkoutMutationTimestamp(1_000))
+    const clockMovedBack = Date.parse(orderedWorkoutMutationTimestamp(999))
+
+    expect(second).toBeGreaterThan(first)
+    expect(clockMovedBack).toBeGreaterThan(second)
   })
 })

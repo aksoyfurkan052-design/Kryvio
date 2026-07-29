@@ -20,6 +20,7 @@ describe("native CORS", () => {
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://localhost")
     expect(response.headers.get("Access-Control-Allow-Headers")).toContain("X-Kryvio-Platform")
     expect(response.headers.get("Access-Control-Allow-Headers")).toContain("X-Kryvio-Timezone")
+    expect(response.headers.get("Access-Control-Allow-Headers")).toContain("X-Kryvio-Test-Now")
   })
 
   it("does not grant CORS access to arbitrary browser origins", () => {
