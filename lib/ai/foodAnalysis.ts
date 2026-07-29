@@ -4,7 +4,8 @@ import { generateText, gateway, NoObjectGeneratedError, Output } from "ai"
 import { foodScanOutputSchema, type FoodScanResult } from "@/lib/ai/contracts"
 import { localizeFoodScanOutput, recoverFoodScanOutput } from "@/lib/ai/foodOutput"
 import { gatewayFallbackModels, gatewayModelProviderOptions } from "@/lib/ai/gatewayPolicy"
-import { checkAiAllowance, gatewayFailureReason, type AuthenticatedAiRequest } from "@/lib/ai/server"
+import { checkAiAllowance, gatewayFailureDiagnostics, type AuthenticatedAiRequest } from "@/lib/ai/server"
+import type { GatewayFailureDiagnostics } from "@/lib/ai/gatewayDiagnostics"
 import { applyPersonalPortionPrior, chooseClarification, normalizeFoodKey, reconcileScanItem } from "@/lib/foodReconciliation"
 import { findNutritionReference } from "@/lib/foodSearchServer"
 import { buildMealCompositionInsights } from "@/lib/mealComposition"
@@ -27,16 +28,34 @@ export async function analyzeFoodImage(input: {
   locale: Locale
   requestId: string
   kind: AnalysisKind
-}): Promise<{ result: FoodScanResult; allowance?: Awaited<ReturnType<typeof checkAiAllowance>>; status: number }> {
+}): Promise<{ result: FoodScanResult; allowance?: Awaited<ReturnType<typeof checkAiAllowance>>; providerFailure?: GatewayFailureDiagnostics; status: number }> {
   const model = process.env.AI_GATEWAY_FOOD_MODEL
-  if (!model) return { result: localFailure(input.locale, "gateway_not_configured"), status: 503 }
+  if (!model) {
+    const providerFailure: GatewayFailureDiagnostics = {
+      classification: "missing_configuration",
+      reason: "gateway_not_configured",
+      retryable: false,
+    }
+    return { result: localFailure(input.locale, providerFailure.reason), providerFailure, status: 503 }
+  }
 
   const allowance = await checkAiAllowance(input.auth, input.kind, input.requestId)
   if (!allowance.allowed) {
-    const error = allowance.duplicate ? "duplicate_request" : allowance.reason === "quota_unavailable" ? "quota_unavailable" : "ai_scan_limit_reached"
-    return { result: localFailure(input.locale, error), allowance, status: allowance.duplicate ? 409 : allowance.reason ? 503 : 429 }
+    const reason = allowance.reason
+    const error = allowance.duplicate
+      ? "duplicate_request"
+      : reason === "upgrade_required"
+        ? "upgrade_required"
+        : reason === "quota_unavailable"
+          ? "quota_unavailable"
+          : reason === "fair_use_throttled"
+            ? "fair_use_throttled"
+            : "ai_scan_limit_reached"
+    const status = allowance.duplicate ? 409 : reason === "upgrade_required" ? 403 : reason === "quota_unavailable" ? 503 : 429
+    return { result: localFailure(input.locale, error, allowance.plan), allowance, status }
   }
   const fallbackModels = gatewayFallbackModels(process.env.AI_GATEWAY_FOOD_FALLBACK_MODELS, model)
+  let failurePhase: "provider_generation" | "output_localization" | "food_reconciliation" | "result_assembly" = "provider_generation"
 
   try {
     let output
@@ -64,6 +83,7 @@ export async function analyzeFoodImage(input: {
       if (!recovered) throw error
       output = recovered
     }
+    failurePhase = "output_localization"
     output = localizeFoodScanOutput(output, input.locale)
     const generatedAt = new Date().toISOString()
     const dishVisual = resolveFoodVisual({ name: output.dishName })
@@ -84,6 +104,7 @@ export async function analyzeFoodImage(input: {
     }
 
     const visibleItems = normalizeDetectedFoodComponents(output.items, output.assumption)
+    failurePhase = "food_reconciliation"
     const reconciled = await Promise.all(visibleItems.slice(0, 6).map(async (item, index) => {
       const foodKey = normalizeFoodKey(item.name)
       const componentId = `component-${index + 1}-${foodKey.replace(/\s+/g, "-").slice(0, 40) || "food"}`
@@ -115,6 +136,7 @@ export async function analyzeFoodImage(input: {
         referenceToken: signedReference.referenceToken,
       }
     }))
+    failurePhase = "result_assembly"
     const assumption = output.assumption ? createAssumption(output.assumption, input.locale) : null
     const weakest = [...reconciled].sort((a, b) => a.portionConfidence - b.portionConfidence)[0]
     const portionClarification = weakest
@@ -153,7 +175,22 @@ export async function analyzeFoodImage(input: {
       generatedAt,
     }, allowance, status: 200 }
   } catch (error) {
-    return { result: localFailure(input.locale, gatewayFailureReason(error)), allowance, status: 503 }
+    const providerFailure = gatewayFailureDiagnostics(error)
+    if (process.env.VERCEL_ENV !== "production") {
+      console.warn(JSON.stringify({
+        event: "food_scan_provider_failure",
+        classification: providerFailure.classification,
+        errorName: providerFailure.errorName ?? null,
+        errorCode: providerFailure.errorCode ?? null,
+        phase: failurePhase,
+        statusCode: providerFailure.statusCode ?? null,
+        retryAfterSeconds: providerFailure.retryAfterSeconds ?? null,
+        providerRequestId: providerFailure.providerRequestId ?? null,
+        retryable: providerFailure.retryable,
+        model,
+      }))
+    }
+    return { result: localFailure(input.locale, providerFailure.reason), allowance, providerFailure, status: 503 }
   }
 }
 
@@ -189,8 +226,9 @@ function compositionItems(items: FoodScanItemV2[]) {
   }] : [])
 }
 
-function localFailure(locale: Locale, reason: string): FoodScanResult {
+function localFailure(locale: Locale, reason: string, plan?: "free" | "pro" | "ultra"): FoodScanResult {
   const dishName = locale === "de" ? "Unbekannte Mahlzeit" : locale === "tr" ? "Bilinmeyen öğün" : "Unknown meal"
+  const summary = failureSummary(locale, reason, plan)
   return {
     version: 3,
     dishName,
@@ -199,8 +237,8 @@ function localFailure(locale: Locale, reason: string): FoodScanResult {
     assumption: null,
     compositionInsights: [],
     visual: resolveFoodVisual({ name: dishName }),
-    summary: unavailable[locale],
-    warnings: [unavailable[locale]],
+    summary,
+    warnings: [summary],
     confidence: 0,
     imageQuality: "unsupported",
     needsRetake: false,
@@ -210,6 +248,32 @@ function localFailure(locale: Locale, reason: string): FoodScanResult {
     generatedAt: new Date().toISOString(),
     fallbackReason: reason,
   }
+}
+
+function failureSummary(locale: Locale, reason: string, plan?: "free" | "pro" | "ultra") {
+  if (reason === "ai_scan_limit_reached") {
+    if (plan === "free") return {
+      de: "Deine 3 kostenlosen Food Scans sind heute verwendet. Suche Lebensmittel, nutze den Barcode oder erfasse die Mahlzeit manuell.",
+      en: "You have used today's 3 free Food Scans. Search for food, use the barcode, or log the meal manually.",
+      tr: "Bugünkü 3 ücretsiz Food Scan hakkını kullandın. Yiyecek ara, barkodu kullan veya öğünü elle ekle.",
+    }[locale]
+    return {
+      de: "Dein Food-Scan-Kontingent ist für diesen Zeitraum verwendet. Suche Lebensmittel, nutze den Barcode oder erfasse die Mahlzeit manuell.",
+      en: "Your Food Scan allowance for this period has been used. Search for food, use the barcode, or log the meal manually.",
+      tr: "Bu dönemki Food Scan hakkını kullandın. Yiyecek ara, barkodu kullan veya öğünü elle ekle.",
+    }[locale]
+  }
+  if (reason === "fair_use_throttled") return {
+    de: "Food Scan wurde wegen ungewöhnlich hoher Anfragefrequenz vorübergehend gedrosselt. Normale persönliche Nutzung bleibt unbegrenzt; versuche es später erneut oder kontaktiere den Support.",
+    en: "Food Scan was temporarily throttled because of unusually high request frequency. Normal personal use remains unlimited; try again later or contact support.",
+    tr: "Olağandışı yüksek istek sıklığı nedeniyle Food Scan geçici olarak yavaşlatıldı. Normal kişisel kullanım sınırsız kalır; daha sonra yeniden dene veya destekle iletişime geç.",
+  }[locale]
+  if (reason === "duplicate_request") return {
+    de: "Diese Scan-Anfrage wurde bereits verarbeitet. Öffne Ernährung erneut oder starte einen neuen Scan.",
+    en: "This scan request has already been processed. Reopen Nutrition or start a new scan.",
+    tr: "Bu tarama isteği zaten işlendi. Beslenme bölümünü yeniden aç veya yeni bir tarama başlat.",
+  }[locale]
+  return unavailable[locale]
 }
 
 function localizeClarification(clarification: ReturnType<typeof chooseClarification>, locale: Locale) {

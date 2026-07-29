@@ -55,16 +55,14 @@ export async function POST(request: Request) {
     guard.context.requestId,
   );
   if (!allowance.allowed) {
+    const error = "reason" in allowance && allowance.reason ? allowance.reason : "ai_limit_reached"
     return NextResponse.json(
       {
-        error:
-          "reason" in allowance && allowance.reason
-            ? allowance.reason
-            : "ai_limit_reached",
+        error,
         dailyUsed: allowance.dailyUsed,
         dailyLimit: allowance.dailyLimit,
       },
-      { status: 429 },
+      { status: error === "upgrade_required" ? 403 : error === "quota_unavailable" ? 503 : 429 },
     );
   }
 

@@ -5,6 +5,7 @@ import { normalizeLocale } from "@/lib/i18n"
 import { ImageUploadError, readAndSanitizeImage } from "@/lib/imageUpload"
 import { nativeJson, nativePreflight } from "@/lib/nativeCors"
 import { getHealthConsentState } from "@/lib/healthConsent"
+import { isExpectedPreviewTarget } from "@/lib/environment/previewTarget"
 
 export const runtime = "nodejs"
 export const maxDuration = 40
@@ -18,7 +19,22 @@ export async function POST(request: Request) {
   try {
     const upload = await readAndSanitizeImage(request)
     const analysis = await analyzeFoodImage({ auth, image: upload.dataUrl, locale: normalizeLocale(upload.locale), requestId: guard.context.requestId, kind: "food_scan" })
-    return nativeJson(request, { ...analysis.result, traceId: guard.context.traceId }, { status: analysis.status })
+    const providerFailure = analysis.providerFailure && isExpectedPreviewTarget()
+      ? {
+          classification: analysis.providerFailure.classification,
+          statusCode: analysis.providerFailure.statusCode ?? null,
+          retryAfterSeconds: analysis.providerFailure.retryAfterSeconds ?? null,
+          providerRequestId: analysis.providerFailure.providerRequestId ?? null,
+        }
+      : undefined
+    const headers = analysis.providerFailure?.retryAfterSeconds === undefined
+      ? undefined
+      : { "Retry-After": String(analysis.providerFailure.retryAfterSeconds) }
+    return nativeJson(request, {
+      ...analysis.result,
+      ...(providerFailure ? { providerFailure } : {}),
+      traceId: guard.context.traceId,
+    }, { status: analysis.status, headers })
   } catch (error) {
     const status = error instanceof ImageUploadError ? error.status : 500
     const code = error instanceof ImageUploadError ? error.message : "food_scan_failed"

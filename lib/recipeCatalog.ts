@@ -1,4 +1,5 @@
 import type { Locale, PlanTier, RecipeDetail, RecipeIngredient, RecipePreview, RecipeTag } from "@/lib/types"
+import { resolveProductCapabilities } from "@kryvio/core"
 
 type Copy = Record<Locale, string>
 type FoodKey = keyof typeof foods
@@ -93,7 +94,7 @@ const seeds: RecipeSeed[] = [
 ]
 
 export function getRecipePreviews(locale: Locale, plan: PlanTier): RecipePreview[] {
-  const unlocked = plan === "pro" || plan === "ultra"
+  const unlocked = resolveProductCapabilities({ plan }).cookbook
   return seeds.map((recipe) => {
     const nutrition = recipeNutrition(recipe)
     return {

@@ -1,5 +1,6 @@
 import type { FoodSearchResult, Locale } from "@/lib/types"
 import { nutrientProfileFromServing, type NutrientKey } from "@kryvio/core"
+import { systemFoodDisplayAliases, type VerifiedFoodDisplayAlias } from "@/lib/foodDisplayPolicy"
 import { nutrientAmounts } from "@/lib/nutritionProfile"
 import { resolveFoodVisual } from "@/lib/foodVisuals"
 import { normalizeOpenFoodFactsNutrition } from "@/lib/openFoodFactsNutrition"
@@ -23,48 +24,47 @@ const serving100 = { de: "100 g", en: "100 g", tr: "100 g" } as const
 const servingPiece = { de: "1 Portion", en: "1 serving", tr: "1 porsiyon" } as const
 
 export const globalStaples: LocalFood[] = [
-  staple("chicken-breast", ["Hähnchenbrust", "Chicken breast", "Tavuk göğsü"], ["chicken", "hähnchen", "tavuk"], 165, 31, 0, 3.6, 0, 0, 0.18),
-  staple("turkey-breast", ["Putenbrust", "Turkey breast", "Hindi göğsü"], ["turkey", "pute", "hindi"], 135, 29, 0, 1.6, 0, 0, 0.13),
-  staple("lean-beef", ["Mageres Rindfleisch", "Lean beef", "Yağsız dana eti"], ["beef", "rind", "dana"], 187, 29, 0, 7, 0, 0, 0.18),
-  staple("salmon", ["Lachs", "Salmon", "Somon"], ["lachs", "salmon", "somon"], 208, 20, 0, 13, 0, 0, 0.15),
-  staple("tuna", ["Thunfisch in Wasser", "Tuna in water", "Suda ton balığı"], ["tuna", "thunfisch", "ton balığı"], 116, 26, 0, 1, 0, 0, 0.8),
-  staple("egg", ["Ei", "Egg", "Yumurta"], ["egg", "ei", "yumurta"], 143, 13, 0.7, 9.5, 0, 0.4, 0.36, 60, servingPiece),
-  staple("greek-yogurt", ["Griechischer Joghurt 2%", "Greek yogurt 2%", "Süzme yoğurt %2"], ["yogurt", "joghurt", "yoğurt"], 73, 10, 3.9, 2, 0, 3.9, 0.1),
-  staple("skyr", ["Skyr natur", "Plain skyr", "Sade skyr"], ["skyr"], 63, 11, 4, 0.2, 0, 4, 0.1),
-  staple("cottage-cheese", ["Hüttenkäse", "Cottage cheese", "Lor peyniri"], ["cottage", "hüttenkäse", "lor"], 98, 12, 3.4, 4.3, 0, 2.7, 0.75),
-  staple("tofu", ["Tofu natur", "Plain tofu", "Sade tofu"], ["tofu"], 144, 17, 2.8, 8.7, 2.3, 0.6, 0.03),
-  staple("lentils", ["Linsen, gekocht", "Lentils, cooked", "Mercimek, pişmiş"], ["lentil", "linsen", "mercimek"], 116, 9, 20, 0.4, 7.9, 1.8, 0.01),
-  staple("chickpeas", ["Kichererbsen, gekocht", "Chickpeas, cooked", "Nohut, pişmiş"], ["chickpea", "kichererbse", "nohut"], 164, 8.9, 27.4, 2.6, 7.6, 4.8, 0.02),
-  staple("white-rice", ["Basmatireis, gekocht", "Basmati rice, cooked", "Basmati pirinç, pişmiş"], ["rice", "reis", "pirinç"], 121, 3.5, 25.2, 0.4, 0.4, 0, 0.01),
-  staple("brown-rice", ["Vollkornreis, gekocht", "Brown rice, cooked", "Esmer pirinç, pişmiş"], ["brown rice", "vollkornreis", "esmer pirinç"], 123, 2.7, 25.6, 1, 1.6, 0.2, 0.01),
-  staple("bulgur", ["Bulgur, gekocht", "Bulgur, cooked", "Bulgur, pişmiş"], ["bulgur"], 83, 3.1, 18.6, 0.2, 4.5, 0.1, 0.01),
-  staple("pasta", ["Pasta, gekocht", "Pasta, cooked", "Makarna, pişmiş"], ["pasta", "nudeln", "makarna"], 158, 5.8, 30.9, 0.9, 1.8, 0.6, 0.01),
-  staple("oats", ["Haferflocken", "Rolled oats", "Yulaf ezmesi"], ["oats", "hafer", "yulaf"], 372, 13.5, 58.7, 7, 10, 1, 0.01),
-  staple("potato", ["Kartoffeln, gekocht", "Potatoes, boiled", "Patates, haşlanmış"], ["potato", "kartoffel", "patates"], 87, 1.9, 20.1, 0.1, 1.8, 0.9, 0.01),
-  staple("sweet-potato", ["Süßkartoffel", "Sweet potato", "Tatlı patates"], ["sweet potato", "süßkartoffel", "tatlı patates"], 90, 2, 20.7, 0.2, 3.3, 6.5, 0.09),
-  staple("wholegrain-bread", ["Vollkornbrot", "Wholegrain bread", "Tam tahıllı ekmek"], ["bread", "brot", "ekmek"], 247, 13, 41, 3.4, 7, 5.7, 1.05),
-  staple("banana", ["Banane", "Banana", "Muz"], ["banana", "banane", "muz"], 89, 1.1, 22.8, 0.3, 2.6, 12.2, 0.01, 120, servingPiece),
-  staple("apple", ["Apfel", "Apple", "Elma"], ["apple", "apfel", "elma"], 52, 0.3, 13.8, 0.2, 2.4, 10.4, 0, 180, servingPiece),
-  staple("avocado", ["Avocado", "Avocado", "Avokado"], ["avocado", "avokado"], 160, 2, 8.5, 14.7, 6.7, 0.7, 0.02),
-  staple("broccoli", ["Brokkoli", "Broccoli", "Brokoli"], ["broccoli", "brokkoli", "brokoli"], 35, 2.4, 7.2, 0.4, 3.3, 1.4, 0.04),
-  staple("spinach", ["Spinat", "Spinach", "Ispanak"], ["spinach", "spinat", "ıspanak"], 23, 2.9, 3.6, 0.4, 2.2, 0.4, 0.08),
-  staple("olive-oil", ["Olivenöl", "Olive oil", "Zeytinyağı"], ["oil", "öl", "yağ"], 884, 0, 0, 100, 0, 0, 0),
-  staple("ground-beef", ["Rinderhackfleisch, gegart", "Ground beef, cooked", "Pişmiş dana kıyma"], ["ground beef", "minced beef", "hackfleisch", "rinderhack", "kıyma", "kiyma"], 250, 26, 0, 17, 0, 0, 0.18),
-  staple("tomato", ["Tomate", "Tomato", "Domates"], ["tomato", "tomate", "domates"], 18, 0.9, 3.9, 0.2, 1.2, 2.6, 0.01),
-  staple("onion", ["Zwiebel", "Onion", "Soğan"], ["onion", "zwiebel", "soğan", "sogan"], 40, 1.1, 9.3, 0.1, 1.7, 4.2, 0.01),
-  staple("cucumber", ["Gurke", "Cucumber", "Salatalık"], ["cucumber", "gurke", "salatalık", "salatalik"], 15, 0.7, 3.6, 0.1, 0.5, 1.7, 0.01),
-  staple("bell-pepper", ["Paprika", "Bell pepper", "Dolmalık biber"], ["bell pepper", "paprika", "biber"], 31, 1, 6, 0.3, 2.1, 4.2, 0.01),
-  staple("lettuce", ["Blattsalat", "Lettuce", "Marul"], ["lettuce", "salat", "blattsalat", "marul"], 15, 1.4, 2.9, 0.2, 1.3, 0.8, 0.02),
-  staple("cheddar", ["Cheddar", "Cheddar cheese", "Cheddar peyniri"], ["cheese", "käse", "kase", "peynir", "cheddar"], 403, 24.9, 1.3, 33.1, 0, 0.5, 1.55),
-  staple("deli-ham", ["Kochschinken", "Cooked ham", "Pişmiş jambon"], ["ham", "schinken", "kochschinken", "jambon"], 145, 21, 1.5, 5.5, 0, 1.2, 2),
-  staple("butter", ["Butter", "Butter", "Tereyağı"], ["butter", "tereyağı", "tereyagi"], 717, 0.9, 0.1, 81.1, 0, 0.1, 0.03),
-  staple("almonds", ["Mandeln", "Almonds", "Badem"], ["almonds", "mandeln", "badem"], 579, 21.2, 21.6, 49.9, 12.5, 4.4, 0.01),
-  staple("whey", ["Molkenprotein", "Whey protein", "Peynir altı suyu proteini"], ["whey", "proteinpulver", "protein tozu"], 390, 78, 8, 7, 2, 5, 0.5),
+  staple("chicken-breast", ["chicken", "hähnchen", "tavuk"], 165, 31, 0, 3.6, 0, 0, 0.18),
+  staple("turkey-breast", ["turkey", "pute", "hindi"], 135, 29, 0, 1.6, 0, 0, 0.13),
+  staple("lean-beef", ["beef", "rind", "dana"], 187, 29, 0, 7, 0, 0, 0.18),
+  staple("salmon", ["lachs", "salmon", "somon"], 208, 20, 0, 13, 0, 0, 0.15),
+  staple("tuna", ["tuna", "thunfisch", "ton balığı"], 116, 26, 0, 1, 0, 0, 0.8),
+  staple("egg", ["egg", "ei", "yumurta"], 143, 13, 0.7, 9.5, 0, 0.4, 0.36, 60, servingPiece),
+  staple("greek-yogurt", ["yogurt", "joghurt", "yoğurt"], 73, 10, 3.9, 2, 0, 3.9, 0.1),
+  staple("skyr", ["skyr"], 63, 11, 4, 0.2, 0, 4, 0.1),
+  staple("cottage-cheese", ["cottage", "hüttenkäse", "lor"], 98, 12, 3.4, 4.3, 0, 2.7, 0.75),
+  staple("tofu", ["tofu"], 144, 17, 2.8, 8.7, 2.3, 0.6, 0.03),
+  staple("lentils", ["lentil", "linsen", "mercimek"], 116, 9, 20, 0.4, 7.9, 1.8, 0.01),
+  staple("chickpeas", ["chickpea", "kichererbse", "nohut"], 164, 8.9, 27.4, 2.6, 7.6, 4.8, 0.02),
+  staple("white-rice", ["rice", "reis", "pirinç"], 121, 3.5, 25.2, 0.4, 0.4, 0, 0.01),
+  staple("brown-rice", ["brown rice", "vollkornreis", "esmer pirinç"], 123, 2.7, 25.6, 1, 1.6, 0.2, 0.01),
+  staple("bulgur", ["bulgur"], 83, 3.1, 18.6, 0.2, 4.5, 0.1, 0.01),
+  staple("pasta", ["pasta", "nudeln", "makarna"], 158, 5.8, 30.9, 0.9, 1.8, 0.6, 0.01),
+  staple("oats", ["oats", "hafer", "yulaf"], 372, 13.5, 58.7, 7, 10, 1, 0.01),
+  staple("potato", ["potato", "kartoffel", "patates"], 87, 1.9, 20.1, 0.1, 1.8, 0.9, 0.01),
+  staple("sweet-potato", ["sweet potato", "süßkartoffel", "tatlı patates"], 90, 2, 20.7, 0.2, 3.3, 6.5, 0.09),
+  staple("wholegrain-bread", ["bread", "brot", "ekmek"], 247, 13, 41, 3.4, 7, 5.7, 1.05),
+  staple("banana", ["banana", "banane", "muz"], 89, 1.1, 22.8, 0.3, 2.6, 12.2, 0.01, 120, servingPiece),
+  staple("apple", ["apple", "apfel", "elma"], 52, 0.3, 13.8, 0.2, 2.4, 10.4, 0, 180, servingPiece),
+  staple("avocado", ["avocado", "avokado"], 160, 2, 8.5, 14.7, 6.7, 0.7, 0.02),
+  staple("broccoli", ["broccoli", "brokkoli", "brokoli"], 35, 2.4, 7.2, 0.4, 3.3, 1.4, 0.04),
+  staple("spinach", ["spinach", "spinat", "ıspanak"], 23, 2.9, 3.6, 0.4, 2.2, 0.4, 0.08),
+  staple("olive-oil", ["oil", "öl", "yağ"], 884, 0, 0, 100, 0, 0, 0),
+  staple("ground-beef", ["ground beef", "minced beef", "hackfleisch", "rinderhack", "kıyma", "kiyma"], 250, 26, 0, 17, 0, 0, 0.18),
+  staple("tomato", ["tomato", "tomate", "domates"], 18, 0.9, 3.9, 0.2, 1.2, 2.6, 0.01),
+  staple("onion", ["onion", "zwiebel", "soğan", "sogan"], 40, 1.1, 9.3, 0.1, 1.7, 4.2, 0.01),
+  staple("cucumber", ["cucumber", "gurke", "salatalık", "salatalik"], 15, 0.7, 3.6, 0.1, 0.5, 1.7, 0.01),
+  staple("bell-pepper", ["bell pepper", "paprika", "biber"], 31, 1, 6, 0.3, 2.1, 4.2, 0.01),
+  staple("lettuce", ["lettuce", "salat", "blattsalat", "marul"], 15, 1.4, 2.9, 0.2, 1.3, 0.8, 0.02),
+  staple("cheddar", ["cheese", "käse", "kase", "peynir", "cheddar"], 403, 24.9, 1.3, 33.1, 0, 0.5, 1.55),
+  staple("deli-ham", ["ham", "schinken", "kochschinken", "jambon"], 145, 21, 1.5, 5.5, 0, 1.2, 2),
+  staple("butter", ["butter", "tereyağı", "tereyagi"], 717, 0.9, 0.1, 81.1, 0, 0.1, 0.03),
+  staple("almonds", ["almonds", "mandeln", "badem"], 579, 21.2, 21.6, 49.9, 12.5, 4.4, 0.01),
+  staple("whey", ["whey", "proteinpulver", "protein tozu"], 390, 78, 8, 7, 2, 5, 0.5),
 ]
 
 function staple(
   id: string,
-  names: [string, string, string],
   aliases: string[],
   calories: number,
   protein: number,
@@ -76,7 +76,9 @@ function staple(
   servingGrams = 100,
   servingLabel: Record<Locale, string> = serving100,
 ): LocalFood {
-  return { id, names: { de: names[0], en: names[1], tr: names[2] }, aliases, servingGrams, servingLabel, calories, protein, carbs, fat, fiber, sugar, salt }
+  const names = systemFoodDisplayAliases(id)
+  if (!names) throw new Error(`missing_system_food_alias:${id}`)
+  return { id, names, aliases, servingGrams, servingLabel, calories, protein, carbs, fat, fiber, sugar, salt }
 }
 
 export function searchLocalFoods(query: string, locale: Locale): FoodSearchResult[] {
@@ -108,7 +110,7 @@ export function searchLocalFoods(query: string, locale: Locale): FoodSearchResul
 export function normalizeOpenFoodFacts(products: unknown[], locale: Locale, country: string): FoodSearchResult[] {
   return products.flatMap((raw, index) => {
     const product = asRecord(raw)
-    const name = localizedProductName(product, locale)
+    const { name, verifiedDisplayAlias } = providerProductName(product, locale)
     if (!name) return []
     const nutrition = normalizeOpenFoodFactsNutrition(product)
     if (nutrition.amounts.calories <= 0 && nutrition.availableNutrients.length === 0) return []
@@ -130,6 +132,7 @@ export function normalizeOpenFoodFacts(products: unknown[], locale: Locale, coun
       quality: completeness >= 0.75 ? "good" as const : "limited" as const,
       country,
       availableNutrients: nutrition.availableNutrients,
+      verifiedDisplayAlias,
     }
     return [withProfile(result)]
   })
@@ -274,8 +277,24 @@ function qualityBoost(quality: FoodSearchResult["quality"]) {
   return quality === "verified" ? 10 : quality === "good" ? 5 : 0
 }
 
-function localizedProductName(product: Record<string, unknown>, locale: Locale) {
-  return text(product[`product_name_${locale}`]) || text(product.product_name_en) || text(product.product_name) || text(product.generic_name)
+function providerProductName(product: Record<string, unknown>, locale: Locale): {
+  name: string
+  verifiedDisplayAlias?: VerifiedFoodDisplayAlias
+} {
+  const localized = text(product[`product_name_${locale}`])
+  const name = text(product.product_name)
+    || text(product.product_name_en)
+    || localized
+    || text(product.generic_name)
+  if (!name || !localized || normalizeQuery(localized) === normalizeQuery(name)) return { name }
+  return {
+    name,
+    verifiedDisplayAlias: {
+      locale,
+      name: localized,
+      source: "provider_structured",
+    },
+  }
 }
 
 function normalizeQuery(value: string) {

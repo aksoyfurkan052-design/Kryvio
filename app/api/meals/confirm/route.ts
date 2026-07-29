@@ -139,7 +139,13 @@ export async function POST(request: Request) {
     }
   })
   const write = await admin.rpc("v38_confirm_meal_log", { p_user_id: auth.user.id, p_review: review, p_meals: meals })
-  if (write.error) return nativeJson(request, { error: "meal_save_failed", traceId: guard.context.traceId }, { status: 500 })
+  if (write.error) {
+    console.error("[meals.confirm] database failure", {
+      traceId: guard.context.traceId,
+      code: write.error.code,
+    })
+    return nativeJson(request, { error: "meal_save_failed", traceId: guard.context.traceId }, { status: 500 })
+  }
   const compositionWrite = await admin.from("coach_meal_reviews").update({ composition_insights: compositionInsights }).eq("id", write.data ?? reviewId).eq("user_id", auth.user.id)
   if (compositionWrite.error) return nativeJson(request, { error: "meal_review_update_failed", traceId: guard.context.traceId }, { status: 500 })
 
