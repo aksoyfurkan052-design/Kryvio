@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
+import { useSearchParams } from "next/navigation"
 import { Check, Download, Shield, ShieldCheck, Trash2, Watch } from "lucide-react"
 import { buildLegalDocument, type LegalDocumentKind } from "@kryvio/core"
 import { KryvioSystemIcon, ScreenSection, SectionHeader, type KryvioSystemIconName } from "@kryvio/product-ui"
@@ -24,10 +25,15 @@ const sections = [
 
 export function SettingsScreen() {
   const { state, dispatch, session, signOut } = useFitCore()
+  const searchParams = useSearchParams()
   const [tab, setTab] = useState("app")
   const active = sections.find((section) => section.id === tab) ?? sections[0]
   const locale = state.settings.locale
-  function setSetting(key: string, value: any) { dispatch({ type: "updateSettings", settings: { [key]: value } as Partial<SettingsType> }); if (key === "locale") dispatch({ type: "updateProfile", profile: { locale: value as Locale } }) }
+  useEffect(() => {
+    const requested = searchParams.get("section")
+    if (requested && sections.some((section) => section.id === requested)) setTab(requested)
+  }, [searchParams])
+  function setSetting(key: string, value: any) { dispatch({ type: "updateSettings", settings: { [key]: value } as Partial<SettingsType> }) }
   async function exportData() {
     if (!session) throw new Error("missing_session")
     const response = await fetch("/api/privacy/export", { headers: { Authorization: `Bearer ${session.access_token}` } })
@@ -102,7 +108,7 @@ function AnalyticsPreference({ locale }: { locale: Locale }) {
     writeAnalyticsConsent(next)
     setConsent(next)
   }
-  return <section className="rounded-lg border border-white/10 bg-black p-4"><div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-white/70"/><div><p className="font-black">{c.title}</p><p className="mt-1 text-xs leading-5 text-white/45">{c.body}</p><p className="mt-2 text-xs text-white/60">{accepted ? c.active : c.inactive}</p></div></div><div className="mt-4"><Button variant="secondary" onClick={() => update(accepted ? "declined" : "accepted")}>{accepted ? c.decline : c.allow}</Button></div></section>
+  return <section className="settings-privacy-row"><div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-white/70"/><div><p className="font-black">{c.title}</p><p className="mt-1 text-xs leading-5 text-white/45">{c.body}</p><p className="mt-2 text-xs text-white/60">{accepted ? c.active : c.inactive}</p></div></div><div className="mt-4"><Button variant="secondary" onClick={() => update(accepted ? "declined" : "accepted")}>{accepted ? c.decline : c.allow}</Button></div></section>
 }
 
 type RecoveryPrivacySummary = { categories: Array<{ key: string; count: number; latestDate: string | null; retention: string }>; rawWearableRecordsStored: boolean; photosStored: boolean; advertisingUse: boolean }
@@ -126,7 +132,7 @@ function RecoveryDataOverview({ locale }: { locale: Locale }) {
     }).catch(() => { if (active) setFailed(true) })
     return () => { active = false }
   }, [])
-  return <section className="rounded-lg border border-white/10 bg-black p-4"><div className="flex items-center gap-3"><Shield className="h-5 w-5 text-white/70"/><p className="font-black">{c.title}</p></div>{failed ? <p className="mt-3 text-xs text-red-200/70">{c.failed}</p> : !summary ? <p className="mt-3 text-xs text-white/40">{c.loading}</p> : <><dl className="mt-4 grid gap-2 sm:grid-cols-2">{summary.categories.map((category) => <div className="rounded-lg border border-white/[0.08] bg-white/[0.025] p-3" key={category.key}><dt className="text-xs text-white/48">{c.labels[category.key as keyof typeof c.labels] ?? category.key}</dt><dd className="mt-2 font-black">{category.count}</dd><small className="mt-1 block text-[10px] text-white/32">{category.latestDate ? `${c.latest}: ${category.latestDate}` : c.empty}</small></div>)}</dl><div className="mt-4 grid gap-2 text-xs text-white/45"><p><Check className="mr-2 inline h-3.5 w-3.5"/>{c.noRaw}</p><p><Check className="mr-2 inline h-3.5 w-3.5"/>{c.noAds}</p></div></>}</section>
+  return <section className="settings-privacy-row"><div className="flex items-center gap-3"><Shield className="h-5 w-5 text-white/70"/><p className="font-black">{c.title}</p></div>{failed ? <p className="mt-3 text-xs text-red-200/70">{c.failed}</p> : !summary ? <p className="mt-3 text-xs text-white/40">{c.loading}</p> : <><dl className="settings-data-grid">{summary.categories.map((category) => <div key={category.key}><dt>{c.labels[category.key as keyof typeof c.labels] ?? category.key}</dt><dd>{category.count}</dd><small>{category.latestDate ? `${c.latest}: ${category.latestDate}` : c.empty}</small></div>)}</dl><div className="mt-4 grid gap-2 text-xs text-white/45"><p><Check className="mr-2 inline h-3.5 w-3.5"/>{c.noRaw}</p><p><Check className="mr-2 inline h-3.5 w-3.5"/>{c.noAds}</p></div></>}</section>
 }
 
 function HealthConsentSettings({ locale }: { locale: Locale }) {
@@ -174,7 +180,7 @@ function ConsentSettings({ endpoint, icon, copy }: { endpoint: string; icon: Rea
     } catch { setMessage(copy.failed) }
     finally { setBusy(false) }
   }
-  return <section className="rounded-lg border border-white/10 bg-black p-4"><div className="flex items-start gap-3">{icon}<div><p className="font-black">{copy.title}</p><p className="mt-1 text-xs text-white/45">{granted ? copy.active : copy.inactive}</p></div></div>{granted === false && <label className="mt-4 flex items-start gap-3 rounded-lg border border-white/10 bg-white/[0.025] p-3 text-xs leading-5 text-white/58"><input className="mt-0.5 h-4 w-4 shrink-0 accent-white" type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} /><span>{copy.exact}</span></label>}<div className="mt-4"><Button variant={granted ? "secondary" : "primary"} disabled={busy || granted === null || (granted === false && !checked)} onClick={() => void update(!granted)}>{granted ? copy.withdraw : copy.grant}</Button></div>{message && <p className="mt-3 text-xs text-white/45" aria-live="polite">{message}</p>}</section>
+  return <section className="settings-privacy-row"><div className="flex items-start gap-3">{icon}<div><p className="font-black">{copy.title}</p><p className="mt-1 text-xs text-white/45">{granted ? copy.active : copy.inactive}</p></div></div>{granted === false && <label className="settings-consent-copy"><input className="mt-0.5 h-4 w-4 shrink-0 accent-white" type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} /><span>{copy.exact}</span></label>}<div className="mt-4"><Button variant={granted ? "secondary" : "primary"} disabled={busy || granted === null || (granted === false && !checked)} onClick={() => void update(!granted)}>{granted ? copy.withdraw : copy.grant}</Button></div>{message && <p className="mt-3 text-xs text-white/45" aria-live="polite">{message}</p>}</section>
 }
 
 async function sessionToken() {
@@ -197,5 +203,5 @@ function LegalLinks({ locale }: { locale: Locale }) {
     { kind: "accountDeletion", href: "/account-deletion" },
     { kind: "healthAi", href: "/health-ai" },
   ]
-  return <div className="mt-4 grid gap-3 sm:grid-cols-2">{routes.map(({ kind, href }) => <a key={href} href={href} className="rounded-lg border border-white/10 bg-white/[0.035] p-4 text-sm font-black text-white/70 hover:bg-white/[0.08]">{buildLegalDocument(kind, locale).title}</a>)}</div>
+  return <nav className="settings-link-list" aria-label={t(locale, "legal")}>{routes.map(({ kind, href }) => <a key={href} href={href}>{buildLegalDocument(kind, locale).title}<span aria-hidden="true">›</span></a>)}</nav>
 }

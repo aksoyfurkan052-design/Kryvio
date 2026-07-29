@@ -1,14 +1,15 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import type { Session } from "@supabase/supabase-js"
-import { useCallback } from "react"
-import { createDefaultOnboardingDraft, isKryvioApiError, resolveProductCapabilities, unavailableBillingCatalog, type BillingCatalog, type BillingCatalogItem, type BillingPurchaseState, type LegalDocumentKind, type OnboardingDraft, type ProductLocale } from "@kryvio/core"
-import { CalibrationFlow, KryvioSystemIcon, SupplementsPanel, getFoundationCopy, type KryvioSystemIconName } from "@kryvio/product-ui"
-import { ArrowRight, Check, ChevronRight, HeartPulse, ImagePlus, Loader2, LockKeyhole, Send, Trash2, User, Users } from "lucide-react"
+import { createDefaultOnboardingDraft, createOnboardingResumeSnapshot, isKryvioApiError, normalizeProductCapabilities, parseOnboardingResumeSnapshot, resolveProductCapabilities, unavailableBillingCatalog, type BillingCatalog, type BillingCatalogItem, type BillingPurchaseState, type LegalDocumentKind, type OnboardingDraft, type OnboardingResumeSnapshot, type ProductLocale } from "@kryvio/core"
+import { AccountHeader, AccountProfileSummary, AccountRow, AccountSection, CalibrationFlow, KryvioSystemIcon, MembershipAccountActions, MembershipCurrentPlan, MembershipLegalLinks, MembershipOfferList, MembershipPlanComparison, MembershipPlanHero, MembershipPlanSelector, MembershipPreparedToday, ProductState, SupplementsPanel, buildDailyIntelligenceView, createGoalSummary, createWeightSummary, getAccountCopy, getFoundationCopy, membershipOfferKey, type KryvioSystemIconName } from "@kryvio/product-ui"
+import { ArrowRight, Check, HeartPulse, ImagePlus, Loader2, Send, Trash2, User, Users } from "lucide-react"
 import { addBodyWeight, addCommunityFriend, completeMobileOnboarding, createSupplementRoutine, deleteMobileAccount, deleteSupplementRoutine, loadCommunity, loadMobilePrivacyExport, loadMobileRecoveryPrivacySummary, logSupplementRoutine, recordMobileDailyEvent, restoreGooglePlayPurchases, setMobileHealthConsent, setMobileWearableConsent, submitBetaFeedback, updateMobileProfile, updateMobileSettings, updateSupplementRoutine, verifyGooglePlayPurchase, type MobileData } from "./api"
 import { platformCapabilities, requestMorningBriefing } from "./platform"
 import { sanitizeFeedbackScreenshot } from "../../lib/feedbackImage"
 import { loadNativeBillingCatalog, restoreNativePurchases, startNativePurchase } from "./billing"
 import { accountStorageKey, currentAccountStorageScope } from "./accountScope"
+import { ActionGate } from "./actionState"
+import { recordQaAction } from "./qaRuntime"
 
 export type MoreRoute = "hub" | "devices" | "community" | "premium" | "profile" | "feedback" | "supplements" | LegalDocumentKind
 
@@ -22,6 +23,7 @@ const legalLinkCopy: Record<ProductLocale, Array<{ kind: LegalDocumentKind; labe
     { kind: "privacyRequest", label: "Datenschutzanfrage", icon: "privacy" },
     { kind: "security", label: "Sicherheitsmeldung", icon: "privacy" },
     { kind: "billing", label: "Billing-Support", icon: "membership" },
+    { kind: "fairUse", label: "Fair Use", icon: "membership" },
     { kind: "accountDeletion", label: "Informationen zur Kontolöschung", icon: "export" },
   ],
   en: [
@@ -33,6 +35,7 @@ const legalLinkCopy: Record<ProductLocale, Array<{ kind: LegalDocumentKind; labe
     { kind: "privacyRequest", label: "Privacy request", icon: "privacy" },
     { kind: "security", label: "Security report", icon: "privacy" },
     { kind: "billing", label: "Billing support", icon: "membership" },
+    { kind: "fairUse", label: "Fair Use", icon: "membership" },
     { kind: "accountDeletion", label: "Account deletion information", icon: "export" },
   ],
   tr: [
@@ -44,6 +47,7 @@ const legalLinkCopy: Record<ProductLocale, Array<{ kind: LegalDocumentKind; labe
     { kind: "privacyRequest", label: "Gizlilik talebi", icon: "privacy" },
     { kind: "security", label: "Güvenlik bildirimi", icon: "privacy" },
     { kind: "billing", label: "Ödeme desteği", icon: "membership" },
+    { kind: "fairUse", label: "Adil Kullanım", icon: "membership" },
     { kind: "accountDeletion", label: "Hesap silme bilgileri", icon: "export" },
   ],
 }
@@ -61,54 +65,85 @@ const copy = {
 } as const
 
 const membershipCopy = {
-  de: { store: "Google Play", monthly: "Monatlich", yearly: "Jährlich", choose: "Auswählen", restore: "Käufe wiederherstellen", loading: "Store-Produkte werden geladen.", verifying: "Kauf wird sicher geprüft.", pending: "Zahlung ist noch ausstehend.", active: "Mitgliedschaft wurde aktualisiert.", canceled: "Kauf wurde abgebrochen.", failed: "Kauf konnte nicht abgeschlossen werden.", none: "Kein wiederherstellbarer Kauf gefunden.", restored: "Mitgliedschaft wurde wiederhergestellt." },
-  en: { store: "Google Play", monthly: "Monthly", yearly: "Yearly", choose: "Choose", restore: "Restore purchases", loading: "Loading store products.", verifying: "Securely verifying purchase.", pending: "Payment is still pending.", active: "Membership was updated.", canceled: "Purchase was canceled.", failed: "Purchase could not be completed.", none: "No restorable purchase was found.", restored: "Membership was restored." },
-  tr: { store: "Google Play", monthly: "Aylık", yearly: "Yıllık", choose: "Seç", restore: "Satın alımları geri yükle", loading: "Mağaza ürünleri yükleniyor.", verifying: "Satın alım güvenli biçimde doğrulanıyor.", pending: "Ödeme hâlâ beklemede.", active: "Üyelik güncellendi.", canceled: "Satın alım iptal edildi.", failed: "Satın alım tamamlanamadı.", none: "Geri yüklenecek satın alım bulunamadı.", restored: "Üyelik geri yüklendi." },
+  de: { store: "Google Play", comparison: "Planvergleich", monthly: "Monatlich", yearly: "Jährlich", choose: "Auswählen", restore: "Käufe wiederherstellen", loading: "Store-Produkte werden geladen.", verifying: "Kauf wird sicher geprüft.", pending: "Zahlung ist noch ausstehend.", active: "Mitgliedschaft wurde aktualisiert.", canceled: "Kauf wurde abgebrochen.", failed: "Kauf konnte nicht abgeschlossen werden.", none: "Kein wiederherstellbarer Kauf gefunden.", restored: "Mitgliedschaft wurde wiederhergestellt.", locked: "Käufe bleiben während der Closed Beta deaktiviert. Storepreise werden erst bei freigegebenem Billing angezeigt.", unavailable: "Google Play ist derzeit nicht erreichbar. Dein bestehender Zugang bleibt unverändert." },
+  en: { store: "Google Play", comparison: "Plan comparison", monthly: "Monthly", yearly: "Yearly", choose: "Choose", restore: "Restore purchases", loading: "Loading store products.", verifying: "Securely verifying purchase.", pending: "Payment is still pending.", active: "Membership was updated.", canceled: "Purchase was canceled.", failed: "Purchase could not be completed.", none: "No restorable purchase was found.", restored: "Membership was restored.", locked: "Purchases remain disabled during the closed beta. Store prices appear only after billing is approved.", unavailable: "Google Play is currently unavailable. Your existing access remains unchanged." },
+  tr: { store: "Google Play", comparison: "Plan karşılaştırması", monthly: "Aylık", yearly: "Yıllık", choose: "Seç", restore: "Satın alımları geri yükle", loading: "Mağaza ürünleri yükleniyor.", verifying: "Satın alım güvenli biçimde doğrulanıyor.", pending: "Ödeme hâlâ beklemede.", active: "Üyelik güncellendi.", canceled: "Satın alım iptal edildi.", failed: "Satın alım tamamlanamadı.", none: "Geri yüklenecek satın alım bulunamadı.", restored: "Üyelik geri yüklendi.", locked: "Kapalı beta boyunca satın alımlar devre dışıdır. Mağaza fiyatları yalnızca billing onayından sonra gösterilir.", unavailable: "Google Play'e şu anda ulaşılamıyor. Mevcut erişimin değişmedi." },
 } as const
 
 export function MoreHub({ locale, data, onOpen, onLogout }: { locale: ProductLocale; data: MobileData | null; onOpen: (route: MoreRoute) => void; onLogout: () => void }) {
   const c = copy[locale]
   const foundation = getFoundationCopy(locale)
-  const plan = data?.entitlement?.plan ?? data?.plan ?? "free"
-  const modules: Array<{ icon: KryvioSystemIconName; label: string; enabled: boolean }> = [
-    { icon: "cookbook", label: c.cookbookModule, enabled: Boolean(data?.entitlement?.cookbook) },
-    { icon: "devices", label: c.deviceModule, enabled: Boolean(data?.entitlement?.deviceSync) },
-    { icon: "mobility", label: c.mobilityModule, enabled: Boolean(data?.entitlement?.adaptiveMobility) },
-  ]
-  const rows: Array<{ route: MoreRoute; icon: KryvioSystemIconName; title: string; body: string }> = [
-    { route: "supplements", icon: "supplements", title: foundation.common.supplements, body: foundation.common.supplementsDetail },
-    { route: "devices", icon: "devices", title: c.devices, body: c.devicesBody },
-    { route: "premium", icon: "membership", title: c.premium, body: c.premiumBody },
-    { route: "profile", icon: "profile", title: c.profile, body: c.profileBody },
-    { route: "feedback", icon: "feedback", title: c.feedback, body: c.feedbackBody },
-    { route: "community", icon: "community", title: c.community, body: c.communityBody },
-  ]
-  return <section className="screen secondary-screen"><header className="screen-intro"><p className="eyebrow"><KryvioSystemIcon name="privacy" size={18} />Kryvio OS</p><h1>{c.more}</h1><p>{c.moreBody}</p></header><div className="current-plan more-plan"><span><small>{c.current}</small><strong>{plan.toUpperCase()} {plan !== "free" ? c.active : ""}</strong></span><button type="button" aria-label={`${c.open} ${c.premium}`} onClick={() => onOpen("premium")}><KryvioSystemIcon name="membership" size={28} /><ChevronRight /></button></div><div className="module-status-list">{modules.map(({ icon, label, enabled }) => <div key={label}><KryvioSystemIcon name={icon} size={30} /><span><strong>{label}</strong><small>{enabled ? c.unlocked : c.premium}</small></span>{enabled ? <Check /> : <LockKeyhole />}</div>)}</div><div className="system-list">{rows.map(({ route, icon, title, body }) => <button key={route} onClick={() => onOpen(route)}><span><KryvioSystemIcon name={icon} size={30} /></span><span><strong>{title}</strong><small>{body}</small></span><ChevronRight /></button>)}</div><button className="account-action" type="button" onClick={onLogout}><KryvioSystemIcon name="logout" size={22} />{c.logout}</button></section>
+  const account = getAccountCopy(locale)
+  if (!data) return <section className="screen secondary-screen account-hub"><ProductState kind="loading" compact title={foundation.states.loading} body={foundation.states.loading} /></section>
+  const plan = data.truth.currentPlan ?? data.entitlement?.plan ?? data.plan ?? "free"
+  const accountName = String(data?.profile?.name || "").trim()
+  const planLabel = `Kryvio ${plan === "ultra" ? "Ultra" : plan === "pro" ? "Pro" : "Free"}`
+  const syncValue = !data.healthConsent.granted ? account.rows.permissionRequired : data.wearableConsent.granted ? account.rows.connected : account.rows.notConnected
+  return <section className="screen secondary-screen account-hub">
+    <AccountHeader locale={locale} name={accountName} plan={plan} onMembership={() => onOpen("premium")} />
+    <AccountSection title={account.sections.profile}>
+      <AccountRow icon="weight" label={account.rows.weightGoals} detail={account.rows.weightGoalsDetail} onClick={() => onOpen("profile")} />
+      <AccountRow icon="language" label={account.rows.unitsLanguage} detail={account.rows.unitsLanguageDetail} onClick={() => onOpen("profile")} />
+    </AccountSection>
+    <AccountSection title={account.sections.membership}>
+      <AccountRow icon="membership" label={account.rows.currentPlan} value={planLabel} onClick={() => onOpen("premium")} />
+      <AccountRow icon="membership" label={account.rows.managePlan} detail={account.rows.managePlanDetail} onClick={() => onOpen("premium")} />
+    </AccountSection>
+    <AccountSection title={account.sections.healthData}>
+      <AccountRow icon="devices" label={account.rows.devices} detail={account.rows.devicesDetail} onClick={() => onOpen("devices")} />
+      <AccountRow icon="healthInsights" label={account.rows.permissions} detail={account.rows.permissionsDetail} value={data.healthConsent.granted ? account.rows.connected : account.rows.permissionRequired} onClick={() => onOpen("profile")} />
+      <AccountRow icon="cloudBackup" label={account.rows.syncStatus} value={syncValue} onClick={() => onOpen("devices")} />
+    </AccountSection>
+    <AccountSection title={account.sections.privacySupport}>
+      <AccountRow icon="export" label={account.rows.exportData} detail={account.rows.exportDataDetail} onClick={() => onOpen("profile")} />
+      <AccountRow icon="privacy" label={account.rows.deleteAccount} detail={account.rows.deleteAccountDetail} onClick={() => onOpen("profile")} destructive />
+      <AccountRow icon="support" label={account.rows.support} detail={account.rows.supportDetail} onClick={() => onOpen("support")} />
+      <AccountRow icon="dataSharing" label={account.rows.legal} detail={account.rows.legalDetail} onClick={() => onOpen("privacy")} />
+    </AccountSection>
+    <AccountSection title={account.sections.more}>
+      <AccountRow icon="supplements" label={foundation.common.supplements} detail={foundation.common.supplementsDetail} onClick={() => onOpen("supplements")} />
+      <AccountRow icon="feedback" label={c.feedback} detail={c.feedbackBody} onClick={() => onOpen("feedback")} />
+      <AccountRow icon="community" label={c.community} detail={c.communityBody} onClick={() => onOpen("community")} />
+    </AccountSection>
+    <div className="profile-signout"><AccountRow icon="logout" label={account.rows.signOut} onClick={onLogout} destructive /></div>
+  </section>
 }
 
-function MembershipOverview({ data, locale }: { data: MobileData | null; locale: ProductLocale }) {
-  const c = copy[locale]
-  const plan = data?.entitlement?.plan ?? data?.plan ?? "free"
-  const capabilities = resolveProductCapabilities({
+export function MembershipScreen({ session, data, locale, onRefresh, onOpenLegal }: { session: Session; data: MobileData | null; locale: ProductLocale; onRefresh: () => void; onOpenLegal: (kind: LegalDocumentKind) => void }) {
+  const billingText = membershipCopy[locale]
+  const [catalog, setCatalog] = useState<BillingCatalog>(() => data?.billingCatalog ?? unavailableBillingCatalog("google_play", "native_catalog_required"))
+  const [purchaseState, setPurchaseState] = useState<BillingPurchaseState>("idle")
+  const [status, setStatus] = useState("")
+  const [activeOffer, setActiveOffer] = useState("")
+  const plan = data?.truth.currentPlan ?? data?.entitlement?.plan ?? data?.plan ?? "free"
+  const subscriptionStatus = data?.truth.subscriptionState ?? data?.entitlement?.status ?? "inactive"
+  const [selectedPlan, setSelectedPlan] = useState<typeof plan>(() => plan)
+  const capabilities = data?.truth.capabilities ?? normalizeProductCapabilities({
     plan,
     cookbook: data?.entitlement?.cookbook,
     deviceSync: data?.entitlement?.deviceSync,
     adaptiveMobility: data?.entitlement?.adaptiveMobility,
     aiRecipes: data?.entitlement?.aiRecipes,
-  })
-  const modules = [
-    { icon: "cookbook" as const, label: c.cookbookModule, enabled: capabilities.cookbook },
-    { icon: "devices" as const, label: c.deviceModule, enabled: capabilities.deviceSync },
-    { icon: "mobility" as const, label: c.mobilityModule, enabled: capabilities.adaptiveMobility },
-  ]
-  return <section className="screen secondary-screen"><header className="screen-intro compact-intro"><p className="eyebrow"><KryvioSystemIcon name="membership" size={18} />Kryvio Membership</p><h1>{c.betaTitle}</h1><p>{c.betaBody}</p></header><div className="current-plan"><small>{c.current}</small><strong>{plan.toUpperCase()}{plan !== "free" ? ` · ${c.active}` : ""}</strong></div><div className="module-status-list">{modules.map((module) => <div key={module.label}><KryvioSystemIcon name={module.icon} size={30} /><span><strong>{module.label}</strong><small>{module.enabled ? c.unlocked : c.premium}</small></span>{module.enabled ? <Check /> : <LockKeyhole />}</div>)}</div><p className="trust-copy"><LockKeyhole />{c.betaPayment}</p></section>
-}
-
-export function MembershipScreen({ session, data, locale, onRefresh }: { session: Session; data: MobileData | null; locale: ProductLocale; onRefresh: () => void }) {
-  const billingText = membershipCopy[locale]
-  const [catalog, setCatalog] = useState<BillingCatalog>(() => data?.billingCatalog ?? unavailableBillingCatalog("google_play", "native_catalog_required"))
-  const [purchaseState, setPurchaseState] = useState<BillingPurchaseState>("idle")
-  const [status, setStatus] = useState("")
+  }, data?.capabilities)
+  const capabilitiesByPlan = useMemo(() => ({
+    free: resolveProductCapabilities({ plan: "free" }),
+    pro: resolveProductCapabilities({ plan: "pro" }),
+    ultra: resolveProductCapabilities({ plan: "ultra" }),
+  }), [])
+  const selectedCapabilities = selectedPlan === plan ? capabilities : capabilitiesByPlan[selectedPlan]
+  const dailyView = useMemo(() => data?.truth ? buildDailyIntelligenceView({
+    truth: data.truth,
+    presentationLocale: locale,
+    dashboard: data.dashboard,
+    workoutTemplates: data.templates,
+    workoutDisplayLocale: locale,
+    supplements: {
+      completed: data.supplementToday.filter((item) => item.log !== null).length,
+      total: data.supplementToday.length,
+    },
+    intelligenceActivity: data.intelligenceActivity,
+    now: data.truth.lastUpdatedAt,
+  }) : null, [data, locale])
 
   useEffect(() => {
     let active = true
@@ -135,6 +170,7 @@ export function MembershipScreen({ session, data, locale, onRefresh }: { session
 
   async function buy(item: BillingCatalogItem) {
     if (!item.available || purchaseState === "loading" || purchaseState === "verifying") return
+    setActiveOffer(membershipOfferKey(item))
     setPurchaseState("loading")
     setStatus("")
     try {
@@ -153,6 +189,8 @@ export function MembershipScreen({ session, data, locale, onRefresh }: { session
     } catch {
       setPurchaseState("failed")
       setStatus(billingText.failed)
+    } finally {
+      setActiveOffer("")
     }
   }
 
@@ -179,16 +217,65 @@ export function MembershipScreen({ session, data, locale, onRefresh }: { session
     }
   }
 
+  async function manage() {
+    try {
+      await platformCapabilities.browser.open("https://play.google.com/store/account/subscriptions?package=com.kryvio.app")
+    } catch {
+      setStatus(billingText.unavailable)
+    }
+  }
+
   const busy = purchaseState === "loading" || purchaseState === "verifying"
-  return <>
-    <MembershipOverview data={data} locale={locale} />
-    <section className="screen secondary-screen membership-store" aria-label={billingText.store}>
-      {catalog.products.length > 0 && <div className="module-status-list">{catalog.products.map((item) => <div key={`${item.productId}:${item.basePlanId}:${item.offerToken}`}><KryvioSystemIcon name="membership" size={30} /><span><strong>{item.plan === "pro" ? "Kryvio Pro" : "Kryvio Ultra"}</strong><small>{item.formattedPrice} / {item.billingPeriod === "P1Y" ? billingText.yearly : billingText.monthly}</small></span><button className="secondary" type="button" disabled={!item.available || busy} onClick={() => void buy(item)}>{billingText.choose}</button></div>)}</div>}
-      <button className="secondary full" type="button" disabled={busy || catalog.provider !== "google_play"} onClick={() => void restore()}>{busy && <Loader2 className="spin" />}{billingText.restore}</button>
-      {status && <p className="inline-status" aria-live="polite">{status}</p>}
-      {purchaseState === "loading" && !status && <p className="inline-status" aria-live="polite">{billingText.loading}</p>}
-    </section>
-  </>
+  const currentOffer = catalog.products.find((item) => item.plan === plan && item.billingPeriod === "P1M")
+    ?? catalog.products.find((item) => item.plan === plan)
+    ?? null
+  const selectedOffer = catalog.products.find((item) => item.plan === selectedPlan && item.billingPeriod === "P1M")
+    ?? catalog.products.find((item) => item.plan === selectedPlan)
+    ?? null
+  const selectedProducts = catalog.products.filter((item) => item.plan === selectedPlan)
+  return <section className="screen secondary-screen membership-native-page">
+    <MembershipCurrentPlan locale={locale} plan={plan} status={subscriptionStatus} formattedPrice={currentOffer?.formattedPrice} billingPeriod={currentOffer?.billingPeriod} />
+
+    <MembershipPlanSelector locale={locale} selectedPlan={selectedPlan} currentPlan={plan} onSelect={setSelectedPlan} />
+
+    <MembershipPlanHero
+      locale={locale}
+      plan={selectedPlan}
+      currentPlan={plan}
+      status={subscriptionStatus}
+      capabilities={selectedCapabilities}
+      quota={selectedPlan === plan ? data?.aiQuota : null}
+      offer={selectedOffer}
+      catalogStatus={purchaseState === "loading" && catalog.products.length === 0 ? "loading" : catalog.status}
+      purchaseState={purchaseState}
+      busy={Boolean(selectedOffer && activeOffer === membershipOfferKey(selectedOffer))}
+      onFairUse={() => onOpenLegal("fairUse")}
+      onChoose={(item) => void buy(item)}
+    />
+
+    {selectedPlan === plan && <MembershipPreparedToday locale={locale} plan={plan} capabilities={capabilities} items={dailyView?.prepared ?? []} />}
+
+    <MembershipPlanComparison locale={locale} selectedPlan={selectedPlan} capabilitiesByPlan={capabilitiesByPlan} onFairUse={() => onOpenLegal("fairUse")} />
+
+    {selectedPlan !== "free" && <section className="membership-store" aria-label={billingText.store}>
+      <div className="section-heading"><span>{billingText.store}</span></div>
+      {selectedProducts.length > 0 && <MembershipOfferList locale={locale} items={selectedProducts} activeKey={activeOffer} disabled={busy} onChoose={(item) => void buy(item)} />}
+      {selectedProducts.length === 0 && purchaseState === "loading" && <ProductState compact kind="loading" title={billingText.loading} body={billingText.verifying} />}
+      {selectedProducts.length === 0 && purchaseState !== "loading" && <ProductState compact kind={catalog.status === "unavailable" ? "error" : "empty"} title={catalog.status === "unavailable" ? billingText.unavailable : billingText.locked} body={catalog.status === "unavailable" ? billingText.failed : copy[locale].betaPayment} />}
+    </section>}
+
+    <MembershipAccountActions
+      locale={locale}
+      manageLoading={false}
+      restoreLoading={busy}
+      restoreDisabled={busy || catalog.provider !== "google_play"}
+      onManage={() => void manage()}
+      onRestore={() => void restore()}
+      status={status || (purchaseState === "loading" ? billingText.loading : null)}
+    />
+
+    <MembershipLegalLinks locale={locale} onTerms={() => onOpenLegal("subscriptionTerms")} onFairUse={() => onOpenLegal("fairUse")} />
+  </section>
 }
 
 export function FeedbackMobileScreen({ session, locale, reviewMode = false, reviewDay = 0, onSubmitted }: { session: Session; locale: ProductLocale; reviewMode?: boolean; reviewDay?: number; onSubmitted?: () => void }) {
@@ -219,9 +306,10 @@ export function FeedbackMobileScreen({ session, locale, reviewMode = false, revi
   return <section className="screen secondary-screen"><header className="screen-intro compact-intro"><p className="eyebrow"><KryvioSystemIcon name="feedback" size={18} />{reviewMode ? reviewKicker : "Closed Beta"}</p><h1>{c.feedbackTitle}</h1><p>{c.feedbackPrivacy}</p></header><form className="feedback-form" onSubmit={submit}><div className="feedback-categories">{categories.map((item) => <button type="button" key={item.value} className={category === item.value ? "active" : ""} onClick={() => setCategory(item.value)}>{item.label}</button>)}</div><label>{c.message}<textarea value={message} minLength={3} maxLength={2000} required onChange={(event) => setMessage(event.target.value)} /></label><label className="feedback-file"><ImagePlus />{c.screenshot}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void selectScreenshot(event.target.files?.[0])} /><small>{screenshot ? `${Math.ceil(screenshot.size / 1024)} KB` : "PNG / JPG / WebP"}</small></label><button className="primary full" disabled={busy || message.trim().length < 3}>{busy ? <Loader2 className="spin" /> : <Send />}{c.send}</button>{status && <p className="inline-status" aria-live="polite">{status}</p>}</form></section>
 }
 
-export function ProfileSettingsScreen({ session, data, locale, onLocale, onRefresh, onOpenLegal, onLogout }: { session: Session; data: MobileData | null; locale: ProductLocale; onLocale: (locale: ProductLocale) => void; onRefresh: () => void; onOpenLegal: (route: LegalDocumentKind) => void; onLogout: () => void }) {
+export function ProfileSettingsScreen({ session, data, locale, onLocale, onRefresh, onOpenLegal, onMembership, onDevices, onLogout }: { session: Session; data: MobileData | null; locale: ProductLocale; onLocale: (locale: ProductLocale) => void; onRefresh: () => void; onOpenLegal: (route: LegalDocumentKind) => void; onMembership: () => void; onDevices: () => void; onLogout: () => void }) {
   const c = copy[locale]
   const foundation = getFoundationCopy(locale)
+  const account = getAccountCopy(locale)
   const allergyCopy = {
     de: { title: "Allergien und Unverträglichkeiten", warning: "Kryvio filtert Vorschläge, garantiert aber keine Allergenfreiheit.", labels: ["Milch", "Ei", "Erdnuss", "Schalenfrüchte", "Soja", "Gluten", "Fisch", "Krustentiere", "Sesam"] },
     en: { title: "Allergies and intolerances", warning: "Kryvio filters suggestions but never guarantees allergen safety.", labels: ["Milk", "Egg", "Peanut", "Tree nuts", "Soy", "Gluten", "Fish", "Shellfish", "Sesame"] },
@@ -241,8 +329,13 @@ export function ProfileSettingsScreen({ session, data, locale, onLocale, onRefre
   const [deleteConfirmation, setDeleteConfirmation] = useState("")
   const [weight, setWeight] = useState(() => String(data?.weightHistory?.[0]?.weightKg ?? data?.profile?.weight_kg ?? ""))
   const [weightBusy, setWeightBusy] = useState(false)
+  const [weightEditorOpen, setWeightEditorOpen] = useState(false)
   const consentGranted = Boolean(data?.healthConsent?.granted)
   const wearableGranted = Boolean(data?.wearableConsent?.granted)
+  const plan = data?.truth.currentPlan ?? data?.entitlement?.plan ?? data?.plan ?? "free"
+  const planLabel = `Kryvio ${plan === "ultra" ? "Ultra" : plan === "pro" ? "Pro" : "Free"}`
+  const weightSummary = useMemo(() => createWeightSummary({ locale, currentWeightKg: Number(data?.profile?.weight_kg), entries: data?.weightHistory }), [data?.profile?.weight_kg, data?.weightHistory, locale])
+  const goalSummary = useMemo(() => createGoalSummary({ locale, goal: data?.profile?.goal, targetWeightKg: Number(data?.profile?.target_weight_kg), userDetail: data?.profile?.goal_detail }), [data?.profile?.goal, data?.profile?.goal_detail, data?.profile?.target_weight_kg, locale])
   const consentCopy = {
     de: { title: "Personalisierte Analysen", exact: "Ich willige ausdrücklich ein, dass Kryvio meine Fitness-, Ernährungs- und Körperdaten verarbeitet, um personalisierte Analysen und Ziele zu berechnen. Diese Einwilligung kann ich jederzeit in den Einstellungen widerrufen.", grant: "Einwilligung erteilen", granted: "Einwilligung aktiv", withdraw: "Einwilligung widerrufen", withdrawn: "Einwilligung wurde widerrufen. Health-Sync und personalisierte Analysen sind gestoppt.", failed: "Einwilligung konnte nicht aktualisiert werden.", legal: ["Impressum", "Datenschutz", "Nutzungsbedingungen (AGB)"] },
     en: { title: "Personalized analysis", exact: "I expressly consent to Kryvio processing my fitness, nutrition, and body data to calculate personalized analyses and goals. I can withdraw this consent at any time in Settings.", grant: "Grant consent", granted: "Consent active", withdraw: "Withdraw consent", withdrawn: "Consent was withdrawn. Health sync and personalized analysis are stopped.", failed: "Consent could not be updated.", legal: ["Imprint", "Privacy", "Terms of Use"] },
@@ -268,12 +361,13 @@ export function ProfileSettingsScreen({ session, data, locale, onLocale, onRefre
     } catch { setStatus(c.notificationError) }
   }
   async function changeLocale(next: ProductLocale) {
+    if (next === locale) return
+    setStatus("")
     onLocale(next)
     await Promise.all([
       updateMobileSettings(session, { locale: next }),
       updateMobileProfile(session, { locale: next }),
     ])
-    onRefresh()
   }
   async function saveAllergies() {
     setStatus("")
@@ -342,19 +436,43 @@ export function ProfileSettingsScreen({ session, data, locale, onLocale, onRefre
     finally { setWeightBusy(false) }
   }
   const weightCopy = foundation.common.weight
-  return <section className="screen secondary-screen">
-    <header className="screen-intro compact-intro"><p className="eyebrow"><KryvioSystemIcon name="profile" size={18} />Kryvio Account</p><h1>{c.profile}</h1><p>{String(data?.profile?.email || session.user.email || "")}</p></header>
-    <div className="profile-identity"><span>{String(data?.profile?.name || "K").slice(0, 1).toUpperCase()}</span><div><strong>{String(data?.profile?.name || "Athlete")}</strong><small>{String(data?.profile?.goal || "Performance")}</small></div></div>
-    <div className="current-plan profile-plan"><small>{c.current}</small><strong>{String(data?.entitlement?.plan || data?.plan || "free").toUpperCase()} {data?.plan && data.plan !== "free" ? c.active : ""}</strong></div>
-    <section className="weight-settings"><header><KryvioSystemIcon name="weight" size={38} /><div><strong>{weightCopy.title}</strong><small>{weightCopy.body}</small></div></header><div className="weight-snapshot"><span><small>{weightCopy.current}</small><strong>{data?.weightHistory?.[0]?.weightKg ? `${data.weightHistory[0].weightKg.toFixed(1)} kg` : "-"}</strong></span><span><small>{weightCopy.trend}</small><strong>{data?.energyExpenditure?.trendWeightKg ? `${data.energyExpenditure.trendWeightKg.toFixed(1)} kg` : "-"}</strong></span></div><label><span>{weightCopy.current}</span><div><input type="number" inputMode="decimal" min="30" max="350" step="0.1" value={weight} onChange={(event) => setWeight(event.target.value)} /><b>kg</b></div></label><button type="button" className="primary full" disabled={!consentGranted || weightBusy} onClick={() => void saveWeight()}>{weightBusy ? <Loader2 className="spin" /> : <KryvioSystemIcon name="weight" size={20} />}{weightCopy.save}</button>{!consentGranted && <p>{weightCopy.consent}</p>}</section>
-    <div className="settings-block"><div className="settings-section-title"><KryvioSystemIcon name="language" size={28} /><strong>{c.language}</strong></div><label>{c.language}<select value={locale} onChange={(event) => void changeLocale(event.target.value as ProductLocale)}><option value="en">English</option><option value="de">Deutsch</option><option value="tr">Türkçe</option></select></label><div className="reminder-row"><div><KryvioSystemIcon name="reminders" size={30} /><span><strong>{c.reminder}</strong><small>{c.reminderBody}</small></span></div><button className={enabled ? "toggle active" : "toggle"} aria-pressed={enabled} onClick={() => void saveReminder(!enabled)}><span /></button></div><label>{c.time}<input type="time" value={time} onChange={(event) => setTime(event.target.value)} /></label><button className="primary full" onClick={() => void saveReminder()}><Check />{c.save}</button></div>
-    <fieldset className="mobile-allergies"><legend>{allergyCopy.title}</legend><div>{allergyKeys.map((key, index) => <label key={key}><input type="checkbox" checked={allergies.includes(key)} onChange={() => toggleAllergy(key)} /><span>{allergyCopy.labels[index]}</span></label>)}</div><p>{allergyCopy.warning}</p><button className="primary full" onClick={() => void saveAllergies()}><Check />{c.save}</button></fieldset>
-    <section className="mobile-consent-settings"><header><KryvioSystemIcon name="healthInsights" size={28} /><div><strong>{consentCopy.title}</strong><small>{consentGranted ? consentCopy.granted : foundation.common.notActive}</small></div></header>{!consentGranted && <label><input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} /><span>{consentCopy.exact}</span></label>}<button type="button" className={consentGranted ? "secondary full" : "primary full"} disabled={consentBusy || (!consentGranted && !consentChecked)} onClick={() => void updateConsent(!consentGranted)}>{consentBusy ? <Loader2 className="spin" /> : <KryvioSystemIcon name="healthInsights" size={20} />}{consentGranted ? consentCopy.withdraw : consentCopy.grant}</button></section>
-    <section className="mobile-consent-settings"><header><KryvioSystemIcon name="devices" size={28} /><div><strong>{wearableCopy.title}</strong><small>{wearableGranted ? wearableCopy.granted : foundation.common.notActive}</small></div></header>{!wearableGranted && <label><input type="checkbox" checked={wearableChecked} onChange={(event) => setWearableChecked(event.target.checked)} /><span>{wearableCopy.exact}</span></label>}<button type="button" className={wearableGranted ? "secondary full" : "primary full"} disabled={wearableBusy || (!wearableGranted && (!wearableChecked || !consentGranted))} onClick={() => void updateWearableConsent(!wearableGranted)}>{wearableBusy ? <Loader2 className="spin" /> : <KryvioSystemIcon name="devices" size={20} />}{wearableGranted ? wearableCopy.withdraw : wearableCopy.grant}</button></section>
-    <section className="mobile-data-controls"><header><KryvioSystemIcon name="privacy" size={28} /><strong>{privacyCopy.title}</strong></header><MobileRecoveryDataOverview session={session} locale={locale} /><button type="button" className="secondary full" disabled={privacyBusy} onClick={() => void exportData()}>{privacyBusy ? <Loader2 className="spin" /> : <KryvioSystemIcon name="export" size={20} />}{privacyCopy.export}</button>{deleteOpen ? <div className="mobile-delete-confirm"><p>{privacyCopy.deleteBody}</p><input autoComplete="off" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} placeholder="DELETE KRYVIO" /><div><button type="button" className="secondary" disabled={privacyBusy} onClick={() => { setDeleteOpen(false); setDeleteConfirmation("") }}>{privacyCopy.cancel}</button><button type="button" className="danger" disabled={privacyBusy || deleteConfirmation !== "DELETE KRYVIO"} onClick={() => void deleteAccount()}><Trash2 />{privacyCopy.delete}</button></div></div> : <button type="button" className="danger full" disabled={privacyBusy} onClick={() => setDeleteOpen(true)}><Trash2 />{privacyCopy.delete}</button>}</section>
-    {status && <p className="inline-status">{status}</p>}
-    <div className="mobile-legal-links">{legalLinkCopy[locale].map((link) => <button key={link.kind} type="button" onClick={() => onOpenLegal(link.kind)}><span><KryvioSystemIcon name={link.icon} size={22} />{link.label}</span><ArrowRight /></button>)}</div>
-    <button className="account-action" type="button" onClick={onLogout}><KryvioSystemIcon name="logout" size={22} />{c.logout}</button>
+  return <section className="screen secondary-screen account-profile-mobile">
+    <AccountHeader locale={locale} name={String(data?.profile?.name || "")} plan={plan} onMembership={onMembership} />
+    <AccountProfileSummary locale={locale} weight={weightSummary} goal={goalSummary} onEdit={() => setWeightEditorOpen((current) => !current)} />
+
+    {weightEditorOpen && <section className="account-inline-editor" aria-label={weightCopy.title}>
+      <p>{weightCopy.body}</p>
+      <label><span>{weightCopy.current}</span><div><input type="number" inputMode="decimal" min="30" max="350" step="0.1" value={weight} onChange={(event) => setWeight(event.target.value)} /><b>kg</b></div></label>
+      <button type="button" className="secondary full" disabled={!consentGranted || weightBusy} onClick={() => void saveWeight()}>{weightBusy ? <Loader2 className="spin" /> : <KryvioSystemIcon name="weight" size={20} />}{weightCopy.save}</button>
+      {!consentGranted && <p>{weightCopy.consent}</p>}
+    </section>}
+
+    <AccountSection title={account.sections.profile}>
+      <div className="account-control-row"><span><KryvioSystemIcon name="language" size={23} /><strong>{account.rows.unitsLanguage}</strong></span><select aria-label={c.language} value={locale} onChange={(event) => void changeLocale(event.target.value as ProductLocale)}><option value="en">English</option><option value="de">Deutsch</option><option value="tr">Türkçe</option></select></div>
+      <details className="account-settings-disclosure"><summary><span><KryvioSystemIcon name="reminders" size={23} /><strong>{c.reminder}</strong><small>{c.reminderBody}</small></span><b>{enabled ? c.active : foundation.common.notActive}</b></summary><div><div className="reminder-row"><label>{c.time}<input type="time" value={time} onChange={(event) => setTime(event.target.value)} /></label><button className={enabled ? "toggle active" : "toggle"} aria-pressed={enabled} onClick={() => void saveReminder(!enabled)}><span /></button></div><button className="secondary full" onClick={() => void saveReminder()}><Check />{c.save}</button></div></details>
+      <details className="account-settings-disclosure"><summary><span><KryvioSystemIcon name="profile" size={23} /><strong>{allergyCopy.title}</strong><small>{allergyCopy.warning}</small></span></summary><fieldset className="mobile-allergies"><div>{allergyKeys.map((key, index) => <label key={key}><input type="checkbox" checked={allergies.includes(key)} onChange={() => toggleAllergy(key)} /><span>{allergyCopy.labels[index]}</span></label>)}</div><button className="secondary full" onClick={() => void saveAllergies()}><Check />{c.save}</button></fieldset></details>
+    </AccountSection>
+
+    <AccountSection title={account.sections.membership}>
+      <AccountRow icon="membership" label={account.rows.currentPlan} value={planLabel} onClick={onMembership} />
+      <AccountRow icon="membership" label={account.rows.managePlan} detail={account.rows.managePlanDetail} onClick={onMembership} />
+    </AccountSection>
+
+    <AccountSection title={account.sections.healthData}>
+      <AccountRow icon="devices" label={account.rows.devices} detail={account.rows.devicesDetail} value={wearableGranted ? account.rows.connected : account.rows.notConnected} onClick={onDevices} />
+      <details className="account-settings-disclosure"><summary><span><KryvioSystemIcon name="healthInsights" size={23} /><strong>{consentCopy.title}</strong><small>{consentGranted ? consentCopy.granted : foundation.common.notActive}</small></span></summary><div className="mobile-consent-settings">{!consentGranted && <label><input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} /><span>{consentCopy.exact}</span></label>}<button type="button" className={consentGranted ? "secondary full" : "primary full"} disabled={consentBusy || (!consentGranted && !consentChecked)} onClick={() => void updateConsent(!consentGranted)}>{consentBusy ? <Loader2 className="spin" /> : <KryvioSystemIcon name="healthInsights" size={20} />}{consentGranted ? consentCopy.withdraw : consentCopy.grant}</button></div></details>
+      <details className="account-settings-disclosure"><summary><span><KryvioSystemIcon name="devices" size={23} /><strong>{wearableCopy.title}</strong><small>{wearableGranted ? wearableCopy.granted : foundation.common.notActive}</small></span></summary><div className="mobile-consent-settings">{!wearableGranted && <label><input type="checkbox" checked={wearableChecked} onChange={(event) => setWearableChecked(event.target.checked)} /><span>{wearableCopy.exact}</span></label>}<button type="button" className={wearableGranted ? "secondary full" : "primary full"} disabled={wearableBusy || (!wearableGranted && (!wearableChecked || !consentGranted))} onClick={() => void updateWearableConsent(!wearableGranted)}>{wearableBusy ? <Loader2 className="spin" /> : <KryvioSystemIcon name="devices" size={20} />}{wearableGranted ? wearableCopy.withdraw : wearableCopy.grant}</button></div></details>
+    </AccountSection>
+
+    <AccountSection title={account.sections.privacySupport}>
+      <details className="account-settings-disclosure"><summary><span><KryvioSystemIcon name="privacy" size={23} /><strong>{privacyCopy.title}</strong><small>{account.rows.permissionsDetail}</small></span></summary><MobileRecoveryDataOverview session={session} locale={locale} /></details>
+      <AccountRow icon="export" label={privacyCopy.export} detail={account.rows.exportDataDetail} disabled={privacyBusy} onClick={() => void exportData()} />
+      {deleteOpen ? <div className="mobile-delete-confirm"><p>{privacyCopy.deleteBody}</p><input autoComplete="off" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} placeholder="DELETE KRYVIO" /><div><button type="button" className="secondary" disabled={privacyBusy} onClick={() => { setDeleteOpen(false); setDeleteConfirmation("") }}>{privacyCopy.cancel}</button><button type="button" className="danger" disabled={privacyBusy || deleteConfirmation !== "DELETE KRYVIO"} onClick={() => void deleteAccount()}><Trash2 />{privacyCopy.delete}</button></div></div> : <AccountRow icon="privacy" label={privacyCopy.delete} detail={account.rows.deleteAccountDetail} disabled={privacyBusy} onClick={() => setDeleteOpen(true)} destructive />}
+      <AccountRow icon="support" label={account.rows.support} detail={account.rows.supportDetail} onClick={() => onOpenLegal("support")} />
+      <details className="account-settings-disclosure account-legal-disclosure"><summary><span><KryvioSystemIcon name="dataSharing" size={23} /><strong>{account.rows.legal}</strong><small>{account.rows.legalDetail}</small></span></summary><div>{legalLinkCopy[locale].map((link) => <button key={link.kind} type="button" onClick={() => onOpenLegal(link.kind)}><span><KryvioSystemIcon name={link.icon} size={22} />{link.label}</span><ArrowRight /></button>)}</div></details>
+    </AccountSection>
+    {status && <p className="inline-status" role="status">{status}</p>}
+    <div className="profile-signout"><AccountRow icon="logout" label={account.rows.signOut} onClick={onLogout} destructive /></div>
   </section>
 }
 
@@ -390,24 +508,27 @@ export function CommunityMobileScreen({ session, locale }: { session: Session; l
 export function MobileOnboarding({ session, locale, onDone }: { session: Session; locale: ProductLocale; onDone: () => void }) {
   const legacyStorageKey = `kryvio:onboarding:v40:${session.user.id}`
   const storageKey = accountStorageKey("kryvio-onboarding-v41", currentAccountStorageScope(session.user.id))
-  const [initial, setInitial] = useState<OnboardingDraft | null>(null)
+  const [initial, setInitial] = useState<OnboardingResumeSnapshot | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const completionGateRef = useRef(new ActionGate(recordQaAction))
   useEffect(() => {
     const fallback = createDefaultOnboardingDraft(locale, { name: session.user.user_metadata?.name || "" })
     void platformCapabilities.storage.get(storageKey).then((value) => {
-      try { setInitial(value ? { ...fallback, ...JSON.parse(value), locale } : fallback) }
-      catch { setInitial(fallback) }
+      try { setInitial(value ? parseOnboardingResumeSnapshot(JSON.parse(value), fallback, locale) : createOnboardingResumeSnapshot(fallback, 0)) }
+      catch { setInitial(createOnboardingResumeSnapshot(fallback, 0)) }
     }).finally(() => platformCapabilities.storage.remove(legacyStorageKey).catch(() => undefined))
   }, [legacyStorageKey, locale, session.user.user_metadata?.name, storageKey])
   async function complete(draft: OnboardingDraft) {
-    setBusy(true); setError("")
-    try { await completeMobileOnboarding(session, draft); await platformCapabilities.storage.remove(storageKey); onDone() }
-    catch (reason) { setError(mobileOnboardingError(locale, reason)) }
-    finally { setBusy(false) }
+    return completionGateRef.current.run("onboarding:complete", async () => {
+      setBusy(true); setError("")
+      try { await completeMobileOnboarding(session, draft); await platformCapabilities.storage.remove(storageKey); onDone() }
+      catch (reason) { setError(mobileOnboardingError(locale, reason)); throw reason }
+      finally { setBusy(false) }
+    })
   }
   if (!initial) return <main className="centered"><Loader2 className="spin" /></main>
-  return <CalibrationFlow locale={locale} initial={initial} busy={busy} error={error} onDraftChange={(draft) => void platformCapabilities.storage.set(storageKey, JSON.stringify(draft))} onComplete={(draft) => void complete(draft)} />
+  return <CalibrationFlow locale={locale} initial={initial.draft} initialStep={initial.step} busy={busy} error={error} onProgressChange={(draft, step) => void platformCapabilities.storage.set(storageKey, JSON.stringify(createOnboardingResumeSnapshot(draft, step)))} onComplete={(draft) => void complete(draft).catch(() => undefined)} />
 }
 
 function mobileOnboardingError(locale: ProductLocale, reason: unknown) {
@@ -423,11 +544,16 @@ export function SupplementsMobileScreen({ session, data, locale, onRefresh }: { 
   const localized = getFoundationCopy(locale).common.onboarding
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const run = async (action: () => Promise<unknown>) => {
-    setBusy(true); setError("")
-    try { await action(); onRefresh() }
-    catch { setError(localized.supplementSaveError) }
-    finally { setBusy(false) }
+  const supplementGateRef = useRef(new ActionGate(recordQaAction))
+  const run = (actionId: string, action: () => Promise<unknown>) => {
+    const operation = supplementGateRef.current.run(actionId, async () => {
+      setBusy(true); setError("")
+      try { await action(); onRefresh() }
+      catch (reason) { setError(localized.supplementSaveError); throw reason }
+      finally { setBusy(false) }
+    })
+    void operation.catch(() => undefined)
+    return operation
   }
-  return <section className="screen secondary-screen"><SupplementsPanel locale={locale} routines={data.supplements} today={data.supplementToday} busy={busy} onCreate={(routine) => void run(() => createSupplementRoutine(session, routine))} onUpdate={(id, values) => void run(() => updateSupplementRoutine(session, id, values))} onDelete={(id) => void run(() => deleteSupplementRoutine(session, id))} onLog={(id, status) => void run(() => logSupplementRoutine(session, id, status))} />{error && <p className="inline-status error" role="alert">{error}</p>}</section>
+  return <section className="screen secondary-screen"><SupplementsPanel locale={locale} routines={data.supplements} today={data.supplementToday} busy={busy} onCreate={(routine) => void run("supplement:create", () => createSupplementRoutine(session, routine))} onUpdate={(id, values) => void run(`supplement:update:${id}`, () => updateSupplementRoutine(session, id, values))} onDelete={(id) => void run(`supplement:delete:${id}`, () => deleteSupplementRoutine(session, id))} onLog={(id, status) => void run(`supplement:log:${id}`, () => logSupplementRoutine(session, id, status))} />{error && <p className="inline-status error" role="alert">{error}</p>}</section>
 }

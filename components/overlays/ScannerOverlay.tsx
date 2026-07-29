@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { AlertTriangle, Barcode, Camera, ImageUp, Keyboard, RotateCcw, Search, ShieldCheck, X } from "lucide-react"
+import { AlertTriangle, Barcode, Camera, ImageUp, RotateCcw, Search, ShieldCheck, X } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { Input, Select } from "@/components/ui/Input"
 import { useOverlayViewport } from "@/components/ui/useOverlayViewport"
@@ -11,7 +11,7 @@ import { useFitCore } from "@/components/providers/FitCoreProvider"
 import { captureProductEvent } from "@/lib/analytics"
 import { canUseAiFood, canUseBarcode } from "@/lib/rewards"
 import { mealLabel, t } from "@/lib/i18n"
-import { AiProcessingState, FoodReviewSheet, MealCompositionPanel, MealFeedbackPanel } from "@kryvio/product-ui"
+import { AiProcessingState, FoodReviewSheet, MealCompositionPanel, MealFeedbackPanel, ProductStateNotice, classifyProductState, type ProductStateKind } from "@kryvio/product-ui"
 import { createFoodReviewDraft, createNutritionToday, type FoodReviewDraft, type MealCoachFeedback } from "@kryvio/core"
 import { confirmMealDrafts } from "@/lib/mealApi"
 import { reviewDraftFromScanItem, reviewDraftFromSearchResult } from "@/lib/nutritionProfile"
@@ -30,9 +30,9 @@ declare global {
 
 const meals: MealType[] = ["Frühstück", "Mittagessen", "Abendessen", "Snacks"]
 const copy = {
-  de: { title: "Smart Scan", barcode: "Barcode", food: "Essen", point: "Barcode ruhig im Rahmen halten", pointFood: "Mahlzeit vollständig ins Bild bringen", confirming: "Code wird bestätigt", found: "Produkt gefunden", notFound: "Kein Produkt gefunden. Du kannst den EAN prüfen oder manuell suchen.", cameraDenied: "Kamerazugriff fehlt. Erlaube die Kamera oder wähle ein Foto.", cameraUnavailable: "Auf diesem Gerät ist keine Kamera verfügbar.", capture: "Foto aufnehmen", choosePhoto: "Foto wählen", analyzing: "Foto wird lokal vorbereitet und einmal analysiert", review: "Vor dem Speichern prüfen", retake: "Neues Foto", imageBad: "Das Bild ist zu dunkel, unscharf oder zeigt kein erkennbares Essen.", noResult: "Es wurden keine Lebensmittel erfunden. Nutze ein neues Foto oder die manuelle Eingabe.", manualEan: "EAN manuell eingeben", source: "Quelle", quality: "Datenqualität", age: "Stand", privacy: "Kryvio speichert das Bild nicht. Es wird verkleinert, von Metadaten befreit und einmalig an den AI-Dienst übertragen.", close: "Scanner schließen", scanAgain: "Erneut scannen", sessionExpired: "Deine Sitzung ist abgelaufen. Melde dich erneut an.", consentRequired: "Aktiviere zuerst die Einwilligung für personalisierte Fitnessdaten.", rateLimited: "Zu viele Anfragen. Warte kurz und versuche es erneut.", serviceUnavailable: "Der Dienst ist gerade nicht erreichbar. Dein Bild wurde nicht gespeichert." },
-  en: { title: "Smart Scan", barcode: "Barcode", food: "Food", point: "Hold the barcode steady inside the frame", pointFood: "Keep the full meal inside the frame", confirming: "Confirming code", found: "Product found", notFound: "No product found. Check the EAN or use manual search.", cameraDenied: "Camera access is missing. Allow the camera or choose a photo.", cameraUnavailable: "No camera is available on this device.", capture: "Take photo", choosePhoto: "Choose photo", analyzing: "Preparing the image locally and analyzing it once", review: "Review before saving", retake: "New photo", imageBad: "The image is too dark, blurry or contains no recognizable food.", noResult: "No foods were invented. Use a new photo or manual entry.", manualEan: "Enter EAN manually", source: "Source", quality: "Data quality", age: "Updated", privacy: "Kryvio does not store the image. It is resized, stripped of metadata and sent once to the AI service.", close: "Close scanner", scanAgain: "Scan again", sessionExpired: "Your session expired. Sign in again.", consentRequired: "Enable consent for personalized fitness data first.", rateLimited: "Too many requests. Wait briefly and try again.", serviceUnavailable: "The service is currently unavailable. Your image was not stored." },
-  tr: { title: "Akıllı Tarama", barcode: "Barkod", food: "Yemek", point: "Barkodu çerçevenin içinde sabit tut", pointFood: "Öğünün tamamını çerçeveye al", confirming: "Kod doğrulanıyor", found: "Ürün bulundu", notFound: "Ürün bulunamadı. EAN kodunu kontrol et veya elle ara.", cameraDenied: "Kamera izni yok. Kameraya izin ver veya fotoğraf seç.", cameraUnavailable: "Bu cihazda kamera kullanılamıyor.", capture: "Fotoğraf çek", choosePhoto: "Fotoğraf seç", analyzing: "Görsel cihazda hazırlanıyor ve bir kez analiz ediliyor", review: "Kaydetmeden önce kontrol et", retake: "Yeni fotoğraf", imageBad: "Görsel çok karanlık, bulanık veya tanınabilir yemek içermiyor.", noResult: "Yiyecek uydurulmadı. Yeni fotoğraf veya manuel giriş kullan.", manualEan: "EAN kodunu elle gir", source: "Kaynak", quality: "Veri kalitesi", age: "Güncelleme", privacy: "Kryvio görseli saklamaz. Küçültülür, meta verileri kaldırılır ve AI hizmetine bir kez gönderilir.", close: "Tarayıcıyı kapat", scanAgain: "Tekrar tara", sessionExpired: "Oturumun sona erdi. Yeniden giriş yap.", consentRequired: "Önce kişiselleştirilmiş fitness verileri iznini etkinleştir.", rateLimited: "Çok fazla istek gönderildi. Kısa süre bekleyip tekrar dene.", serviceUnavailable: "Hizmete şu anda ulaşılamıyor. Görselin kaydedilmedi." },
+  de: { title: "Smart Scan", barcode: "Barcode", food: "Essen", point: "Barcode ruhig im Rahmen halten", pointFood: "Mahlzeit vollständig ins Bild bringen", confirming: "Code wird bestätigt", found: "Produkt gefunden", notFound: "Kein Produkt gefunden. Du kannst den EAN prüfen oder manuell suchen.", cameraDenied: "Kamerazugriff fehlt. Erlaube die Kamera oder wähle ein Foto.", cameraUnavailable: "Auf diesem Gerät ist keine Kamera verfügbar.", capture: "Foto aufnehmen", choosePhoto: "Foto wählen", analyzing: "Foto wird lokal vorbereitet und einmal analysiert", review: "Vor dem Speichern prüfen", retake: "Neues Foto", imageBad: "Das Bild ist zu dunkel, unscharf oder zeigt kein erkennbares Essen.", noResult: "Es wurden keine Lebensmittel erfunden. Nutze ein neues Foto oder die manuelle Eingabe.", manualEan: "EAN manuell eingeben", source: "Quelle", quality: "Datenqualität", age: "Stand", privacy: "Kryvio speichert das Bild nicht. Es wird verkleinert, von Metadaten befreit und einmalig an den AI-Dienst übertragen.", close: "Scanner schließen", scanAgain: "Erneut scannen", sessionExpired: "Deine Sitzung ist abgelaufen. Melde dich erneut an.", consentRequired: "Aktiviere zuerst die Einwilligung für personalisierte Fitnessdaten.", scanLimitReached: "Dein Food-Scan-Kontingent ist verwendet. Suche Lebensmittel, nutze den Barcode oder erfasse die Mahlzeit manuell.", fairUseThrottled: "Food Scan wurde wegen ungewöhnlich hoher Anfragefrequenz vorübergehend gedrosselt. Normale persönliche Nutzung bleibt unbegrenzt.", rateLimited: "Zu viele Anfragen. Warte kurz und versuche es erneut.", serviceUnavailable: "Der Dienst ist gerade nicht erreichbar. Dein Bild wurde nicht gespeichert." },
+  en: { title: "Smart Scan", barcode: "Barcode", food: "Food", point: "Hold the barcode steady inside the frame", pointFood: "Keep the full meal inside the frame", confirming: "Confirming code", found: "Product found", notFound: "No product found. Check the EAN or use manual search.", cameraDenied: "Camera access is missing. Allow the camera or choose a photo.", cameraUnavailable: "No camera is available on this device.", capture: "Take photo", choosePhoto: "Choose photo", analyzing: "Preparing the image locally and analyzing it once", review: "Review before saving", retake: "New photo", imageBad: "The image is too dark, blurry or contains no recognizable food.", noResult: "No foods were invented. Use a new photo or manual entry.", manualEan: "Enter EAN manually", source: "Source", quality: "Data quality", age: "Updated", privacy: "Kryvio does not store the image. It is resized, stripped of metadata and sent once to the AI service.", close: "Close scanner", scanAgain: "Scan again", sessionExpired: "Your session expired. Sign in again.", consentRequired: "Enable consent for personalized fitness data first.", scanLimitReached: "Your Food Scan allowance is used. Search for food, use the barcode, or log the meal manually.", fairUseThrottled: "Food Scan was temporarily throttled because of unusually high request frequency. Normal personal use remains unlimited.", rateLimited: "Too many requests. Wait briefly and try again.", serviceUnavailable: "The service is currently unavailable. Your image was not stored." },
+  tr: { title: "Akıllı Tarama", barcode: "Barkod", food: "Yemek", point: "Barkodu çerçevenin içinde sabit tut", pointFood: "Öğünün tamamını çerçeveye al", confirming: "Kod doğrulanıyor", found: "Ürün bulundu", notFound: "Ürün bulunamadı. EAN kodunu kontrol et veya elle ara.", cameraDenied: "Kamera izni yok. Kameraya izin ver veya fotoğraf seç.", cameraUnavailable: "Bu cihazda kamera kullanılamıyor.", capture: "Fotoğraf çek", choosePhoto: "Fotoğraf seç", analyzing: "Görsel cihazda hazırlanıyor ve bir kez analiz ediliyor", review: "Kaydetmeden önce kontrol et", retake: "Yeni fotoğraf", imageBad: "Görsel çok karanlık, bulanık veya tanınabilir yemek içermiyor.", noResult: "Yiyecek uydurulmadı. Yeni fotoğraf veya manuel giriş kullan.", manualEan: "EAN kodunu elle gir", source: "Kaynak", quality: "Veri kalitesi", age: "Güncelleme", privacy: "Kryvio görseli saklamaz. Küçültülür, meta verileri kaldırılır ve AI hizmetine bir kez gönderilir.", close: "Tarayıcıyı kapat", scanAgain: "Tekrar tara", sessionExpired: "Oturumun sona erdi. Yeniden giriş yap.", consentRequired: "Önce kişiselleştirilmiş fitness verileri iznini etkinleştir.", scanLimitReached: "Food Scan hakkın kullanıldı. Yiyecek ara, barkodu kullan veya öğünü elle ekle.", fairUseThrottled: "Olağandışı yüksek istek sıklığı nedeniyle Food Scan geçici olarak yavaşlatıldı. Normal kişisel kullanım sınırsız kalır.", rateLimited: "Çok fazla istek gönderildi. Kısa süre bekleyip tekrar dene.", serviceUnavailable: "Hizmete şu anda ulaşılamıyor. Görselin kaydedilmedi." },
 } as const
 
 export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManual }: { open: boolean; onClose: () => void; initialMode?: ScannerMode; onManual?: () => void }) {
@@ -53,6 +53,7 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
   const [mode, setMode] = useState<ScannerMode>(initialMode)
   const [flow, setFlow] = useState<ScanFlowState>("idle")
   const [message, setMessage] = useState("")
+  const [failureState, setFailureState] = useState<ProductStateKind | null>(null)
   const [snapshot, setSnapshot] = useState("")
   const [foodImage, setFoodImage] = useState("")
   const [ean, setEan] = useState("")
@@ -90,6 +91,7 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
     stopCamera()
     setFlow("idle")
     setMessage("")
+    setFailureState(null)
     setSnapshot("")
     setFoodImage("")
     setItems([])
@@ -113,7 +115,7 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
   }
 
   async function startCamera(nextMode: ScannerMode) {
-    if (!navigator.mediaDevices?.getUserMedia) { setFlow("error"); setMessage(c.cameraUnavailable); return }
+    if (!navigator.mediaDevices?.getUserMedia) { setFlow("error"); setFailureState("error"); setMessage(c.cameraUnavailable); return }
     setFlow("requesting_permission")
     setMessage("")
     try {
@@ -125,8 +127,9 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
       await video.play()
       setFlow("detecting")
       if (nextMode === "barcode") await startBarcodeDetection(video)
-    } catch {
+    } catch (error) {
       setFlow("error")
+      setFailureState(classifyProductState(error, { online: navigator.onLine, fallback: "permission_denied" }))
       setMessage(c.cameraDenied)
     }
   }
@@ -185,11 +188,13 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
     if (!clean || !barcodeAllowed) return
     setFlow("looking_up")
     setMessage("")
+    setFailureState(null)
     try {
-      if (!session?.access_token) throw new Error(c.notFound)
+      if (!session?.access_token) throw Object.assign(new Error("authentication_required"), { status: 401, code: "authentication_required" })
       const response = await fetchWithDeadline(`/api/barcode/${encodeURIComponent(clean)}?locale=${locale}`, { headers: { Authorization: `Bearer ${session.access_token}`, "X-Request-ID": crypto.randomUUID() } }, 10_000)
       const payload = await response.json().catch(() => null)
-      if (!response.ok || !payload?.found || !payload.product) throw new Error(scanApiError(locale, payload?.error, c.notFound))
+      if (!response.ok) throw Object.assign(new Error(scanApiError(locale, payload?.error, c.notFound)), { status: response.status, code: payload?.error })
+      if (!payload?.found || !payload.product) throw Object.assign(new Error(c.notFound), { status: 404, code: "not_found" })
       const result = normalizeProduct(payload.product, locale)
       setDrafts([reviewDraftFromSearchResult(result, meal)])
       setFlow("review")
@@ -198,13 +203,14 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
     } catch (error) {
       setDrafts([])
       setFlow("error")
+      setFailureState(classifyProductState(error, { online: navigator.onLine }))
       setMessage(error instanceof Error && error.message ? error.message : c.notFound)
     }
   }
 
   async function captureFood() {
     const frame = await captureVideoFrame(videoRef.current)
-    if (!frame) { setFlow("error"); setMessage(c.cameraUnavailable); return }
+    if (!frame) { setFlow("error"); setFailureState("error"); setMessage(c.cameraUnavailable); return }
     stopCamera()
     setSnapshot(frame)
     setFoodImage(frame)
@@ -221,23 +227,25 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
       setFlow("captured")
     } catch {
       setFlow("error")
+      setFailureState("no_result")
       setMessage(c.imageBad)
     }
   }
 
   async function analyzeFood(image: string) {
-    if (!foodAllowed) { setFlow("error"); setMessage(t(locale, "noAiCredits")); return }
-    if (!session?.access_token) { setFlow("error"); setMessage(t(locale, "aiFailed")); return }
+    if (!foodAllowed) { setFlow("error"); setFailureState("error"); setMessage(t(locale, "noAiCredits")); return }
+    if (!session?.access_token) { setFlow("error"); setFailureState("auth_error"); setMessage(t(locale, "aiFailed")); return }
     setFlow("analyzing")
     setMessage(c.analyzing)
+    setFailureState(null)
     captureProductEvent("food_scan_started", { locale, plan: state.user.plan })
     try {
       const response = await fetchWithDeadline("/api/ai/food-scan", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ image, locale }) }, 22_000)
       const payload = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(typeof payload?.summary === "string" ? payload.summary : scanApiError(locale, payload?.error, c.serviceUnavailable))
-      if (payload?.needsRetake) { setItems([]); setWarnings(payload.warnings || []); setFlow("error"); setMessage(c.imageBad); return }
+      if (!response.ok) throw Object.assign(new Error(typeof payload?.summary === "string" ? payload.summary : scanApiError(locale, payload?.error, c.serviceUnavailable)), { status: response.status, code: payload?.error })
+      if (payload?.needsRetake) { setItems([]); setWarnings(payload.warnings || []); setFlow("error"); setFailureState("no_result"); setMessage(c.imageBad); return }
       const nextItems = Array.isArray(payload?.items) ? payload.items as AiItem[] : []
-      if (!nextItems.length) { setItems([]); setWarnings(payload?.warnings || []); setFlow("error"); setMessage(c.noResult); return }
+      if (!nextItems.length) { setItems([]); setWarnings(payload?.warnings || []); setFlow("error"); setFailureState("no_result"); setMessage(c.noResult); return }
       setItems(nextItems)
       setDrafts(scanDrafts(nextItems, meal))
       setClarification(payload?.clarification ?? null)
@@ -251,6 +259,7 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
     } catch (error) {
       setItems([])
       setFlow("error")
+      setFailureState(classifyProductState(error, { online: navigator.onLine }))
       setMessage(error instanceof Error && error.message ? error.message : c.serviceUnavailable)
     }
   }
@@ -260,13 +269,12 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
     setFlow("looking_up")
     try {
       const result = await confirmMealDrafts({ session, locale, mealType: meal, drafts })
-      if (mode === "food" && state.user.plan !== "ultra") dispatch({ type: "useScanCredit", scan: "ai_food" })
       if (mode === "barcode" && state.user.plan === "free") dispatch({ type: "useScanCredit", scan: "barcode" })
       captureProductEvent(mode === "food" ? "food_scan_confirmed" : "barcode_confirmed", { source: mode === "food" ? "ai" : "open_food_facts", item_count: drafts.length, edited: drafts.some((draft) => draft.corrected) })
       await reloadLiveData()
       setFeedback(result.feedback)
       setItems([]); setDrafts([]); setFlow("review")
-    } catch (error) { setFlow("error"); setMessage(error instanceof Error ? error.message : c.noResult) }
+    } catch (error) { setFlow("error"); setFailureState(classifyProductState(error, { online: navigator.onLine })); setMessage(error instanceof Error ? error.message : c.noResult) }
   }
 
   async function rematchDraft(index: number, name: string) {
@@ -278,7 +286,7 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
       if (!response.ok || !payload?.nutrientProfile) throw new Error(payload?.error || c.noResult)
       setDrafts((current) => current.map((draft, itemIndex) => itemIndex === index ? createFoodReviewDraft({ id: draft.id, name, originalName: name, brand: payload.reference?.brand || draft.brand, barcode: payload.reference?.barcode || draft.barcode, mealType: meal, grams: draft.grams, profile: payload.nutrientProfile }) : draft))
       setFlow("review")
-    } catch (error) { setFlow("error"); setMessage(error instanceof Error ? error.message : c.noResult) }
+    } catch (error) { setFlow("error"); setFailureState(classifyProductState(error, { online: navigator.onLine })); setMessage(error instanceof Error ? error.message : c.noResult) }
   }
 
   async function answerClarification(answer: string) {
@@ -334,8 +342,15 @@ export function ScannerOverlay({ open, onClose, initialMode = "barcode", onManua
               <div className="mt-3 flex items-start gap-2 text-xs font-medium leading-5 text-white/34"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />{c.privacy}</div>
               {mode === "food" && <div className="mt-4 grid grid-cols-2 gap-2"><label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.04] px-4 text-sm font-semibold"><ImageUp className="h-4 w-4" />{c.choosePhoto}<input hidden type="file" accept="image/*" capture="environment" onChange={(event) => void chooseFoodPhoto(event.target.files?.[0])} /></label><Button variant="secondary" onClick={() => resetCapture("food")}><RotateCcw className="h-4 w-4" />{c.retake}</Button></div>}
               {mode === "barcode" && <div className="mt-4 grid grid-cols-[1fr_auto] gap-2"><Input value={ean} onChange={(event) => setEan(event.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder={c.manualEan} /><Button variant="secondary" onClick={() => void freezeAndLookup(ean)} disabled={!ean || busy || !barcodeAllowed}><Search className="h-4 w-4" /></Button></div>}
-              {message && <p role="status" className={`mt-4 flex gap-2 rounded-lg border p-3 text-sm font-medium leading-5 ${flow === "error" ? "border-core-orange/25 bg-core-orange/[0.06] text-[#ead29c]" : "border-white/[0.09] bg-white/[0.035] text-white/55"}`}>{flow === "error" && <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />}{message}</p>}
-              {flow === "error" && <div className="mt-3 grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => resetCapture(mode)}><RotateCcw className="h-4 w-4" />{c.scanAgain}</Button>{onManual && <Button variant="secondary" onClick={onManual}><Keyboard className="h-4 w-4" />{t(locale, "manual")}</Button>}</div>}
+              {message && flow !== "error" && <p role="status" className="mt-4 flex gap-2 rounded-lg border border-white/[0.09] bg-white/[0.035] p-3 text-sm font-medium leading-5 text-white/55">{message}</p>}
+              {flow === "error" && failureState && <div className="mt-4"><ProductStateNotice
+                locale={locale}
+                context={mode === "food" ? "food_scan" : "barcode"}
+                kind={failureState}
+                detail={failureState === "error" ? message : null}
+                onAction={() => resetCapture(mode)}
+                onSecondaryAction={onManual}
+              /></div>}
             </div>
             <div className="min-h-[280px]">
               {feedback && <MealFeedbackPanel locale={locale} feedback={feedback} onClose={onClose} />}
@@ -407,7 +422,9 @@ function scanApiError(locale: Locale, code: unknown, fallback: string) {
   const key = String(code || "")
   if (key === "authentication_required" || key === "unauthorized") return c.sessionExpired
   if (key === "health_consent_required") return c.consentRequired
-  if (["rate_limit_reached", "ai_scan_limit_reached", "duplicate_request"].includes(key)) return c.rateLimited
+  if (key === "ai_scan_limit_reached") return c.scanLimitReached
+  if (key === "fair_use_throttled") return c.fairUseThrottled
+  if (["rate_limit_reached", "duplicate_request"].includes(key)) return c.rateLimited
   if (["provider_unavailable", "rate_limit_unavailable", "quota_unavailable", "gateway_not_configured", "food_scan_failed"].includes(key)) return c.serviceUnavailable
   return fallback
 }

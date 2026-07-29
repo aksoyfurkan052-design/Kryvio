@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useReducedMotion } from "framer-motion"
-import { Bug, ChatCircleDots, Code, Crown, EnvelopeSimple, GearSix, Pill, Plus, RocketLaunch, Scan, SignOut, UserCircle, UsersThree, Warning, Watch, type Icon } from "@phosphor-icons/react"
+import { ChatCircleDots, Code, Crown, EnvelopeSimple, GearSix, Pill, Plus, RocketLaunch, Scan, SignOut, UserCircle, UsersThree, Warning, Watch, type Icon } from "@phosphor-icons/react"
 import type { LegalGateState, ProductLocale } from "@kryvio/core"
 import { ActionRow, BottomNavigation, DetailTopBar, IconButton, KryvioGlyph, LegalAcceptanceGate, RootTopBar, ScreenTransition, SignatureIntro, getFoundationCopy, isWebRootRoute, shouldShowRootNavigation, type KryvioGlyphName } from "@kryvio/product-ui"
 import { Logo } from "@/components/ui/Logo"
@@ -40,7 +40,6 @@ const accountNav: NavItemDef[] = [
 
 const creatorNav: NavItemDef[] = [
   { titleKey: "creator", href: "/launch", icon: RocketLaunch },
-  { titleKey: "Debug", href: "/debug", icon: Bug },
   { titleKey: "Developer", href: "/developer", icon: Code },
 ]
 

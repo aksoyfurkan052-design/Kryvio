@@ -1,6 +1,14 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react"
-import { ArrowLeft, ArrowRight, CloudSlash, Info, SpinnerGap, WarningCircle } from "@phosphor-icons/react"
+import { useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from "react"
+import { ArrowLeft, ArrowRight, CheckCircle, CloudSlash, Info, SpinnerGap, WarningCircle } from "@phosphor-icons/react"
 import { formatMetric, type MetricUnit, type ProductLocale } from "@kryvio/core"
+import {
+  getProductStatePresentation,
+  productStateRole,
+  type ProductStateContext,
+  type ProductStateKind,
+} from "./state-presentation"
+
+export type { ProductStateContext, ProductStateKind } from "./state-presentation"
 
 export function AppScaffold({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`kui-app-scaffold ${className}`.trim()}>{children}</div>
@@ -10,12 +18,16 @@ export function RootScaffold({ topBar, children, bottomNavigation, className = "
   return <div className={`kui-root-scaffold ${className}`.trim()}>{topBar}<div className="kui-scaffold-content">{children}</div>{bottomNavigation}</div>
 }
 
+export function RootContent({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`kui-root-content ${className}`.trim()}>{children}</div>
+}
+
 export function DetailScaffold({ topBar, children, footer, className = "" }: { topBar: ReactNode; children: ReactNode; footer?: ReactNode; className?: string }) {
   return <div className={`kui-detail-scaffold ${className}`.trim()}>{topBar}<div className="kui-scaffold-content">{children}</div>{footer && <div className="kui-detail-footer">{footer}</div>}</div>
 }
 
-export function RootTopBar({ title, greeting, status, leading, quickAction, accountAction, className = "" }: { title: string; greeting?: string; status?: ReactNode; leading?: ReactNode; quickAction?: ReactNode; accountAction: ReactNode; className?: string }) {
-  return <header className={`kui-root-topbar ${className}`.trim()}>
+export function RootTopBar({ title, greeting, status, leading, quickAction, accountAction, className = "", navigationKey }: { title: string; greeting?: string; status?: ReactNode; leading?: ReactNode; quickAction?: ReactNode; accountAction: ReactNode; className?: string; navigationKey?: string }) {
+  return <header className={`kui-root-topbar ${className}`.trim()} data-navigation-key={navigationKey}>
     {leading && <div className="kui-topbar-leading">{leading}</div>}
     <div className="kui-topbar-copy">{greeting && <span>{greeting}</span>}<h1>{title}</h1></div>
     <div className="kui-topbar-actions">{status}{quickAction}{accountAction}</div>
@@ -40,11 +52,11 @@ export type BottomNavigationItem = {
   onSelect?: () => void
 }
 
-export function BottomNavigation({ items, label, className = "" }: { items: BottomNavigationItem[]; label: string; className?: string }) {
-  return <nav className={`kui-bottom-navigation ${className}`.trim()} aria-label={label}>
+export function BottomNavigation({ items, label, className = "", navigationKey }: { items: BottomNavigationItem[]; label: string; className?: string; navigationKey?: string }) {
+  return <nav className={`kui-bottom-navigation ${className}`.trim()} aria-label={label} data-navigation-key={navigationKey}>
     <div className="kui-bottom-navigation-grid">{items.map((item) => {
       const content = <><span className="kui-bottom-navigation-icon" aria-hidden="true">{item.icon}</span><span className="kui-bottom-navigation-label">{item.label}</span></>
-      const common = { className: `kui-bottom-navigation-item${item.active ? " is-active" : ""}`, "aria-label": item.accessibilityLabel ?? item.label, "aria-current": item.active ? "page" as const : undefined }
+      const common = { className: `kui-bottom-navigation-item${item.active ? " is-active" : ""}`, "aria-label": item.accessibilityLabel ?? item.label, "aria-current": item.active ? "page" as const : undefined, "data-kryvio-action": `root-tab:${item.id}`, "data-screen-id": "root-navigation" }
       return item.href
         ? <a {...common} href={item.href} key={item.id} onClick={item.onSelect}>{content}</a>
         : <button {...common} type="button" key={item.id} onClick={item.onSelect}>{content}</button>
@@ -72,17 +84,104 @@ export function MetricRow({ label, value, unit, detail, icon, action, status }: 
   return <div className="kui-metric-row">{icon && <span className="kui-metric-row-icon" aria-hidden="true">{icon}</span>}<div className="kui-metric-row-copy"><span>{label}</span><strong>{value}{unit && <small>{unit}</small>}</strong>{detail && <p>{detail}</p>}</div>{status && <div className="kui-metric-row-status">{status}</div>}{action}</div>
 }
 
-export type ProductStateKind = "loading" | "empty" | "error" | "offline"
+const stateIcons: Record<ProductStateKind, typeof Info> = {
+  loading: SpinnerGap,
+  empty: Info,
+  no_result: Info,
+  offline: CloudSlash,
+  timeout: Info,
+  server_error: WarningCircle,
+  permission_denied: WarningCircle,
+  stale: Info,
+  reconnected: CheckCircle,
+  data_error: WarningCircle,
+  auth_error: WarningCircle,
+  error: WarningCircle,
+}
 
-const stateIcons = { loading: SpinnerGap, empty: Info, error: WarningCircle, offline: CloudSlash }
-
-export function ProductState({ kind, title, body, actionLabel, onAction, compact = false }: { kind: ProductStateKind; title: string; body: string; actionLabel?: string; onAction?: () => void; compact?: boolean }) {
+export function ProductState({
+  kind,
+  title,
+  body,
+  actionLabel,
+  onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
+  actionBusy = false,
+  compact = false,
+  layout = "default",
+  busyActionLabel,
+}: {
+  kind: ProductStateKind
+  title: string
+  body: string
+  actionLabel?: string | null
+  onAction?: () => void
+  secondaryActionLabel?: string | null
+  onSecondaryAction?: () => void
+  actionBusy?: boolean
+  compact?: boolean
+  layout?: "default" | "inline" | "cold"
+  busyActionLabel?: string
+}) {
   const Icon = stateIcons[kind]
-  return <section className={`kui-product-state kui-state-${kind} ${compact ? "kui-state-compact" : ""}`.trim()} role={kind === "error" ? "alert" : "status"} aria-busy={kind === "loading"}>
+  const titleId = useId()
+  const bodyId = useId()
+  const busyLabel = busyActionLabel ?? actionLabel ?? title
+  return <section className={`kui-product-state kui-state-${kind} ${compact ? "kui-state-compact" : ""} kui-state-layout-${layout}`.trim()} role={productStateRole(kind)} aria-busy={kind === "loading" || actionBusy} aria-labelledby={titleId} aria-describedby={bodyId}>
     <span className="kui-state-icon"><Icon className={kind === "loading" ? "kui-spin" : ""} /></span>
-    <div><strong>{title}</strong><p>{body}</p></div>
-    {actionLabel && onAction && <button type="button" onClick={onAction}>{actionLabel}<ArrowRight /></button>}
+    <div><strong id={titleId} role="heading" aria-level={layout === "cold" ? 1 : 2}>{title}</strong><p id={bodyId}>{body}</p></div>
+    {(actionLabel && onAction) || (secondaryActionLabel && onSecondaryAction) ? <div className="kui-state-actions">
+      {actionLabel && onAction && <button type="button" onClick={onAction} disabled={actionBusy} autoFocus={layout === "cold"} aria-label={actionBusy ? busyLabel : actionLabel}>{actionBusy && <SpinnerGap className="kui-spin" />}{actionLabel}<ArrowRight /></button>}
+      {secondaryActionLabel && onSecondaryAction && <button type="button" className="kui-state-secondary" onClick={onSecondaryAction} disabled={actionBusy}>{secondaryActionLabel}</button>}
+    </div> : null}
+    <span className="kui-sr-only" aria-live="polite">{actionBusy ? busyLabel : ""}</span>
   </section>
+}
+
+export function ProductStateNotice({
+  locale,
+  context = "generic",
+  kind,
+  detail,
+  title,
+  body,
+  actionLabel,
+  secondaryActionLabel,
+  onAction,
+  onSecondaryAction,
+  actionBusy = false,
+  compact = true,
+  layout = "default",
+}: {
+  locale: ProductLocale
+  context?: ProductStateContext
+  kind: ProductStateKind
+  detail?: string | null
+  title?: string
+  body?: string
+  actionLabel?: string | null
+  secondaryActionLabel?: string | null
+  onAction?: () => void
+  onSecondaryAction?: () => void
+  actionBusy?: boolean
+  compact?: boolean
+  layout?: "default" | "inline" | "cold"
+}) {
+  const presentation = getProductStatePresentation({ locale, context, kind, detail })
+  return <ProductState
+    kind={presentation.kind}
+    title={title ?? presentation.title}
+    body={body ?? presentation.body}
+    actionLabel={actionLabel === undefined ? presentation.primaryActionLabel : actionLabel}
+    secondaryActionLabel={secondaryActionLabel === undefined ? presentation.secondaryActionLabel : secondaryActionLabel}
+    onAction={onAction}
+    onSecondaryAction={onSecondaryAction}
+    actionBusy={actionBusy}
+    compact={compact}
+    layout={layout}
+    busyActionLabel={presentation.busyActionLabel}
+  />
 }
 
 export function StatusChip({ children, tone = "neutral", icon }: { children: ReactNode; tone?: "neutral" | "success" | "warning" | "error" | "info" | "ultra"; icon?: ReactNode }) {

@@ -1,8 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Loader2 } from "lucide-react"
-import { SupplementsPanel } from "@kryvio/product-ui"
+import { ProductState, Skeleton, SupplementsPanel } from "@kryvio/product-ui"
 import type { SupplementLogStatus, SupplementRoutine, SupplementToday } from "@kryvio/core"
 import { AppShell } from "@/components/layout/AppShell"
 import { useFitCore } from "@/components/providers/FitCoreProvider"
@@ -46,8 +45,21 @@ export function SupplementsScreen() {
   const update = (id: string, patch: Partial<SupplementRoutine>) => mutate(`/api/supplements/${encodeURIComponent(id)}`, "PATCH", patch)
   const remove = (id: string) => mutate(`/api/supplements/${encodeURIComponent(id)}`, "DELETE")
   const log = (id: string, status: SupplementLogStatus) => mutate(`/api/supplements/${encodeURIComponent(id)}/log`, "POST", { status, dateKey: todayKey(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" })
+  const copy = supplementCopy(locale)
+  function retry() {
+    setBusy(true); setError("")
+    void load().catch(() => setError(copy.error)).finally(() => setBusy(false))
+  }
 
-  return <AppShell title={locale === "tr" ? "Takviyeler" : "Supplements"}><div className="mx-auto max-w-4xl">{busy && !routines.length ? <div className="grid min-h-48 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-white/45" /></div> : <SupplementsPanel locale={locale} routines={routines} today={today} busy={busy} onCreate={(routine) => void create(routine)} onUpdate={(id, patch) => void update(id, patch)} onDelete={(id) => void remove(id)} onLog={(id, status) => void log(id, status)} />}{error && <p className="mt-4 text-sm text-[#e38b84]" role="alert">{error}</p>}</div></AppShell>
+  return <AppShell title={copy.title}><div className="mx-auto max-w-4xl">{busy && !routines.length ? <Skeleton lines={5} label={copy.loading} className="py-6" /> : error && !routines.length ? <ProductState kind="error" compact title={copy.errorTitle} body={error} actionLabel={copy.retry} onAction={retry} /> : <><SupplementsPanel locale={locale} routines={routines} today={today} busy={busy} onCreate={(routine) => void create(routine)} onUpdate={(id, patch) => void update(id, patch)} onDelete={(id) => void remove(id)} onLog={(id, status) => void log(id, status)} />{error && <ProductState kind="error" compact title={copy.errorTitle} body={error} actionLabel={copy.retry} onAction={retry} />}</>}</div></AppShell>
 }
 
-function localError(locale: "de" | "en" | "tr") { return locale === "de" ? "Supplement-Routinen konnten nicht geladen oder gespeichert werden." : locale === "tr" ? "Takviye rutinleri yüklenemedi veya kaydedilemedi." : "Supplement routines could not be loaded or saved." }
+function supplementCopy(locale: "de" | "en" | "tr") {
+  return {
+    de: { title: "Supplemente", loading: "Supplement-Routinen werden geladen", errorTitle: "Supplemente nicht verfügbar", error: "Supplement-Routinen konnten nicht geladen oder gespeichert werden.", retry: "Erneut versuchen" },
+    en: { title: "Supplements", loading: "Loading supplement routines", errorTitle: "Supplements unavailable", error: "Supplement routines could not be loaded or saved.", retry: "Try again" },
+    tr: { title: "Takviyeler", loading: "Takviye rutinleri yükleniyor", errorTitle: "Takviyeler kullanılamıyor", error: "Takviye rutinleri yüklenemedi veya kaydedilemedi.", retry: "Tekrar dene" },
+  }[locale]
+}
+
+function localError(locale: "de" | "en" | "tr") { return supplementCopy(locale).error }

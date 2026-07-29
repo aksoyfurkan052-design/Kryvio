@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react"
 import { ArrowRight, CloudSlash, Plus } from "@phosphor-icons/react"
-import { formatMetric as formatLocalizedMetric, formatNumber, formatRelativeAge, type AnalyticsPayload, type DashboardViewModel, type HealthSignalState, type ProductLocale, type TrendMetric, type TrendSeries } from "@kryvio/core"
+import { formatMetric as formatLocalizedMetric, formatNumber, formatRelativeAge, type AnalyticsPayload, type AnalyticsRange, type DashboardViewModel, type HealthSignalState, type ProductLocale, type TrendMetric, type TrendSeries } from "@kryvio/core"
 import { KryvioGlyph, type KryvioGlyphName } from "./icons"
 import { prioritizeTodaySignals } from "./signal-priority"
 import { AccessibleChartSummary } from "./foundation"
@@ -27,6 +27,7 @@ const copy = {
     moreSignals: "Weitere Signale",
     coverage: "Abdeckung",
     range: "Zeitraum",
+    moreMetrics: "Weitere Metriken",
     metrics: { weight: "Gewicht", expenditure: "Energieverbrauch", sleep: "Schlaf", hrv: "HRV", restingHeartRate: "Ruhepuls", readiness: "Readiness", trainingLoad: "Trainingslast" },
     signals: { sleep: "Schlaf", hrv: "HRV", restingHeartRate: "Ruhepuls", steps: "Schritte", activeEnergy: "Aktive Energie", weight: "Gewicht", workouts: "Workouts" },
     statuses: { current: "Aktuell", stale: "Veraltet", missing: "Keine Daten", permission_required: "Berechtigung fehlt", error: "Fehler" },
@@ -40,6 +41,7 @@ const copy = {
     moreSignals: "More signals",
     coverage: "Coverage",
     range: "Range",
+    moreMetrics: "More metrics",
     metrics: { weight: "Weight", expenditure: "Energy expenditure", sleep: "Sleep", hrv: "HRV", restingHeartRate: "Resting heart rate", readiness: "Readiness", trainingLoad: "Training load" },
     signals: { sleep: "Sleep", hrv: "HRV", restingHeartRate: "Resting heart rate", steps: "Steps", activeEnergy: "Active energy", weight: "Weight", workouts: "Workouts" },
     statuses: { current: "Current", stale: "Stale", missing: "No data", permission_required: "Permission required", error: "Error" },
@@ -53,6 +55,7 @@ const copy = {
     moreSignals: "Diğer sinyaller",
     coverage: "Kapsam",
     range: "Aralık",
+    moreMetrics: "Diğer metrikler",
     metrics: { weight: "Kilo", expenditure: "Enerji harcaması", sleep: "Uyku", hrv: "HRV", restingHeartRate: "Dinlenik nabız", readiness: "Hazır olma", trainingLoad: "Antrenman yükü" },
     signals: { sleep: "Uyku", hrv: "HRV", restingHeartRate: "Dinlenik nabız", steps: "Adımlar", activeEnergy: "Aktif enerji", weight: "Kilo", workouts: "Antrenmanlar" },
     statuses: { current: "Güncel", stale: "Eski", missing: "Veri yok", permission_required: "İzin gerekli", error: "Hata" },
@@ -131,18 +134,24 @@ export function TrendChart({ series, color, height = 112, label, locale = "en", 
   return <div className="kui-trend-chart-wrap"><canvas ref={ref} className="kui-trend-chart" style={{ height }} role="img" aria-label={label ?? series.metric} aria-describedby={summaryId} /><AccessibleChartSummary id={summaryId}>{accessibleSummary}</AccessibleChartSummary></div>
 }
 
-export function AnalyticsHub({ locale, analytics, loading = false, readinessDisplay, onRange }: { locale: ProductLocale; analytics: AnalyticsPayload; loading?: boolean; readinessDisplay?: string; onRange: (range: AnalyticsPayload["range"]) => void }) {
+export function AnalyticsHub({ locale, analytics, loading = false, readinessDisplay, ranges = ["7d", "30d", "90d"], onRange }: { locale: ProductLocale; analytics: AnalyticsPayload; loading?: boolean; readinessDisplay?: string; ranges?: readonly AnalyticsRange[]; onRange: (range: AnalyticsPayload["range"]) => void }) {
   const c = copy[locale]
+  const metricOrder: TrendMetric[] = ["readiness", "weight", "sleep", "hrv", "restingHeartRate", "trainingLoad", "expenditure"]
+  const metrics = metricOrder.filter((metric) => Boolean(analytics.series[metric]))
+  const featuredMetric = metrics.find((metric) => analytics.series[metric].status !== "empty") ?? metrics[0]
+  const secondaryMetrics = metrics.filter((metric) => metric !== featuredMetric)
+  const renderMetric = (metric: TrendMetric, className = "") => {
+    const series = analytics.series[metric]
+    const value = metric === "readiness" && readinessDisplay ? { value: readinessDisplay, unit: "" } : formatTrendMetric(series, locale)
+    const detail = series.status === "empty" ? c.noData : series.status === "partial" ? c.partial : `${c.coverage} ${formatNumber(series.coverage * 100, locale, { maximumFractionDigits: 0 })}%`
+    return <DataCard key={metric} eyebrow={c.current} title={c.metrics[metric]} value={value.value} unit={value.unit} detail={detail} tone={metricTone(metric)} className={className}>
+      {series.status === "empty" ? <EmptyData locale={locale} /> : <TrendChart series={series} color={metricColors[metric]} label={c.metrics[metric]} locale={locale} height={className ? 148 : 96} />}
+    </DataCard>
+  }
   return <section className="kui-analytics-hub">
-    <div className="kui-range-control" aria-label={c.range}>{(["7d", "30d", "90d"] as const).map((range) => <button type="button" className={analytics.range === range ? "active" : ""} aria-pressed={analytics.range === range} disabled={loading} key={range} onClick={() => onRange(range)}>{range.replace("d", "")}</button>)}</div>
-    <div className="kui-trend-grid">{(Object.keys(analytics.series) as TrendMetric[]).map((metric) => {
-      const series = analytics.series[metric]
-      const value = metric === "readiness" && readinessDisplay ? { value: readinessDisplay, unit: "" } : formatTrendMetric(series, locale)
-      const detail = series.status === "empty" ? c.noData : series.status === "partial" ? c.partial : `${c.coverage} ${formatNumber(series.coverage * 100, locale, { maximumFractionDigits: 0 })}%`
-      return <DataCard key={metric} eyebrow={c.current} title={c.metrics[metric]} value={value.value} unit={value.unit} detail={detail} tone={metricTone(metric)}>
-        {series.status === "empty" ? <EmptyData locale={locale} /> : <TrendChart series={series} color={metricColors[metric]} label={c.metrics[metric]} locale={locale} />}
-      </DataCard>
-    })}</div>
+    <div className="kui-range-control" aria-label={c.range}>{ranges.map((range) => <button type="button" className={analytics.range === range ? "active" : ""} aria-pressed={analytics.range === range} disabled={loading} key={range} onClick={() => onRange(range)}>{range.replace("d", "")}</button>)}</div>
+    {featuredMetric && <div className="kui-analytics-featured">{renderMetric(featuredMetric, "kui-trend-featured")}</div>}
+    {secondaryMetrics.length > 0 && <details className="kui-analytics-details"><summary>{c.moreMetrics}<span>{secondaryMetrics.length}</span></summary><div className="kui-trend-grid">{secondaryMetrics.map((metric) => renderMetric(metric))}</div></details>}
   </section>
 }
 

@@ -4,14 +4,13 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "re
 import { useSearchParams } from "next/navigation"
 import { Calculator, CheckCircle2, RotateCcw, Save, Shield } from "lucide-react"
 import { formatMetric, formatNumber } from "@kryvio/core"
-import { KryvioSystemIcon, ScreenSection, SectionHeader, StatusChip, type KryvioSystemIconName } from "@kryvio/product-ui"
+import { AccountHeader, AccountProfileSummary, AccountRow, AccountSection, ScreenSection, SectionHeader, createGoalSummary, createWeightSummary, getAccountCopy } from "@kryvio/product-ui"
 import { AppShell } from "@/components/layout/AppShell"
 import { Button } from "@/components/ui/Button"
 import { Input, Select } from "@/components/ui/Input"
 import { useFitCore } from "@/components/providers/FitCoreProvider"
 import { calculateMacros, bmi, mifflinStJeor, preciseGoalCalories } from "@/lib/body"
-import { getLevelInfo } from "@/lib/gamification"
-import { t } from "@/lib/i18n"
+import { localeNames, t } from "@/lib/i18n"
 import { validateProfileDraft } from "@/lib/profileValidation"
 import type { ActivityLevel, DietPreference, FitnessGoal, Sex } from "@/lib/types"
 import { AllergySelector } from "@/components/profile/AllergySelector"
@@ -26,7 +25,6 @@ export function ProfileScreen() {
   const { state, dispatch, sync, reloadLiveData, session, signOut } = useFitCore()
   const searchParams = useSearchParams()
   const locale = state.settings.locale
-  const info = getLevelInfo(state.user)
   const [edit, setEdit] = useState(false)
   const [draft, setDraft] = useState<DraftProfile>(() => makeDraft(state.user))
   const [localNote, setLocalNote] = useState("")
@@ -42,6 +40,9 @@ export function ProfileScreen() {
   const previewUser = useMemo(() => ({ ...state.user, ...draft }), [state.user, draft])
   const previewCalories = preciseGoalCalories(previewUser)
   const previewMacros = calculateMacros(previewUser, previewCalories)
+  const accountCopy = getAccountCopy(locale)
+  const weightSummary = useMemo(() => createWeightSummary({ locale, currentWeightKg: state.user.weightKg }), [locale, state.user.weightKg])
+  const goalSummary = useMemo(() => createGoalSummary({ locale, goal: state.user.goal, targetWeightKg: state.user.targetWeightKg, userDetail: state.user.goalDetail }), [locale, state.user.goal, state.user.goalDetail, state.user.targetWeightKg])
 
   function update<K extends keyof DraftProfile>(key: K, value: DraftProfile[K]) {
     setDraft((current) => ({ ...current, [key]: value }))
@@ -62,9 +63,7 @@ export function ProfileScreen() {
         body: JSON.stringify({ weightKg: draft.weightKg, measuredAt: new Date().toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Vienna" }),
       }).catch(() => null)
       if (!response?.ok) {
-        setLocalNote(response?.status === 403
-          ? locale === "de" ? "Aktiviere zuerst die Einwilligung für Körperdaten." : locale === "tr" ? "Önce vücut verileri için izni etkinleştir." : "Enable body-data consent first."
-          : locale === "de" ? "Die Gewichtsmessung konnte nicht gespeichert werden." : locale === "tr" ? "Kilo ölçümü kaydedilemedi." : "The weight measurement could not be saved.")
+        setLocalNote(response?.status === 403 ? t(locale, "bodyDataConsentRequired") : t(locale, "weightSaveFailed"))
         return
       }
     }
@@ -74,23 +73,14 @@ export function ProfileScreen() {
   }
 
   const syncLabel = sync.status === "saving" ? t(locale, "saving") : sync.status === "saved" ? t(locale, "saved") : sync.status === "error" ? t(locale, "syncError") : t(locale, "ready")
-  const planTone = state.user.plan === "ultra" ? "ultra" : state.user.plan === "pro" ? "info" : "neutral"
+  const planLabel = `Kryvio ${state.user.plan === "ultra" ? "Ultra" : state.user.plan === "pro" ? "Pro" : "Free"}`
 
-  return <AppShell title={t(locale, "profile")}><div className="mobile-page mx-auto max-w-5xl space-y-8">
-    <header className="profile-identity">
-      <div className="profile-avatar" aria-hidden="true">{state.user.name.trim().charAt(0).toUpperCase() || "K"}</div>
-      <div className="min-w-0 flex-1"><p>{t(locale, "profile")}</p><h1>{state.user.name}</h1><span>{t(locale, "level")} {info.level} · {info.rank}</span></div>
-      <StatusChip tone={planTone}>{state.user.plan.toUpperCase()}</StatusChip>
-    </header>
-
-    <section className="profile-summary" aria-label={t(locale, "bodyAndGoals")}>
-      <ProfileMetric label={t(locale, "weight")} value={formatMetric(state.user.weightKg, "kg", locale, { maximumFractionDigits: 1 })} />
-      <ProfileMetric label={t(locale, "goal")} value={formatMetric(state.user.targetWeightKg, "kg", locale, { maximumFractionDigits: 1 })} />
-      <ProfileMetric label={t(locale, "streak")} value={`${formatNumber(state.user.streak, locale)}×`} />
-    </section>
+  return <AppShell title={t(locale, "profile")}><div className="mobile-page account-profile-page mx-auto max-w-5xl">
+    <AccountHeader locale={locale} name={state.user.name} plan={state.user.plan} membershipHref="/premium" />
+    <AccountProfileSummary locale={locale} weight={weightSummary} goal={goalSummary} onEdit={() => setEdit(true)} />
 
     <div className="profile-actions">
-      <Button variant="secondary" onClick={() => setEdit((value) => !value)}>{edit ? t(locale, "close") : t(locale, "editProfile")}</Button>
+      {edit && <Button variant="secondary" onClick={() => setEdit(false)}>{t(locale, "close")}</Button>}
       <Button variant="ghost" onClick={() => void reloadLiveData()}><RotateCcw className="h-4 w-4" />{t(locale, "reload")}</Button>
       <span className="profile-sync"><CheckCircle2 aria-hidden="true" />{syncLabel}</span>
     </div>
@@ -116,20 +106,39 @@ export function ProfileScreen() {
       </form>
     </ScreenSection>}
 
-    <ScreenSection labelledBy="profile-estimates-title">
-      <SectionHeader id="profile-estimates-title" eyebrow={t(locale, "bodyEstimate")} title={t(locale, "bodyAndGoals")} detail={t(locale, "bodyEstimateBody")} />
-      <div className="profile-estimates"><Estimate icon={<Calculator />} label="BMI" value={formatNumber(bmi(state.user), locale, { maximumFractionDigits: 1 })} /><Estimate icon={<Shield />} label={t(locale, "bmr")} value={formatMetric(mifflinStJeor(state.user), "kcal", locale)} /><Estimate icon={<Calculator />} label={t(locale, "targetCalories")} value={formatMetric(preciseGoalCalories(state.user), "kcal", locale)} /></div>
-    </ScreenSection>
+    <details className="profile-estimate-disclosure">
+      <summary>{t(locale, "bodyEstimate")}</summary>
+      <div><p>{t(locale, "bodyEstimateBody")}</p><div className="profile-estimates"><Estimate icon={<Calculator />} label="BMI" value={formatNumber(bmi(state.user), locale, { maximumFractionDigits: 1 })} /><Estimate icon={<Shield />} label={t(locale, "bmr")} value={formatMetric(mifflinStJeor(state.user), "kcal", locale)} /><Estimate icon={<Calculator />} label={t(locale, "targetCalories")} value={formatMetric(preciseGoalCalories(state.user), "kcal", locale)} /></div></div>
+    </details>
 
-    <ScreenSection labelledBy="profile-account-title">
-      <SectionHeader id="profile-account-title" eyebrow={t(locale, "account")} title={t(locale, "accountAndPrivacy")} />
-      <nav className="profile-account-list" aria-label={t(locale, "accountAndPrivacy")}><AccountLink href="/connect" icon="devices" label={t(locale, "devices")} /><AccountLink href="/supplements" icon="supplements" label={t(locale, "supplements")} /><AccountLink href="/premium" icon="membership" label={t(locale, "premium")} /><AccountLink href="/feedback" icon="feedback" label={t(locale, "feedback")} /><AccountLink href="/settings" icon="profile" label={t(locale, "settings")} /><AccountLink href="/datenschutz" icon="privacy" label={t(locale, "privacy")} /><AccountLink href="/agb" icon="dataSharing" label={t(locale, "terms")} /></nav>
-      <button type="button" onClick={() => void signOut()} className="profile-logout"><KryvioSystemIcon name="logout" size={21} />{t(locale, "logout")}</button>
-    </ScreenSection>
+    <AccountSection title={accountCopy.sections.profile}>
+      <AccountRow icon="weight" label={accountCopy.rows.weightGoals} detail={accountCopy.rows.weightGoalsDetail} onClick={() => setEdit(true)} />
+      <AccountRow icon="language" label={accountCopy.rows.unitsLanguage} detail={`${localeNames[locale]} · ${state.settings.weightUnit}`} href="/settings" />
+    </AccountSection>
+    <AccountSection title={accountCopy.sections.membership}>
+      <AccountRow icon="membership" label={accountCopy.rows.currentPlan} value={planLabel} href="/premium" />
+      <AccountRow icon="membership" label={accountCopy.rows.managePlan} detail={accountCopy.rows.managePlanDetail} href="/premium" />
+    </AccountSection>
+    <AccountSection title={accountCopy.sections.healthData}>
+      <AccountRow icon="devices" label={accountCopy.rows.devices} detail={accountCopy.rows.devicesDetail} href="/connect" />
+      <AccountRow icon="healthInsights" label={accountCopy.rows.permissions} detail={accountCopy.rows.permissionsDetail} href="/settings?section=privacy" />
+      <AccountRow icon="cloudBackup" label={accountCopy.rows.syncStatus} value={syncLabel} onClick={() => void reloadLiveData()} />
+    </AccountSection>
+    <AccountSection title={accountCopy.sections.privacySupport}>
+      <AccountRow icon="export" label={accountCopy.rows.exportData} detail={accountCopy.rows.exportDataDetail} href="/settings?section=privacy" />
+      <AccountRow icon="privacy" label={accountCopy.rows.deleteAccount} detail={accountCopy.rows.deleteAccountDetail} href="/settings?section=privacy" destructive />
+      <AccountRow icon="support" label={accountCopy.rows.support} detail={accountCopy.rows.supportDetail} href="/support" />
+      <AccountRow icon="dataSharing" label={accountCopy.rows.legal} detail={accountCopy.rows.legalDetail} href="/datenschutz" />
+    </AccountSection>
+    <AccountSection title={accountCopy.sections.more}>
+      <AccountRow icon="supplements" label={accountCopy.rows.supplements} href="/supplements" />
+      <AccountRow icon="feedback" label={accountCopy.rows.feedback} href="/feedback" />
+      <AccountRow icon="community" label={accountCopy.rows.community} href="/community" />
+    </AccountSection>
+    <div className="profile-signout"><AccountRow icon="logout" label={accountCopy.rows.signOut} onClick={() => void signOut()} destructive /></div>
   </div></AppShell>
 }
 
 function ProfileField({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) { return <label className={wide ? "sm:col-span-2" : ""}><span>{label}</span>{children}</label> }
 function ProfileMetric({ label, value }: { label: string; value: string }) { return <div><small>{label}</small><strong>{value}</strong></div> }
 function Estimate({ icon, label, value }: { icon: ReactNode; label: string; value: string }) { return <article><span aria-hidden="true">{icon}</span><div><small>{label}</small><strong>{value}</strong></div></article> }
-function AccountLink({ href, icon, label }: { href: string; icon: KryvioSystemIconName; label: string }) { return <a href={href}><KryvioSystemIcon name={icon} size={26} /><span>{label}</span><span aria-hidden="true">›</span></a> }

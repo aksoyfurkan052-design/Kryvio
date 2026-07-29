@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { App as CapacitorApp } from "@capacitor/app"
-import { useCallback } from "react"
+import { Suspense, useCallback, useLayoutEffect } from "react"
 import { Capacitor } from "@capacitor/core"
 import {
   Activity,
@@ -40,6 +40,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   Smartphone,
   Star,
@@ -52,28 +53,41 @@ import {
 } from "lucide-react"
 import type { Session } from "@supabase/supabase-js"
 import { Plus as TabPlus, UserCircle as TabUser } from "@phosphor-icons/react"
-import { createFoodReviewDraft, createReadinessView, createSyncStatus, dayKeyAt, formatNumber, hasCompleteCalibration, isKryvioApiError, isMobileBootstrapError, isOperationTimeout, isSupportedLocale, localizedExerciseName, localizedWorkoutName, MobileBootstrapError, normalizeWorkoutExerciseDraft, nutrientProfileFromServing, parseKryvioDeepLink, runtimeTimeZone, scaleFoodScanReference, scoreRangeLabel, sessionFromMfaVerification, withOperationDeadline, workoutDraftsFromExercises, workoutExerciseDraftErrors, workoutExercisesFromDrafts, type AnalyticsPayload, type AnalyticsRange, type AuthOperationState, type ExerciseMedia, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalDocumentKind, type LegalProviderDetails, type MealCoachFeedback, type NutrientKey, type NutrientProfile, type RecoveryCheckInValues, type SupportedLocale, type WorkoutExerciseDraft } from "@kryvio/core"
-import { AiProcessingState, AiSafetyNotice, AnalyticsHub, AppSheet, BottomNavigation, CalibrationRail, CoachProductHeader, CompactAction, CompactTrendSummary, DailyDecisionHero, DailyPlanGroup, DataBasisSummary, DetailTopBar, DevicesProductHeader, EvidenceSheet, ExerciseMediaGuide, FoodClarificationControl, FoodReviewSheet, FoodVisualThumb, HealthConsentGate, IconButton, ImportantSignals, KryvioGlyph, LegalAcceptanceGate, LegalDocument, MealCompositionPanel, MealFeedbackPanel, MorningBriefing, NutritionProductHeader, PlanUpdatedNotice, PreparedByKryvio, ProductState, ReadinessSummary, RecoveryCheckInFlow, RecoveryDriverList, RecoveryHero, RootTopBar, ScreenTransition, SignatureIntro, SyncCenter, TimeAwareGreeting, TitaniumLogo, TrainingProductHeader, WearableConsentGate, WorkoutPlanBuilder, buildDailyIntelligenceView, confidenceLabel, createBriefingReceipt, dailyCopy, getFoundationCopy, hasUnseenBriefingPreparation, recommendationPresentation, shouldPresentBriefing, type BriefingLaunchReason, type BriefingReceipt } from "@kryvio/product-ui"
+import { analyticsRangesForMaxDays, buildLegalDocument, createFoodReviewDraft, createReadinessView, dayKeyAt, formatMetric, formatNumber, hasCompleteCalibration, isKryvioApiError, isMobileBootstrapError, isOperationTimeout, isSupportedLocale, localizedExerciseName, localizedWorkoutName, MobileBootstrapError, normalizeWorkoutExerciseDraft, nutrientProfileFromServing, parseKryvioDeepLink, runtimeTimeZone, scaleFoodScanReference, scoreRangeLabel, sessionFromMfaVerification, withOperationDeadline, workoutDraftsFromExercises, workoutExerciseDraftErrors, workoutExercisesFromDrafts, workoutNameForPersistence, type AnalyticsPayload, type AnalyticsRange, type AuthOperationState, type ExerciseMedia, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalDocumentKind, type LegalProviderDetails, type MealCoachFeedback, type NutrientKey, type NutrientProfile, type RecoveryCheckInValues, type SupportedLocale, type WorkoutExerciseDraft } from "@kryvio/core"
+import { foodSearchDisplay, persistedMealDisplay } from "../../lib/foodDisplay"
+import { AiProcessingState, AiSafetyNotice, AnalyticsHub, AppSheet, BottomNavigation, CalibrationRail, CoachProcessingState, CoachProductHeader, CoachProposalDiff, CoachQuickQuestions, CoachStructuredResponse, CompactAction, CompactTrendSummary, ContextualEntitlementGate, DailyDecisionHero, DailyPlanGroup, DetailTopBar, DevicesTrustPanel, EvidenceSheet, ExerciseMediaGuide, FoodClarificationControl, FoodReviewSheet, FoodVisualThumb, HealthConsentGate, IconButton, KryvioGlyph, LegalAcceptanceGate, LegalDocument, MealCompositionPanel, MealFeedbackPanel, MorningBriefing, NutritionIntelligence, NutritionProductHeader, PlanUpdatedNotice, PreparedByKryvio, ProductState, ProductStateNotice, ReadinessSummary, RecoveryCheckInFlow, RecoveryDriverList, RecoveryEvidenceSheet, RecoveryHero, RootContent, RootTopBar, ScreenTransition, TimeAwareGreeting, TitaniumLogo, TodaySecondaryDetails, TrainingProductHeader, WearableConsentGate, WorkoutPlanBuilder, buildCoachExperienceView, buildDailyIntelligenceView, classifyProductState, coachActionMatchesDecision, coachCopy, confidenceLabel, createBriefingReceipt, dailyCopy, formatProductStateFreshness, getFoundationCopy, getProductStatePresentation, getSubscriptionCopy, hasUnseenBriefingPreparation, resolveBriefingPresentationMode, shouldPresentBriefing, type BriefingLaunchReason, type BriefingPresentationMode, type BriefingReceipt, type ProductStateContext, type ProductStateKind } from "@kryvio/product-ui"
 import type { ActivityType, FoodScanItemV2, FoodSearchResult, MealCoachReview, MealType, RecipeDetail, RecipePreview, WorkoutSession, WorkoutTemplate } from "../../lib/types"
 import { shouldAutosaveWorkout, workoutAutosaveSnapshot } from "../../lib/training"
 import { acceptLegal, addMeal, askCoach, confirmMealCoachReview, createWorkoutTemplate, deleteMeal, deleteWorkoutTemplate, loadAnalytics, loadFoodReference, loadMobileData, loadRecipeDetail, loadRecipeFavorites, loadRecipes, lookupBarcode, reconcileFoodScan, reconcileMealCoachReview, recordMobileDailyEvent, resolveCoachAction, reviewMealWithCoach, saveMobileCheckIn, saveWorkoutTemplate, scanFood, searchFoods, setMobileHealthConsent, setMobileWearableConsent, setRecipeFavorite, startWorkout, updateMeal, updateWorkout, type MobileData } from "./api"
 import { cancelNativeBarcodeScan, nativeBarcodeTorchAvailable, scanNativeBarcode, toggleNativeBarcodeTorch } from "./barcode"
-import { buildNativeHealthData, checkHealthAccess, clearHealthRetryData, countAvailableCurrentHealthSignals, healthAvailability, readNativeHealthSnapshot, requestHealthAccess, resolveCurrentHealthMetrics, syncSummaries, type NativeHealthReadState, type NativeHealthSignal, type NativeHealthSignalDiagnostic } from "./health"
+import { buildNativeHealthData, checkHealthAccess, clearHealthRetryData, countAvailableCurrentHealthSignals, healthAvailability, readNativeHealthSnapshot, requestHealthAccess, resolveCurrentHealthMetrics, syncSummaries, type NativeHealthReadState } from "./health"
 import { getFreshMobileSession, mobileConfigured, supabase } from "./supabase"
-import { clearOfflineOperations, flushOfflineOperations, pendingOfflineOperations } from "./offline"
+import { clearOfflineOperations, flushOfflineOperations, offlineOperationDiagnostics, pendingOfflineOperations } from "./offline"
 import { currentAccountStorageScope } from "./accountScope"
 import { accountLastSyncKey, clearMobileAccountPreferences } from "./accountCleanup"
 import { executeAtomicLogout } from "./logoutController"
-import { browserDeviceLanguages, resolveMobileLocale, type AccountLocaleSelection } from "./locale"
+import { browserDeviceLanguages, commitLocalePresentation, createLocalePresentationSnapshot, resolveMobileLocale, type AccountLocaleSelection } from "./locale"
 import { platformCapabilities, requestMorningBriefing } from "./platform"
 import { applyNativeHealthSync } from "./healthSyncState"
 import { CommunityMobileScreen, FeedbackMobileScreen, MembershipScreen, MobileOnboarding, MoreHub, ProfileSettingsScreen, SupplementsMobileScreen } from "./secondary"
 import { nativeBackDispatcher, type NativeBackLayer } from "./back-navigation"
 import { triggerSemanticHaptic } from "./haptics"
 import { readMobileBriefingReceipt, writeMobileBriefingReceipt } from "./briefingStorage"
+import { createNativeDevicesTrustView } from "./devices-view"
+import { BootstrapCoordinator } from "./bootstrapCoordinator"
+import { readMobileTodayCache, writeMobileTodayCache, type MobileTodayCache } from "./bootstrapCache"
+import { RootTabContentSkeleton, TodayBootstrapShell } from "./bootstrapPresentation"
+import { markStartup } from "./startupMetrics"
+import { activeWorkoutWithQueuedCompletion, workoutsWithQueuedCompletion } from "./workoutOffline"
+import { RootNavigationScheduler, accountNavigation, rootNavigation, selectRootNavigation, type AppNavigationSnapshot, type RootTabId } from "./rootNavigation"
+import { ActionGate, LatestWriteQueue } from "./actionState"
+import { configureQaRuntimeControls, recordQaAction, recordQaLifecycle, recordQaNavigation } from "./qaRuntime"
+import { handoffBarcodeScanToManualLookup } from "./barcodeFallback"
+import { FoodScanRequestIdentity } from "./foodScanRequest"
+import { clearQaTestClock, readQaTestClock, setQaTestClock } from "./qaTestClock"
 
 type Locale = SupportedLocale
-type Tab = "today" | "nutrition" | "training" | "recovery" | "coach" | "more"
+type Tab = RootTabId | "more"
 type TrainingView = "today" | "plans" | "history"
 type MoreView = "hub" | "devices" | "community" | "premium" | "profile" | "feedback" | "supplements" | LegalDocumentKind
 type TemplateEditor = { id?: string; name: string; activityType: ActivityType; durationMin: number; exercises: WorkoutExerciseDraft[]; favorite: boolean }
@@ -127,23 +141,23 @@ const copy = {
     connectDecision: "Health Connect verbinden", connectDecisionBody: "Schlaf, HRV und Ruhepuls machen deinen Tagesplan persönlich.",
     signalCoverage: "Signalabdeckung", reasons: "Warum heute", learning: "Kryvio lernt deine persönliche Baseline.",
     steps: "Schritte", sleep: "Schlaf", activeEnergy: "Aktive kcal", hrv: "HRV", restingHeartRate: "Ruhepuls",
-    sync: "Synchronisieren", connect: "Health verbinden", syncing: "Health wird synchronisiert", synced: "Health ist aktuell",
+    sync: "Synchronisieren", connect: "Health verbinden", syncing: "Health wird synchronisiert", synced: "Sync abgeschlossen",
     denied: "Berechtigungen fehlen oder wurden widerrufen.", unavailable: "Health Connect ist auf diesem Gerät nicht verfügbar.",
     offline: "Offline gespeichert. Kryvio sendet beim nächsten Start erneut.", upgrade: "Device Sync ist mit Pro oder Ultra verfügbar.",
     nutritionTitle: "Fuel für deinen Tag", nutritionBody: "Suche weltweit oder erfasse ein Produkt per Barcode.",
     searchFood: "Lebensmittel oder Marke suchen", search: "Suchen", scanBarcode: "Barcode scannen", scanBody: "EAN oder UPC automatisch erkennen",
-    scanning: "Barcode ruhig halten", confirming: "Automatische Prüfung läuft", scanTimeout: "Kein Barcode erkannt. Halte ihn vollständig in den Rahmen und versuche es erneut.", cameraDenied: "Kamerazugriff fehlt. Erlaube ihn in den Android-Einstellungen.", scanFailed: "Scanner konnte nicht gestartet werden.", noMeals: "Noch keine Mahlzeit erfasst.",
-    noMealsBody: "Starte mit einer Suche oder einem Barcode. Nichts wird ohne deine Bestätigung gespeichert.",
+    scanning: "Barcode ruhig halten", confirming: "Automatische Prüfung läuft", scanTimeout: "Kein Barcode erkannt. Halte ihn vollständig in den Rahmen und versuche es erneut.", cameraDenied: "Kamerazugriff fehlt. Erlaube ihn in den Android-Einstellungen.", scanFailed: "Scanner konnte nicht gestartet werden.", noMeals: "Noch nichts erfasst",
+    noMealsBody: "Starte mit deiner ersten Mahlzeit.",
     calories: "Kalorien", protein: "Protein", grams: "Gramm", meals: "Mahlzeiten", todayLogged: "Heute erfasst", saveMeal: "Mahlzeit speichern",
     productNotFound: "Kein passendes Produkt gefunden.", noResults: "Keine Treffer. Versuche Marke, Produktname oder Grundzutat.", cancel: "Abbrechen",
     cookbook: "Kochbuch", recoveryFuel: "Recovery Fuel", fuelBody: "Kryvio passt diese Mahlzeit an deinen Körperzustand und Tagesplan an.", illustrative: "Illustratives Bild",
     ingredients: "Zutaten", preparation: "Zubereitung", favoriteRecipe: "Favorit speichern", removeFavorite: "Favorit entfernen", macrosWithPro: "Makros mit Pro", macrosPending: "Nährwerte werden aktualisiert",
     proteinOpen: "g Protein offen", trainingMatch: "Passend zum heutigen Training", recoveryMatch: "Unterstützt deinen Recovery-Fokus", planMatch: "Passt zu deinem heutigen Plan",
-    trainingTitle: "Training mit Kontext", trainingBody: "Recovery lenkt die Empfehlung. Du entscheidest, wann eine Session startet.",
+    trainingTitle: "Heutiges Training", trainingBody: "Dein Plan und die aktuelle Anpassung.",
     trainingToday: "Heute", plans: "Pläne", history: "Verlauf", recommended: "Empfohlen für heute", start: "Training starten",
     continue: "Fortsetzen", pause: "Pausieren", finish: "Abschließen", noPlans: "Noch kein Trainingsplan gespeichert.",
     noPlansBody: "Schließe die Kalibrierung ab oder erstelle einen Plan. Danach ist er hier wiederverwendbar.",
-    noHistory: "Noch keine abgeschlossene Session.", noHistoryBody: "Deine abgeschlossenen Trainings erscheinen hier mit Dauer und Belastung.",
+    noHistory: "Noch keine abgeschlossene Session.", noHistoryBody: "Deine abgeschlossenen Trainings erscheinen hier mit Dauer und Belastung.", incomplete: "Unvollständig",
     explicit: "Keine Session startet ohne deine Aktion.", focusedSession: "Fokussierte Session", minutes: "Minuten",
     createPlan: "Plan erstellen", editPlan: "Plan bearbeiten", planName: "Planname", activity: "Aktivität",
     strength: "Kraft", run: "Laufen", ride: "Radfahren", mobility: "Mobility", cardio: "Freies Cardio",
@@ -151,11 +165,11 @@ const copy = {
     duplicate: "Duplizieren", favorite: "Favorit", delete: "Löschen", activeExists: "Eine Session läuft bereits.", pauseTraining: "Training pausieren und Beschwerden abklären", trainingBlocked: "Training wurde wegen deiner heutigen Angaben gestoppt. Pausiere und hole bei starken, neuen oder zunehmenden Beschwerden medizinische Einschätzung ein.", noSafeExercises: "Alle Übungen dieses Plans belasten einen markierten Bereich. Wähle Mobility oder einen anderen Plan.",
     sessionSaved: "Session gespeichert", rpe: "RPE", weight: "Gewicht", reps: "Wdh.", addSet: "Satz hinzufügen",
     distance: "Distanz", effort: "Belastung", caloriesActive: "Aktive kcal", avgHeartRate: "Ø Herzfrequenz", confirmDelete: "Plan wirklich löschen?",
-    coachTitle: "Was soll sich heute ändern?", coachBody: "Kryvio berücksichtigt deinen aktuellen Tag und schlägt konkrete nächste Schritte vor.",
+    coachTitle: "Coach", coachBody: "Dein Tagesstatus, Erklärungen und bestätigbare Aktionen.",
     ask: "Frage zu Training, Ernährung oder Recovery", send: "Coach fragen", quickQuestions: "Schnell fragen",
     promptRecovery: "Wie soll ich heute trainieren?", promptFood: "Was fehlt mir heute noch?", promptTraining: "Passe mein Training an meine Recovery an.",
     coachPrivacy: "Vorschläge werden nie ungefragt übernommen.", mealsContext: "Mahlzeiten heute", recoveryContext: "Erholungsstatus",
-    devices: "Devices & Datenschutz", deviceBody: "Gesundheitsdaten bleiben unter deiner Kontrolle.", privacy: "Rohdaten bleiben auf dem Gerät. Kryvio synchronisiert nur tägliche Summaries.",
+    devices: "Geräte & Datenschutz", deviceBody: "Gesundheitsdaten bleiben unter deiner Kontrolle.", privacy: "Rohdaten bleiben auf dem Gerät. Kryvio synchronisiert nur tägliche Summaries.",
     permission: "Berechtigungen", lastSync: "Letzter Sync", status: "Status", connected: "Verbunden", notConnected: "Nicht verbunden",
     notRequested: "Noch nicht angefragt", partial: "Teilweise erlaubt", granted: "Vollständig erlaubt", deniedStatus: "Nicht erlaubt",
     readOnly: "Nur lesen", signals: "Freigegebene Signale", dataHandling: "Datennutzung", dailySummaries: "Nur tägliche Zusammenfassungen", notAvailable: "Nicht verfügbar",
@@ -173,23 +187,23 @@ const copy = {
     connectDecision: "Connect Health", connectDecisionBody: "Sleep, HRV and resting heart rate make your day personal.",
     signalCoverage: "Signal coverage", reasons: "Why today", learning: "Kryvio is learning your personal baseline.",
     steps: "Steps", sleep: "Sleep", activeEnergy: "Active kcal", hrv: "HRV", restingHeartRate: "Resting HR",
-    sync: "Sync", connect: "Connect health", syncing: "Syncing health", synced: "Health is current",
+    sync: "Sync", connect: "Connect health", syncing: "Syncing health", synced: "Sync complete",
     denied: "Permissions are missing or were revoked.", unavailable: "Health Connect is unavailable on this device.",
     offline: "Saved offline. Kryvio will retry on the next app start.", upgrade: "Device Sync is available with Pro or Ultra.",
     nutritionTitle: "Fuel your day", nutritionBody: "Search globally or capture a product by barcode.",
     searchFood: "Search food or brand", search: "Search", scanBarcode: "Scan barcode", scanBody: "Detect EAN or UPC automatically",
-    scanning: "Hold barcode steady", confirming: "Automatic verification in progress", scanTimeout: "No barcode detected. Keep it fully inside the frame and try again.", cameraDenied: "Camera access is missing. Allow it in Android settings.", scanFailed: "The scanner could not be started.", noMeals: "No meal logged yet.",
-    noMealsBody: "Start with search or a barcode. Nothing is saved without your confirmation.",
+    scanning: "Hold barcode steady", confirming: "Automatic verification in progress", scanTimeout: "No barcode detected. Keep it fully inside the frame and try again.", cameraDenied: "Camera access is missing. Allow it in Android settings.", scanFailed: "The scanner could not be started.", noMeals: "Nothing logged yet",
+    noMealsBody: "Start with your first meal.",
     calories: "Calories", protein: "Protein", grams: "Grams", meals: "Meals", todayLogged: "Logged today", saveMeal: "Save meal",
     productNotFound: "No matching product found.", noResults: "No results. Try a brand, product name or staple food.", cancel: "Cancel",
     cookbook: "Cookbook", recoveryFuel: "Recovery Fuel", fuelBody: "Kryvio matches this meal to your body state and daily plan.", illustrative: "Illustrative image",
     ingredients: "Ingredients", preparation: "Preparation", favoriteRecipe: "Save favorite", removeFavorite: "Remove favorite", macrosWithPro: "Macros with Pro", macrosPending: "Nutrition values are updating",
     proteinOpen: "g protein remaining", trainingMatch: "Matched to today's training", recoveryMatch: "Supports your recovery focus", planMatch: "Fits today's plan",
-    trainingTitle: "Training with context", trainingBody: "Recovery guides the recommendation. You decide when a session starts.",
+    trainingTitle: "Today's training", trainingBody: "Your plan and its current adjustment.",
     trainingToday: "Today", plans: "Plans", history: "History", recommended: "Recommended today", start: "Start training",
     continue: "Continue", pause: "Pause", finish: "Finish", noPlans: "No training plan saved yet.",
     noPlansBody: "Complete calibration or create a plan. It will be reusable here.",
-    noHistory: "No completed session yet.", noHistoryBody: "Completed workouts appear here with duration and load.",
+    noHistory: "No completed session yet.", noHistoryBody: "Completed workouts appear here with duration and load.", incomplete: "Incomplete",
     explicit: "No session starts without your action.", focusedSession: "Focused session", minutes: "Minutes",
     createPlan: "Create plan", editPlan: "Edit plan", planName: "Plan name", activity: "Activity",
     strength: "Strength", run: "Run", ride: "Ride", mobility: "Mobility", cardio: "Free cardio",
@@ -197,11 +211,11 @@ const copy = {
     duplicate: "Duplicate", favorite: "Favorite", delete: "Delete", activeExists: "A session is already active.", pauseTraining: "Pause training and review your symptoms", trainingBlocked: "Training was stopped because of today's information. Pause and seek medical assessment for severe, new, or worsening symptoms.", noSafeExercises: "Every exercise in this plan loads a selected area. Choose mobility or another plan.",
     sessionSaved: "Session saved", rpe: "RPE", weight: "Weight", reps: "Reps", addSet: "Add set",
     distance: "Distance", effort: "Effort", caloriesActive: "Active kcal", avgHeartRate: "Avg heart rate", confirmDelete: "Delete this plan?",
-    coachTitle: "What should change today?", coachBody: "Kryvio considers your current day and suggests concrete next steps.",
+    coachTitle: "Coach", coachBody: "Your day status, explanations, and confirmable actions.",
     ask: "Ask about training, food or recovery", send: "Ask coach", quickQuestions: "Quick questions",
     promptRecovery: "How should I train today?", promptFood: "What am I missing today?", promptTraining: "Adapt my training to my recovery.",
     coachPrivacy: "Suggestions are never applied without confirmation.", mealsContext: "Meals today", recoveryContext: "Recovery status",
-    devices: "Devices & privacy", deviceBody: "Your health data stays under your control.", privacy: "Raw records stay on device. Kryvio syncs daily summaries only.",
+    devices: "Devices & Privacy", deviceBody: "Your health data stays under your control.", privacy: "Raw records stay on device. Kryvio syncs daily summaries only.",
     permission: "Permissions", lastSync: "Last sync", status: "Status", connected: "Connected", notConnected: "Not connected",
     notRequested: "Not requested", partial: "Partially allowed", granted: "Fully allowed", deniedStatus: "Not allowed",
     readOnly: "Read only", signals: "Shared signals", dataHandling: "Data handling", dailySummaries: "Daily summaries only", notAvailable: "Not available",
@@ -219,23 +233,23 @@ const copy = {
     connectDecision: "Health'i bağla", connectDecisionBody: "Uyku, HRV ve dinlenik nabız gününü kişiselleştirir.",
     signalCoverage: "Sinyal kapsamı", reasons: "Bugünün nedeni", learning: "Kryvio kişisel referansını öğreniyor.",
     steps: "Adım", sleep: "Uyku", activeEnergy: "Aktif kcal", hrv: "HRV", restingHeartRate: "Dinlenik nabız",
-    sync: "Senkronize et", connect: "Health'i bağla", syncing: "Health senkronize ediliyor", synced: "Health güncel",
+    sync: "Senkronize et", connect: "Health'i bağla", syncing: "Health senkronize ediliyor", synced: "Senkronizasyon tamamlandı",
     denied: "İzinler eksik veya iptal edildi.", unavailable: "Health Connect bu cihazda kullanılamıyor.",
     offline: "Çevrimdışı kaydedildi. Kryvio sonraki açılışta tekrar dener.", upgrade: "Device Sync Pro veya Ultra ile kullanılabilir.",
     nutritionTitle: "Gününü besle", nutritionBody: "Dünya çapında ara veya barkodla ürün ekle.",
     searchFood: "Yiyecek veya marka ara", search: "Ara", scanBarcode: "Barkod tara", scanBody: "EAN veya UPC'yi otomatik algıla",
-    scanning: "Barkodu sabit tut", confirming: "Otomatik doğrulama sürüyor", scanTimeout: "Barkod algılanmadı. Tamamını çerçevede tutup yeniden dene.", cameraDenied: "Kamera erişimi yok. Android ayarlarından izin ver.", scanFailed: "Tarayıcı başlatılamadı.", noMeals: "Henüz öğün eklenmedi.",
-    noMealsBody: "Arama veya barkodla başla. Onayın olmadan hiçbir şey kaydedilmez.",
+    scanning: "Barkodu sabit tut", confirming: "Otomatik doğrulama sürüyor", scanTimeout: "Barkod algılanmadı. Tamamını çerçevede tutup yeniden dene.", cameraDenied: "Kamera erişimi yok. Android ayarlarından izin ver.", scanFailed: "Tarayıcı başlatılamadı.", noMeals: "Henüz bir şey kaydedilmedi",
+    noMealsBody: "İlk öğününle başla.",
     calories: "Kalori", protein: "Protein", grams: "Gram", meals: "Öğün", todayLogged: "Bugün kaydedilen", saveMeal: "Öğünü kaydet",
     productNotFound: "Eşleşen ürün bulunamadı.", noResults: "Sonuç yok. Marka, ürün adı veya temel gıda dene.", cancel: "İptal",
     cookbook: "Yemek Kitabı", recoveryFuel: "Toparlanma Yakıtı", fuelBody: "Kryvio bu öğünü vücut durumuna ve günlük planına göre eşleştirir.", illustrative: "Temsili görsel",
     ingredients: "Malzemeler", preparation: "Hazırlama", favoriteRecipe: "Favoriye ekle", removeFavorite: "Favoriden çıkar", macrosWithPro: "Makrolar Pro ile", macrosPending: "Besin değerleri güncelleniyor",
     proteinOpen: "g protein kaldı", trainingMatch: "Bugünkü antrenmana uygun", recoveryMatch: "Toparlanma odağını destekler", planMatch: "Bugünkü planına uygun",
-    trainingTitle: "Bağlamlı antrenman", trainingBody: "Toparlanma öneriyi yönlendirir. Seansın ne zaman başlayacağına sen karar verirsin.",
+    trainingTitle: "Bugünkü antrenman", trainingBody: "Planın ve güncel ayarlaması.",
     trainingToday: "Bugün", plans: "Planlar", history: "Geçmiş", recommended: "Bugün önerilen", start: "Antrenmanı başlat",
     continue: "Devam et", pause: "Duraklat", finish: "Bitir", noPlans: "Henüz kayıtlı antrenman planı yok.",
     noPlansBody: "Kalibrasyonu tamamla veya plan oluştur. Burada tekrar kullanabilirsin.",
-    noHistory: "Henüz tamamlanan seans yok.", noHistoryBody: "Tamamlanan antrenmanların süre ve yük ile burada görünür.",
+    noHistory: "Henüz tamamlanan seans yok.", noHistoryBody: "Tamamlanan antrenmanların süre ve yük ile burada görünür.", incomplete: "Tamamlanmadı",
     explicit: "Senin eylemin olmadan hiçbir seans başlamaz.", focusedSession: "Odaklı seans", minutes: "Dakika",
     createPlan: "Plan oluştur", editPlan: "Planı düzenle", planName: "Plan adı", activity: "Aktivite",
     strength: "Kuvvet", run: "Koşu", ride: "Bisiklet", mobility: "Mobility", cardio: "Serbest kardiyo",
@@ -243,7 +257,7 @@ const copy = {
     duplicate: "Çoğalt", favorite: "Favori", delete: "Sil", activeExists: "Zaten aktif bir seans var.", pauseTraining: "Antrenmana ara ver ve şikayetlerini değerlendir", trainingBlocked: "Bugünkü bilgilerin nedeniyle antrenman durduruldu. Şiddetli, yeni veya artan şikayetlerde antrenmana ara ver ve tıbbi değerlendirme al.", noSafeExercises: "Bu plandaki tüm egzersizler seçilen bir bölgeyi yüklüyor. Mobility veya başka bir plan seç.",
     sessionSaved: "Seans kaydedildi", rpe: "RPE", weight: "Ağırlık", reps: "Tekrar", addSet: "Set ekle",
     distance: "Mesafe", effort: "Efor", caloriesActive: "Aktif kcal", avgHeartRate: "Ort. nabız", confirmDelete: "Bu plan silinsin mi?",
-    coachTitle: "Bugün ne değişmeli?", coachBody: "Kryvio güncel durumunu dikkate alır ve somut sonraki adımlar önerir.",
+    coachTitle: "Koç", coachBody: "Günlük durumun, açıklamalar ve onaylanabilir eylemler.",
     ask: "Antrenman, beslenme veya toparlanma sor", send: "Koça sor", quickQuestions: "Hızlı sorular",
     promptRecovery: "Bugün nasıl antrenman yapmalıyım?", promptFood: "Bugün ne eksiğim var?", promptTraining: "Antrenmanımı toparlanmama göre ayarla.",
     coachPrivacy: "Öneriler onayın olmadan uygulanmaz.", mealsContext: "Bugünkü öğün", recoveryContext: "Toparlanma durumu",
@@ -257,23 +271,45 @@ const copy = {
 type Copy = (typeof copy)[Locale]
 
 export function App() {
-  const [locale, setLocale] = useState<Locale>(() => resolveMobileLocale({ userId: null, device: browserDeviceLanguages() }))
+  const [localeSnapshot, setLocaleSnapshot] = useState(() => createLocalePresentationSnapshot(resolveMobileLocale({ userId: null, device: browserDeviceLanguages() })))
+  const locale = localeSnapshot.locale
+  const commitLocale = useCallback((next: Locale) => {
+    setLocaleSnapshot((current) => commitLocalePresentation(current, next))
+  }, [])
   const c = copy[locale]
   const foundation = getFoundationCopy(locale)
   const [session, setSession] = useState<Session | null>(null)
   const [data, setData] = useState<MobileData | null>(null)
+  const [cachedToday, setCachedToday] = useState<MobileTodayCache | null>(null)
   const [loading, setLoading] = useState(true)
   const [bootstrapError, setBootstrapError] = useState<MobileBootstrapError | null>(null)
-  const [tab, setTab] = useState<Tab>("today")
+  const [bootstrapRetryBusy, setBootstrapRetryBusy] = useState(false)
+  const [reconnectNotice, setReconnectNotice] = useState<{ id: number; context: "today_refresh" | "recovery_refresh" } | null>(null)
+  const [navigation, setNavigation] = useState<AppNavigationSnapshot>(() => rootNavigation("today"))
+  const rootNavigationSchedulerRef = useRef(new RootNavigationScheduler())
+  const tab: Tab = navigation.surface === "root" ? navigation.tabId : "more"
+  const setTab = useCallback((next: Tab) => {
+    if (next === "more") {
+      recordQaNavigation("account", "pending")
+      rootNavigationSchedulerRef.current.cancel()
+      setNavigation((current) => accountNavigation(current.surface === "root" ? current.tabId : current.returnTabId))
+      recordQaNavigation("account", "success")
+      return
+    }
+    recordQaNavigation(next, "pending")
+    rootNavigationSchedulerRef.current.request(next, (tabId) => {
+      setNavigation((current) => selectRootNavigation(current, tabId))
+      recordQaNavigation(tabId, "success")
+    })
+  }, [])
   const [moreView, setMoreView] = useState<MoreView>("hub")
+  const [legalReturnView, setLegalReturnView] = useState<"premium" | "profile">("profile")
   const [authFlow, setAuthFlow] = useState<"default" | "update_password">("default")
   const [syncing, setSyncing] = useState(false)
   const [healthRead, setHealthRead] = useState<NativeHealthReadState>({ phase: "idle", snapshot: null })
   const [message, setMessage] = useState("")
   const [lastSync, setLastSync] = useState("")
   const [pendingOperations, setPendingOperations] = useState(0)
-  const [introOpen, setIntroOpen] = useState(() => localStorage.getItem("kryvio-signature-intro:v45") !== "v45")
-  const [introStatic] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   const [nutritionQuickAction, setNutritionQuickAction] = useState<{ id: number; type: "food_scan" | "barcode" } | null>(null)
   const [recoveryQuickCheckIn, setRecoveryQuickCheckIn] = useState(0)
@@ -284,6 +320,8 @@ export function App() {
   const [legalDocument, setLegalDocument] = useState<"terms" | "privacy" | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const refreshFlightRef = useRef<{ token: string; promise: Promise<MobileData> } | null>(null)
+  const bootstrapCoordinatorRef = useRef(new BootstrapCoordinator())
+  const bootstrapRetryFlightRef = useRef<Promise<void> | null>(null)
   const latestDataRef = useRef<MobileData | null>(null)
   const logoutInFlightRef = useRef(false)
   const latestSessionRef = useRef<Session | null>(null)
@@ -299,12 +337,20 @@ export function App() {
   loadErrorRef.current = c.loadError
   latestDataRef.current = data
 
+  useLayoutEffect(() => {
+    document.documentElement.lang = locale
+    document.documentElement.dir = "ltr"
+    document.documentElement.dataset.kryvioLocale = locale
+  }, [locale])
+
+  useEffect(() => () => rootNavigationSchedulerRef.current.cancel(), [])
+
   useEffect(() => {
     let active = true
     void platformCapabilities.storage.get("kryvio-locale").then((value) => {
       if (!active) return
       storedLocaleRef.current = isSupportedLocale(value) ? value : null
-      setLocale(resolveMobileLocale({
+      commitLocale(resolveMobileLocale({
         userId: latestSessionRef.current?.user.id ?? null,
         selected: selectedLocaleRef.current,
         profile: profileLocaleRef.current,
@@ -313,7 +359,7 @@ export function App() {
       }))
     })
     return () => { active = false }
-  }, [])
+  }, [commitLocale])
 
   useEffect(() => {
     const userId = session?.user.id
@@ -327,8 +373,7 @@ export function App() {
   function selectLocale(next: Locale) {
     selectedLocaleRef.current = { userId: session?.user.id ?? null, locale: next }
     storedLocaleRef.current = next
-    setLocale(next)
-    document.documentElement.lang = next
+    commitLocale(next)
     void platformCapabilities.storage.set("kryvio-locale", next)
   }
 
@@ -338,6 +383,11 @@ export function App() {
     if (previousUserId !== nextUserId) {
       selectedLocaleRef.current = null
       profileLocaleRef.current = null
+      latestDataRef.current = null
+      setData(null)
+      setCachedToday(null)
+      setBootstrapError(null)
+      bootstrapCoordinatorRef.current.clear()
     }
     latestSessionRef.current = next
     latestSessionTokenRef.current = next?.access_token || ""
@@ -410,21 +460,32 @@ export function App() {
 
   useEffect(() => {
     const sessionAtStart = latestSessionRef.current
-    if (!sessionAtStart) { setData(null); setBootstrapError(null); setHealthRead({ phase: "idle", snapshot: null }); return }
-    let cancelled = false
-    void (async () => {
-      try {
+    if (!sessionAtStart) { setData(null); setCachedToday(null); setBootstrapError(null); setHealthRead({ phase: "idle", snapshot: null }); return }
+
+    const sessionToken = sessionAtStart.access_token
+    void bootstrapCoordinatorRef.current.run({
+      key: sessionToken,
+      readCache: async () => {
+        const cache = await readMobileTodayCache(platformCapabilities.storage, currentAccountStorageScope(sessionAtStart.user.id))
+        if (!cache?.requiresAal2) return cache
+        if (!supabase) return null
+        const assurance = await withOperationDeadline(supabase.auth.mfa.getAuthenticatorAssuranceLevel()).catch(() => null)
+        return assurance && !assurance.error && assurance.data.currentLevel === "aal2" ? cache : null
+      },
+      loadNetwork: async () => {
         const next = await refreshRef.current(sessionAtStart)
-        if (cancelled || next.mfaRequired || !next.betaAccess.granted) return
-        const activeSession = latestSessionRef.current ?? sessionAtStart
-        await flushOfflineOperations(activeSession)
-        if (cancelled) return
-        setPendingOperations(await pendingOfflineOperations(activeSession.user.id))
-        await synchronizeRef.current(false, true, activeSession, next.wearableConsent)
-      } catch { /* The bootstrap screen owns the recoverable error state. */ }
-    })()
+        if (!next.mfaRequired && next.betaAccess.granted && latestSessionTokenRef.current === sessionToken) {
+          schedulePostBootstrap(next, latestSessionRef.current ?? sessionAtStart)
+        }
+        return next
+      },
+      isCurrent: () => latestSessionTokenRef.current === sessionToken && latestSessionRef.current?.user.id === sessionAtStart.user.id && latestDataRef.current === null,
+      onCache: (cache) => setCachedToday(cache),
+    }).catch(() => undefined)
+
     let appListener: Awaited<ReturnType<typeof CapacitorApp.addListener>> | undefined
     void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
+      recordQaLifecycle(isActive ? "app-resume" : "app-background", isActive ? "pending" : "success")
       if (!supabase) return
       if (!isActive) {
         supabase.auth.stopAutoRefresh()
@@ -436,16 +497,45 @@ export function App() {
           if (!fresh) return undefined
           if (fresh.access_token !== latestSessionTokenRef.current) acceptSession(fresh)
           return refreshRef.current(fresh)
-            .then((next) => next.mfaRequired || !next.betaAccess.granted ? undefined : synchronizeRef.current(false, true, fresh, next.wearableConsent))
+            .then(async (next) => {
+              if (next.mfaRequired || !next.betaAccess.granted) return undefined
+              await flushOfflineOperations(fresh)
+              if (latestSessionTokenRef.current !== fresh.access_token) return undefined
+              setPendingOperations(await pendingOfflineOperations(fresh.user.id))
+              return synchronizeRef.current(false, true, fresh, next.wearableConsent)
+            })
         })
-        .catch(() => undefined)
+        .then(() => recordQaLifecycle("app-resume", "success", "success"))
+        .catch((error) => {
+          recordQaLifecycle("app-resume", isOperationTimeout(error) ? "timed_out" : "error", isOperationTimeout(error) ? "timed_out" : "error")
+        })
     }).then((listener) => { appListener = listener })
-    return () => { cancelled = true; void appListener?.remove() }
+    return () => { void appListener?.remove() }
   }, [session?.access_token])
+
+  function schedulePostBootstrap(next: MobileData, activeSession: Session) {
+    window.setTimeout(() => {
+      if (latestSessionTokenRef.current !== activeSession.access_token) return
+      void (async () => {
+        await flushOfflineOperations(activeSession)
+        if (latestSessionTokenRef.current !== activeSession.access_token) return
+        setPendingOperations(await pendingOfflineOperations(activeSession.user.id))
+        await synchronizeRef.current(false, true, activeSession, next.wearableConsent)
+      })().catch(() => undefined)
+    }, 0)
+  }
 
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0
   }, [tab, moreView])
+
+  useEffect(() => {
+    if (!reconnectNotice) return
+    const timer = window.setTimeout(() => {
+      setReconnectNotice((current) => current?.id === reconnectNotice.id ? null : current)
+    }, 3600)
+    return () => window.clearTimeout(timer)
+  }, [reconnectNotice])
 
   useEffect(() => {
     if (!data?.settings?.morning_briefing_enabled) return
@@ -479,20 +569,11 @@ export function App() {
     void recordMobileDailyEvent(session, { event: "daily_decision_opened", locale, action }).catch(() => undefined)
   }, [data?.betaAccess.granted, data?.truth.recommendation, locale, session])
 
-  useEffect(() => {
-    if (!introOpen) return
-    const storageKey = "kryvio-signature-intro:v45"
-    const timer = window.setTimeout(() => {
-      localStorage.setItem(storageKey, "v45")
-      setIntroOpen(false)
-    }, introStatic ? 1500 : 3500)
-    return () => window.clearTimeout(timer)
-  }, [introOpen, introStatic])
-
   useNativeBackHandler(quickAddOpen, () => setQuickAddOpen(false), "sheet")
   useNativeBackHandler(tab === "more", () => {
-    if (moreView !== "hub") setMoreView("hub")
-    else setTab("today")
+    if (isLegalMoreView(moreView)) setMoreView(legalReturnView)
+    else if (moreView !== "hub") setMoreView("hub")
+    else setTab(navigation.surface === "account" ? navigation.returnTabId : "today")
   }, "detail")
 
   useEffect(() => {
@@ -519,12 +600,15 @@ export function App() {
   function refreshWithSession(activeSession: Session): Promise<MobileData> {
     if (refreshFlightRef.current?.token === activeSession.access_token) return refreshFlightRef.current.promise
     const promise = (async () => {
+      markStartup("bootstrap_start")
       try {
         const next = await loadMobileData(activeSession)
         if (latestSessionTokenRef.current === activeSession.access_token) {
           latestDataRef.current = next
           setData(next)
+          setCachedToday(null)
           setBootstrapError(null)
+          void writeMobileTodayCache(platformCapabilities.storage, currentAccountStorageScope(activeSession.user.id), next).catch(() => undefined)
         }
         setPendingOperations(await pendingOfflineOperations(activeSession.user.id))
         const profileLocale = isSupportedLocale(next.profile?.locale) ? next.profile.locale : null
@@ -539,8 +623,7 @@ export function App() {
         if (selectedLocaleRef.current?.userId === activeSession.user.id && selectedLocaleRef.current.locale === profileLocale) {
           selectedLocaleRef.current = null
         }
-        setLocale(resolvedLocale)
-        document.documentElement.lang = resolvedLocale
+        commitLocale(resolvedLocale)
         void platformCapabilities.storage.set("kryvio-locale", resolvedLocale)
         setMessage("")
         return next
@@ -554,12 +637,15 @@ export function App() {
             acceptSession(refreshed)
             return refreshWithSession(refreshed)
           }
+          if (latestSessionTokenRef.current === activeSession.access_token) setCachedToday(null)
         }
         if (latestSessionTokenRef.current === activeSession.access_token) {
           setBootstrapError(failure)
           setMessage(c.loadError)
         }
         throw failure
+      } finally {
+        markStartup("bootstrap_end")
       }
     })()
     refreshFlightRef.current = { token: activeSession.access_token, promise }
@@ -568,6 +654,23 @@ export function App() {
     }
     void promise.then(clearFlight, clearFlight)
     return promise
+  }
+
+  function retryBootstrap(context: "today_refresh" | "recovery_refresh") {
+    if (bootstrapRetryFlightRef.current) return bootstrapRetryFlightRef.current
+    const activeSession = latestSessionRef.current
+    if (!activeSession) return Promise.resolve()
+    setBootstrapRetryBusy(true)
+    setReconnectNotice(null)
+    const retry = refresh(activeSession)
+      .then(() => { setReconnectNotice({ id: Date.now(), context }) })
+      .catch(() => undefined)
+      .finally(() => {
+        if (bootstrapRetryFlightRef.current === retry) bootstrapRetryFlightRef.current = null
+        setBootstrapRetryBusy(false)
+      })
+    bootstrapRetryFlightRef.current = retry
+    return retry
   }
 
   async function synchronize(requestPermission: boolean, silent = false, activeSession = session, consent = data?.wearableConsent) {
@@ -600,11 +703,12 @@ export function App() {
         await platformCapabilities.storage.set(accountLastSyncKey(currentAccountStorageScope(activeSession.user.id)), timestamp)
         setLastSync(timestamp)
         setHealthRead({ phase: snapshot.hasData ? "current" : "empty", snapshot, updatedAt: timestamp })
-        if (!silent) setMessage(snapshot.hasData ? `${c.synced} / ${result.synced}` : healthReadText(locale).emptyTitle)
+        if (!silent) setMessage(snapshot.hasData ? c.synced : healthReadText(locale).emptyTitle)
         const applied = latestDataRef.current ? applyNativeHealthSync(latestDataRef.current, result) : null
         if (applied) {
           latestDataRef.current = applied
           setData(applied)
+          void writeMobileTodayCache(platformCapabilities.storage, currentAccountStorageScope(activeSession.user.id), applied).catch(() => undefined)
         }
         else await refresh(activeSession)
       }
@@ -617,11 +721,40 @@ export function App() {
   refreshRef.current = refresh
   synchronizeRef.current = synchronize
 
+  useEffect(() => {
+    const activeSession = session
+    if (!activeSession) {
+      configureQaRuntimeControls(null)
+      return
+    }
+    let active = true
+    configureQaRuntimeControls({
+      offlineQueue: () => offlineOperationDiagnostics(activeSession.user.id),
+      testClock: () => readQaTestClock(activeSession.user.id),
+      setTestClock: async (instant) => {
+        await setQaTestClock(activeSession.user.id, instant)
+        if (active) await refreshRef.current(activeSession)
+        return readQaTestClock(activeSession.user.id)
+      },
+      clearTestClock: async () => {
+        await clearQaTestClock(activeSession.user.id)
+        if (active) await refreshRef.current(activeSession)
+        return readQaTestClock(activeSession.user.id)
+      },
+    })
+    void readQaTestClock(activeSession.user.id)
+    return () => {
+      active = false
+      configureQaRuntimeControls(null)
+    }
+  }, [session?.access_token, session?.user.id])
+
   async function clearSignedOutAccountData(userId: string) {
     const scope = currentAccountStorageScope(userId)
     await Promise.allSettled([
       clearOfflineOperations(userId),
       clearHealthRetryData(userId),
+      clearQaTestClock(userId),
       clearMobileAccountPreferences(platformCapabilities.storage, scope),
       platformCapabilities.notifications.cancelMorningBriefing(),
       platformCapabilities.notifications.cancelSupplementReminders(),
@@ -640,6 +773,9 @@ export function App() {
         refreshFlightRef.current = null
         setData(null)
         setBootstrapError(null)
+        setBootstrapRetryBusy(false)
+        setReconnectNotice(null)
+        bootstrapRetryFlightRef.current = null
         setLoading(false)
         setHealthRead({ phase: "idle", snapshot: null })
         setPendingOperations(0)
@@ -650,14 +786,20 @@ export function App() {
         setRecoveryQuickCheckIn(0)
         setLegalDocument(null)
         setLegalError("")
-        setTab("today")
+        rootNavigationSchedulerRef.current.cancel()
+        setNavigation(rootNavigation("today"))
         setMoreView("hub")
         setMessage("")
       },
       stopAuthRefresh() { client?.auth.stopAutoRefresh() },
       clearOfflineQueue: () => clearOfflineOperations(activeSession.user.id),
       clearHealthRetries: () => clearHealthRetryData(activeSession.user.id),
-      clearAccountPreferences: () => clearMobileAccountPreferences(platformCapabilities.storage, scope),
+      clearAccountPreferences: async () => {
+        await Promise.all([
+          clearMobileAccountPreferences(platformCapabilities.storage, scope),
+          clearQaTestClock(activeSession.user.id),
+        ])
+      },
       cancelMorningBriefing: () => platformCapabilities.notifications.cancelMorningBriefing(),
       cancelSupplementReminders: () => platformCapabilities.notifications.cancelSupplementReminders(),
       clearTemporaryFiles: async () => undefined,
@@ -678,14 +820,14 @@ export function App() {
     }
   }
 
-  if (introOpen) return <SignatureIntro locale={locale} staticMode={introStatic} onDone={() => { localStorage.setItem("kryvio-signature-intro:v45", "v45"); setIntroOpen(false) }} />
   if (!mobileConfigured) return <Centered><LockKeyhole /><h1>Kryvio Native</h1><p>{c.setup}</p></Centered>
-  if (loading) return <Centered><Loader2 className="spin" /><p>{c.loading}</p></Centered>
+  if (loading) return <TodayBootstrapShell locale={locale} />
   if (!session) return <Login locale={locale} externalError={message} />
   if (authFlow === "update_password") return <UpdatePassword locale={locale} onDone={() => setAuthFlow("default")} />
   if (data?.mfaRequired) return <MobileMfaGate locale={locale} onDone={async (verifiedSession) => { acceptSession(verifiedSession); const next = await refresh(verifiedSession); if (next.mfaRequired) throw new MobileBootstrapError("mfa_required", { status: 403, retryable: true }) }} onLogout={() => void logout()} />
-  if (!data && bootstrapError) return <BootstrapFailure locale={locale} error={bootstrapError} onRetry={() => void refresh(session).catch(() => undefined)} onLogout={() => void logout()} />
-  if (!data) return <Centered><Loader2 className="spin" /><p>{c.loading}</p></Centered>
+  if (!data && cachedToday) return <CachedTodayRoot locale={locale} cache={cachedToday} error={bootstrapError} retryBusy={bootstrapRetryBusy} onRetry={() => retryBootstrap("today_refresh")} />
+  if (!data && bootstrapError) return <BootstrapFailure locale={locale} error={bootstrapError} actionBusy={bootstrapRetryBusy} onRetry={() => retryBootstrap("today_refresh")} onLogout={() => void logout()} />
+  if (!data) return <TodayBootstrapShell locale={locale} />
   if (data && !data.betaAccess.granted) return <NativeBetaGate locale={locale} status={data.betaAccess.status} onLogout={() => void logout()} />
   if (data && !data.legal.accepted) {
     if (legalDocument) return <main className="native-legal-preview"><LegalDocument kind={legalDocument} locale={locale} provider={mobileLegalProvider} onBack={() => setLegalDocument(null)} /></main>
@@ -711,52 +853,74 @@ export function App() {
     />
   }
   if (data && !hasCompleteCalibration(data.profile)) return <MobileOnboarding session={session} locale={locale} onDone={() => void refresh(session).catch(() => undefined)} />
-  const tabTitle = tab === "today" ? c.today : tab === "nutrition" ? c.nutrition : tab === "training" ? c.training : tab === "recovery" ? c.recoveryNav : tab === "coach" ? c.coach : moreView === "hub" ? c.more : moreView === "devices" ? c.devices : moreView === "premium" ? c.premium : moreView === "community" ? c.community : moreView === "feedback" ? c.feedback : moreView === "supplements" ? foundation.common.supplements : c.profile
+  const rootTitle = navigation.surface === "root" ? {
+    today: c.today,
+    nutrition: c.nutrition,
+    training: c.training,
+    recoveryNav: c.recoveryNav,
+    coach: c.coach,
+  }[navigation.titleKey] : null
+  const tabTitle = rootTitle ?? (moreView === "hub" ? c.more : moreView === "devices" ? c.devices : moreView === "premium" ? c.premium : moreView === "community" ? c.community : moreView === "feedback" ? c.feedback : moreView === "supplements" ? foundation.common.supplements : isLegalMoreView(moreView) ? buildLegalDocument(moreView, locale, mobileLegalProvider).title : c.profile)
+  const contentTransitionKey = navigation.surface === "root" ? navigation.contentKey : `${navigation.contentKey}:${moreView}`
   const syncPresentation = nativeSyncPresentation({ data, locale, healthRead, syncing, pendingOperations, message, offlineMessage: c.offline, loadErrorMessage: c.loadError, lastSync })
 
   return (
-    <main className="native-shell">
-      {tab !== "more"
+    <main
+      className="native-shell"
+      data-kryvio-locale={locale}
+      data-kryvio-locale-revision={localeSnapshot.revision}
+      data-navigation-key={navigation.contentKey}
+      data-root-route={navigation.route}
+      data-root-tab={navigation.surface === "root" ? navigation.tabId : undefined}
+      data-screen-id={navigation.surface === "root" ? navigation.tabId : moreView}
+    >
+      {navigation.surface === "root"
         ? <RootTopBar
             className="native-foundation-topbar"
             title={tabTitle}
+            navigationKey={navigation.contentKey}
             status={<span className={`native-sync-dot ${syncPresentation.tone}`} title={syncPresentation.label} aria-label={syncPresentation.label}><i /></span>}
-            quickAction={<IconButton label={foundation.actions.quickAdd} onClick={() => setQuickAddOpen(true)}><TabPlus weight="bold" /></IconButton>}
-            accountAction={<IconButton label={foundation.actions.openAccount} onClick={() => { setTab("more"); setMoreView("hub") }}><TabUser weight="duotone" /></IconButton>}
+            quickAction={<IconButton data-kryvio-action="quick-add:open" label={foundation.actions.quickAdd} onClick={() => setQuickAddOpen(true)}><TabPlus weight="bold" /></IconButton>}
+            accountAction={<IconButton data-kryvio-action="account:open" label={foundation.actions.openAccount} onClick={() => { setTab("more"); setMoreView("hub") }}><TabUser weight="duotone" /></IconButton>}
           />
         : <DetailTopBar
             className="native-foundation-topbar"
             title={tabTitle}
             backLabel={foundation.actions.back}
-            onBack={() => { if (moreView !== "hub") setMoreView("hub"); else setTab("today") }}
+            onBack={() => { if (isLegalMoreView(moreView)) setMoreView(legalReturnView); else if (moreView !== "hub") setMoreView("hub"); else setTab(navigation.surface === "account" ? navigation.returnTabId : "today") }}
           />}
-      <div className="native-content" ref={contentRef}><ScreenTransition transitionKey={`${tab}:${moreView}`}>
-        {tab === "today" && <TodayScreen session={session} data={data} copy={c} locale={locale} briefingLaunch={briefingLaunch} onBriefingLaunchHandled={clearBriefingLaunch} onSync={() => void synchronize(false)} onConnect={() => { if (!data?.wearableConsent.granted) { setTab("more"); setMoreView("devices"); return }; void synchronize(true) }} onRefresh={() => void refresh().catch(() => undefined)} onNutrition={() => setTab("nutrition")} onTraining={() => setTab("training")} onWeight={() => { setTab("more"); setMoreView("profile") }} onSupplements={() => { setTab("more"); setMoreView("supplements") }} onReview={() => { if (data?.betaReview.eligible) void recordMobileDailyEvent(session, { event: "beta_review_viewed", locale, day: data.betaReview.day }).catch(() => undefined); setTab("more"); setMoreView("feedback") }} />}
-        {tab === "nutrition" && <NutritionScreen session={session} data={data} copy={c} locale={locale} quickAction={nutritionQuickAction} onRefresh={() => void refresh().catch(() => undefined)} onPremium={() => { setTab("more"); setMoreView("premium") }} />}
-        {tab === "training" && <TrainingScreen session={session} data={data} copy={c} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} />}
-        {tab === "recovery" && <RecoveryMobileScreen session={session} data={data} copy={c} locale={locale} openCheckInKey={recoveryQuickCheckIn} onRefresh={() => void refresh().catch(() => undefined)} onConnect={() => { setTab("more"); setMoreView("devices") }} onNavigate={(route) => {
-          if (route.includes("nutrition")) setTab("nutrition")
-          else if (route.includes("workout")) setTab("training")
-          else if (route.includes("connect")) { setTab("more"); setMoreView("devices") }
-          else if (route.includes("profile")) { setTab("more"); setMoreView("profile") }
-          else setTab("today")
-        }} />}
-        {tab === "coach" && <CoachScreen session={session} data={data} copy={c} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} onNavigate={(route) => setTab(route.includes("nutrition") ? "nutrition" : route.includes("workout") ? "training" : "today")} />}
-        {tab === "more" && moreView === "hub" && <MoreHub locale={locale} data={data} onOpen={setMoreView} onLogout={() => void logout()} />}
-        {tab === "more" && moreView === "devices" && <MoreScreen session={session} data={data} copy={c} locale={locale} healthRead={healthRead} lastSync={lastSync} message={message} syncing={syncing} pendingOperations={pendingOperations} onSync={() => void synchronize(false)} onConnect={() => void synchronize(true)} onRefresh={() => void refresh().catch(() => undefined)} onLogout={() => void logout()} />}
-        {tab === "more" && moreView === "premium" && <MembershipScreen session={session} data={data} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} />}
-        {tab === "more" && moreView === "profile" && <ProfileSettingsScreen session={session} data={data} locale={locale} onLocale={selectLocale} onRefresh={() => void refresh().catch(() => undefined)} onOpenLegal={setMoreView} onLogout={() => void logout()} />}
-        {tab === "more" && moreView === "community" && <CommunityMobileScreen session={session} locale={locale} />}
-        {tab === "more" && moreView === "feedback" && <FeedbackMobileScreen session={session} locale={locale} reviewMode={Boolean(data?.betaReview.eligible)} reviewDay={data?.betaReview.day ?? 0} onSubmitted={() => void refresh().catch(() => undefined)} />}
-        {tab === "more" && moreView === "supplements" && <SupplementsMobileScreen session={session} data={data} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} />}
-        {tab === "more" && isLegalMoreView(moreView) && <section className="screen secondary-screen"><LegalDocument kind={moreView} locale={locale} provider={mobileLegalProvider} onBack={() => setMoreView("profile")} showBack={false} /></section>}
+      <div className="native-content" ref={contentRef}><ScreenTransition transitionKey={contentTransitionKey}>
+        {navigation.surface === "root"
+          ? <Suspense fallback={<RootTabContentSkeleton locale={locale} tabId={navigation.tabId} />}>
+              {navigation.tabId === "today" && <TodayScreen session={session} data={data} bootstrapError={bootstrapError} retryBusy={bootstrapRetryBusy} reconnected={reconnectNotice?.context === "today_refresh"} copy={c} locale={locale} briefingLaunch={briefingLaunch} onBriefingLaunchHandled={clearBriefingLaunch} onSync={() => void synchronize(false)} onConnect={() => { if (!data?.wearableConsent.granted) { setTab("more"); setMoreView("devices"); return }; void synchronize(true) }} onRefresh={() => retryBootstrap("today_refresh")} onNutrition={() => setTab("nutrition")} onTraining={() => setTab("training")} onWeight={() => { setTab("more"); setMoreView("profile") }} onSupplements={() => { setTab("more"); setMoreView("supplements") }} onReview={() => { if (data?.betaReview.eligible) void recordMobileDailyEvent(session, { event: "beta_review_viewed", locale, day: data.betaReview.day }).catch(() => undefined); setTab("more"); setMoreView("feedback") }} />}
+              {navigation.tabId === "nutrition" && <NutritionScreen session={session} data={data} copy={c} locale={locale} quickAction={nutritionQuickAction} onRefresh={() => void refresh().catch(() => undefined)} onPremium={() => { setTab("more"); setMoreView("premium") }} />}
+              {navigation.tabId === "training" && <TrainingScreen session={session} data={data} copy={c} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} />}
+              {navigation.tabId === "recovery" && <RecoveryMobileScreen session={session} data={data} bootstrapError={bootstrapError} retryBusy={bootstrapRetryBusy} reconnected={reconnectNotice?.context === "recovery_refresh"} copy={c} locale={locale} openCheckInKey={recoveryQuickCheckIn} onRefresh={() => retryBootstrap("recovery_refresh")} onConnect={() => { setTab("more"); setMoreView("devices") }} onPremium={() => { setTab("more"); setMoreView("premium") }} onNavigate={(route) => {
+                if (route.includes("nutrition")) setTab("nutrition")
+                else if (route.includes("workout")) setTab("training")
+                else if (route.includes("connect")) { setTab("more"); setMoreView("devices") }
+                else if (route.includes("profile")) { setTab("more"); setMoreView("profile") }
+                else setTab("today")
+              }} />}
+              {navigation.tabId === "coach" && <CoachScreen session={session} data={data} copy={c} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} onPremium={() => { setTab("more"); setMoreView("premium") }} onNavigate={(route) => setTab(route.includes("nutrition") ? "nutrition" : route.includes("workout") ? "training" : "today")} />}
+            </Suspense>
+          : <>
+              {moreView === "hub" && <MoreHub locale={locale} data={data} onOpen={setMoreView} onLogout={() => void logout()} />}
+              {moreView === "devices" && <MoreScreen session={session} data={data} copy={c} locale={locale} healthRead={healthRead} lastSync={lastSync} message={message} syncing={syncing} onSync={() => void synchronize(false)} onConnect={() => void synchronize(true)} onRefresh={() => void refresh().catch(() => undefined)} onLogout={() => void logout()} />}
+              {moreView === "premium" && <MembershipScreen session={session} data={data} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} onOpenLegal={(kind) => { setLegalReturnView("premium"); setMoreView(kind) }} />}
+              {moreView === "profile" && <ProfileSettingsScreen session={session} data={data} locale={locale} onLocale={selectLocale} onRefresh={() => void refresh().catch(() => undefined)} onOpenLegal={(kind) => { setLegalReturnView("profile"); setMoreView(kind) }} onMembership={() => setMoreView("premium")} onDevices={() => setMoreView("devices")} onLogout={() => void logout()} />}
+              {moreView === "community" && <CommunityMobileScreen session={session} locale={locale} />}
+              {moreView === "feedback" && <FeedbackMobileScreen session={session} locale={locale} reviewMode={Boolean(data?.betaReview.eligible)} reviewDay={data?.betaReview.day ?? 0} onSubmitted={() => void refresh().catch(() => undefined)} />}
+              {moreView === "supplements" && <SupplementsMobileScreen session={session} data={data} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} />}
+              {isLegalMoreView(moreView) && <section className="screen secondary-screen"><LegalDocument kind={moreView} locale={locale} provider={mobileLegalProvider} onBack={() => setMoreView(legalReturnView)} showBack={false} /></section>}
+            </>}
       </ScreenTransition></div>
-      {tab !== "more" && !quickAddOpen && <BottomNavigation className="native-foundation-nav" label="Kryvio" items={[
-        { id: "today", label: foundation.navigation.today, active: tab === "today", icon: <KryvioGlyph name="today" size={24} />, onSelect: () => setTab("today") },
-        { id: "nutrition", label: foundation.navigation.nutrition, active: tab === "nutrition", icon: <KryvioGlyph name="nutrition" size={24} />, onSelect: () => setTab("nutrition") },
-        { id: "training", label: foundation.navigation.training, active: tab === "training", icon: <KryvioGlyph name="training" size={24} />, onSelect: () => setTab("training") },
-        { id: "recovery", label: foundation.navigation.recovery, active: tab === "recovery", icon: <KryvioGlyph name="recovery" size={24} />, onSelect: () => setTab("recovery") },
-        { id: "coach", label: foundation.navigation.coach, active: tab === "coach", icon: <KryvioGlyph name="coach" size={24} />, onSelect: () => setTab("coach") },
+      {navigation.surface === "root" && !quickAddOpen && <BottomNavigation navigationKey={navigation.contentKey} className="native-foundation-nav" label="Kryvio" items={[
+        { id: "today", label: foundation.navigation.today, active: navigation.tabId === "today", icon: <KryvioGlyph name="today" size={24} />, onSelect: () => setTab("today") },
+        { id: "nutrition", label: foundation.navigation.nutrition, active: navigation.tabId === "nutrition", icon: <KryvioGlyph name="nutrition" size={24} />, onSelect: () => setTab("nutrition") },
+        { id: "training", label: foundation.navigation.training, active: navigation.tabId === "training", icon: <KryvioGlyph name="training" size={24} />, onSelect: () => setTab("training") },
+        { id: "recovery", label: foundation.navigation.recovery, active: navigation.tabId === "recovery", icon: <KryvioGlyph name="recovery" size={24} />, onSelect: () => setTab("recovery") },
+        { id: "coach", label: foundation.navigation.coach, active: navigation.tabId === "coach", icon: <KryvioGlyph name="coach" size={24} />, onSelect: () => setTab("coach") },
       ]} />}
       {quickAddOpen && <QuickAddSheet locale={locale} onClose={() => setQuickAddOpen(false)} onAction={(action) => {
         setQuickAddOpen(false)
@@ -789,18 +953,68 @@ const betaReviewCopy = {
   tr: { day: "Gün", title: "14 günlük değerlendirmen hazır.", body: "Hangi günlük karar faydalıydı ve Kryvio nerede hâlâ net değildi? Sağlık değerleri otomatik eklenmez.", action: "Değerlendirmeyi başlat" },
 } as const
 
-function BootstrapFailure({ locale, error, onRetry, onLogout }: { locale: Locale; error: MobileBootstrapError; onRetry: () => void; onLogout: () => void }) {
+function CachedTodayRoot({ locale, cache, error, retryBusy, onRetry }: { locale: Locale; cache: MobileTodayCache; error: MobileBootstrapError | null; retryBusy: boolean; onRetry: () => void }) {
+  const c = copy[locale]
+  const foundation = getFoundationCopy(locale)
+  const dailyView = useMemo(() => buildDailyIntelligenceView({
+    truth: cache.payload.truth,
+    presentationLocale: locale,
+    dashboard: cache.payload.dashboard,
+    workoutTemplates: cache.payload.workoutTemplates,
+    workoutDisplayLocale: locale,
+    supplements: cache.payload.supplements,
+    intelligenceActivity: cache.payload.intelligenceActivity,
+    now: new Date(),
+  }), [cache, locale])
+
+  useLayoutEffect(() => {
+    markStartup("app_shell")
+    markStartup("first_meaningful_content")
+    markStartup("today_decision")
+    markStartup("interactive")
+  }, [])
+
+  const stateKind = error
+    ? classifyProductState(error, { online: error.code === "offline" ? false : true, fallback: "data_error" })
+    : "stale"
+  const staleLabel = getProductStatePresentation({ locale, context: "today_refresh", kind: "stale" }).title
+
+  return <main className="native-shell native-cached-shell" data-kryvio-locale={locale} data-bootstrap-source="cache">
+    <RootTopBar
+      className="native-foundation-topbar"
+      title={c.today}
+      status={<span className="native-sync-dot attention" title={staleLabel} aria-label={staleLabel}><i /></span>}
+      accountAction={<span className="native-bootstrap-icon-skeleton" aria-hidden="true" />}
+    />
+    <div className="native-content">
+      <RootContent className="native-today-root native-cached-today">
+        <section className="kui-daily-experience">
+          <TimeAwareGreeting greeting={dailyView.greeting} />
+          <ProductStateNotice locale={locale} context="today_refresh" compact layout="inline" kind={stateKind} detail={formatProductStateFreshness(locale, cache.payload.truth.lastUpdatedAt || cache.storedAt)} onAction={onRetry} actionBusy={retryBusy} />
+          <DailyDecisionHero decision={dailyView.decision} locale={locale} adaptive={dailyView.adaptiveExperience} primaryDisabled onPrimary={onRetry} />
+          <ReadinessSummary readiness={dailyView.readiness} locale={locale} />
+          <DailyPlanGroup rows={dailyView.dailyPlan} locale={locale} disabled onOpen={() => undefined} />
+        </section>
+      </RootContent>
+    </div>
+    <div className="native-bootstrap-nav-skeleton" aria-label={foundation.navigation.today}>{Array.from({ length: 5 }, (_, index) => <i key={index} aria-hidden="true" />)}</div>
+  </main>
+}
+
+function BootstrapFailure({ locale, error, actionBusy, onRetry, onLogout }: { locale: Locale; error: MobileBootstrapError; actionBusy: boolean; onRetry: () => void; onLogout: () => void }) {
   const c = dailyCopy(locale)
   return <main className="native-bootstrap-failure">
-    <ProductState
-      compact
-      kind={error.code === "offline" ? "offline" : "error"}
-      title={c.dataErrorTitle}
-      body={error.code === "offline" ? `${c.offlineBody} ${c.dataErrorBody}` : c.dataErrorBody}
-      actionLabel={c.retry}
+    <ProductStateNotice
+      locale={locale}
+      context="bootstrap"
+      compact={false}
+      layout="cold"
+      kind={classifyProductState(error, { online: error.code === "offline" ? false : true, fallback: "data_error" })}
       onAction={onRetry}
+      actionBusy={actionBusy}
+      secondaryActionLabel={c.anotherAccount}
+      onSecondaryAction={onLogout}
     />
-    <button className="secondary" type="button" onClick={onLogout}><LogOut />{c.anotherAccount}</button>
   </main>
 }
 
@@ -821,24 +1035,31 @@ function QuickAddSheet({ locale, onClose, onAction }: { locale: Locale; onClose:
   return <AppSheet open title={c.quickAdd.title} closeLabel={c.actions.close} onClose={onClose}><div>{actions.map((action) => <CompactAction key={action.id} icon={<KryvioGlyph name={action.icon} size={25} />} label={action.title} detail={action.detail} onClick={() => onAction(action.id)} />)}</div></AppSheet>
 }
 
-function RecoveryMobileScreen({ session, data, copy: c, locale, openCheckInKey, onRefresh, onConnect, onNavigate }: { session: Session; data: MobileData; copy: Copy; locale: Locale; openCheckInKey: number; onRefresh: () => void; onConnect: () => void; onNavigate: (route: string) => void }) {
+function RecoveryMobileScreen({ session, data, bootstrapError, retryBusy, reconnected, copy: c, locale, openCheckInKey, onRefresh, onConnect, onPremium, onNavigate }: { session: Session; data: MobileData; bootstrapError: MobileBootstrapError | null; retryBusy: boolean; reconnected: boolean; copy: Copy; locale: Locale; openCheckInKey: number; onRefresh: () => void; onConnect: () => void; onPremium: () => void; onNavigate: (route: string) => void }) {
   const [analytics, setAnalytics] = useState<AnalyticsPayload>(data.compactTrends)
   const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [analyticsError, setAnalyticsError] = useState("")
+  const [analyticsFailureKind, setAnalyticsFailureKind] = useState<ProductStateKind | null>(null)
   const [checkInOpen, setCheckInOpen] = useState(false)
   const [savingCheckIn, setSavingCheckIn] = useState(false)
+  const checkInActionRef = useRef(new ActionGate(recordQaAction))
   const [evidenceOpen, setEvidenceOpen] = useState(false)
   const [trendsOpen, setTrendsOpen] = useState(false)
   const dailyView = useMemo(() => buildDailyIntelligenceView({
     truth: data.truth,
+    presentationLocale: locale,
     dashboard: data.dashboard,
+    workoutTemplates: data.templates,
+    workoutDisplayLocale: locale,
     supplements: {
       completed: data.supplementToday.filter((item) => item.log !== null).length,
       total: data.supplementToday.length,
     },
     intelligenceActivity: data.intelligenceActivity,
     now: new Date(),
-  }), [data])
+  }), [data, locale])
+  const analyticsRanges = useMemo(() => analyticsRangesForMaxDays(data.capabilities.analyticsMaxDays), [data.capabilities.analyticsMaxDays])
+  const subscription = getSubscriptionCopy(locale)
 
   useEffect(() => { setAnalytics(data.compactTrends) }, [data.compactTrends])
   useEffect(() => { if (openCheckInKey > 0) setCheckInOpen(true) }, [openCheckInKey])
@@ -846,22 +1067,28 @@ function RecoveryMobileScreen({ session, data, copy: c, locale, openCheckInKey, 
   useNativeBackHandler(checkInOpen, () => setCheckInOpen(false), "sheet")
   useNativeBackHandler(evidenceOpen, () => setEvidenceOpen(false), "sheet")
 
-  async function changeRange(range: AnalyticsRange) {
-    if (range === analytics.range || analyticsLoading) return
+  async function changeRange(range: AnalyticsRange, force = false) {
+    if (!analyticsRanges.includes(range) || (!force && range === analytics.range) || analyticsLoading) return
     setAnalyticsLoading(true)
     setAnalyticsError("")
+    setAnalyticsFailureKind(null)
     try { setAnalytics(await loadAnalytics(session, range)) }
-    catch { setAnalyticsError(c.loadError) }
+    catch (error) {
+      setAnalyticsError(c.loadError)
+      setAnalyticsFailureKind(classifyProductState(error, { online: typeof navigator === "undefined" ? true : navigator.onLine, fallback: "data_error" }))
+    }
     finally { setAnalyticsLoading(false) }
   }
 
   async function saveCheckIn(values: RecoveryCheckInValues) {
-    setSavingCheckIn(true)
-    try {
-      await saveMobileCheckIn(session, { ...values, notes: String(data.checkIn?.notes || ""), locale })
-      setCheckInOpen(false)
-      onRefresh()
-    } finally { setSavingCheckIn(false) }
+    return checkInActionRef.current.run("recovery:check-in-save", async () => {
+      setSavingCheckIn(true)
+      try {
+        await saveMobileCheckIn(session, { ...values, notes: String(data.checkIn?.notes || ""), locale })
+        setCheckInOpen(false)
+        onRefresh()
+      } finally { setSavingCheckIn(false) }
+    })
   }
 
   const openDecision = () => {
@@ -877,25 +1104,31 @@ function RecoveryMobileScreen({ session, data, copy: c, locale, openCheckInKey, 
   }
 
   return <><section className="kui-recovery-experience">
+    {bootstrapError && <ProductStateNotice locale={locale} context="recovery_refresh" compact layout="inline" kind={classifyProductState(bootstrapError, { online: bootstrapError.code === "offline" ? false : true, fallback: "data_error" })} detail={formatProductStateFreshness(locale, dailyView.lastUpdatedAt)} onAction={onRefresh} actionBusy={retryBusy} />}
+    {!bootstrapError && reconnected && <ProductStateNotice locale={locale} context="recovery_refresh" compact layout="inline" kind="reconnected" />}
     <RecoveryHero view={dailyView} onPrimary={openDecision} onWhy={() => {
       setEvidenceOpen(true)
       void recordMobileDailyEvent(session, { event: "recommendation_explanation_opened", locale, action: "recovery" }).catch(() => undefined)
     }} />
     <RecoveryDriverList rows={dailyView.recoveryDrivers} locale={locale} onRepair={repair} />
-    <DataBasisSummary evidence={dailyView.evidence} locale={locale} onOpen={() => setEvidenceOpen(true)} />
-    <CompactTrendSummary locale={locale} detail={analytics.series.readiness.status === "empty" ? dailyCopy(locale).noTrends : dailyCopy(locale).trendAvailable} onOpen={() => setTrendsOpen((value) => !value)} />
-    {trendsOpen && <section aria-label={dailyCopy(locale).trends}><AnalyticsHub locale={locale} analytics={analytics} loading={analyticsLoading} readinessDisplay={dailyView.readiness.value} onRange={(range) => void changeRange(range)} /></section>}
-    {analyticsError && <p className="error" role="alert">{analyticsError}</p>}
-  </section><EvidenceSheet open={evidenceOpen} evidence={dailyView.evidence} readiness={dailyView.readiness} locale={locale} onClose={() => setEvidenceOpen(false)} onRepair={repair} />{checkInOpen && <MobileCheckInSheet copy={c} locale={locale} initial={data.checkIn} busy={savingCheckIn} onClose={() => setCheckInOpen(false)} onSave={(values) => void saveCheckIn(values)} />}</>
+    <CompactTrendSummary locale={locale} detail={data.capabilities.analyticsMaxDays === 0 ? subscription.gates.analytics.title : analytics.series.readiness.status === "empty" ? dailyCopy(locale).noTrends : dailyCopy(locale).trendAvailable} onOpen={() => setTrendsOpen((value) => !value)} />
+    {trendsOpen && <section aria-label={dailyCopy(locale).trends}>{data.capabilities.analyticsMaxDays === 0
+      ? <ContextualEntitlementGate locale={locale} feature="analytics" compact onUpgrade={onPremium} />
+      : <AnalyticsHub locale={locale} analytics={analytics} loading={analyticsLoading} readinessDisplay={dailyView.readiness.value} ranges={analyticsRanges} onRange={(range) => void changeRange(range)} />}</section>}
+    {analyticsError && analyticsFailureKind && <ProductStateNotice locale={locale} context="recovery_refresh" kind={analyticsFailureKind} onAction={() => void changeRange(analytics.range, true)} actionBusy={analyticsLoading} />}
+  </section><RecoveryEvidenceSheet open={evidenceOpen} view={dailyView} onClose={() => setEvidenceOpen(false)} onRepair={repair} />{checkInOpen && <MobileCheckInSheet copy={c} locale={locale} initial={data.checkIn} busy={savingCheckIn} onClose={() => setCheckInOpen(false)} onSave={(values) => void saveCheckIn(values).catch(() => undefined)} />}</>
 }
 
-function TodayScreen({ session, data, copy: c, locale, briefingLaunch, onBriefingLaunchHandled, onSync, onConnect, onRefresh, onNutrition, onTraining, onWeight, onSupplements, onReview }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; briefingLaunch: { id: number; reason: BriefingLaunchReason } | null; onBriefingLaunchHandled: () => void; onSync: () => void; onConnect: () => void; onRefresh: () => void; onNutrition: () => void; onTraining: () => void; onWeight: () => void; onSupplements: () => void; onReview: () => void }) {
+function TodayScreen({ session, data, bootstrapError, retryBusy, reconnected, copy: c, locale, briefingLaunch, onBriefingLaunchHandled, onSync, onConnect, onRefresh, onNutrition, onTraining, onWeight, onSupplements, onReview }: { session: Session; data: MobileData | null; bootstrapError: MobileBootstrapError | null; retryBusy: boolean; reconnected: boolean; copy: Copy; locale: Locale; briefingLaunch: { id: number; reason: BriefingLaunchReason } | null; onBriefingLaunchHandled: () => void; onSync: () => void; onConnect: () => void; onRefresh: () => void; onNutrition: () => void; onTraining: () => void; onWeight: () => void; onSupplements: () => void; onReview: () => void }) {
   const [checkInOpen, setCheckInOpen] = useState(false)
   const [savingCheckIn, setSavingCheckIn] = useState(false)
+  const checkInActionRef = useRef(new ActionGate(recordQaAction))
+  const reflectionActionRef = useRef(new ActionGate(recordQaAction))
   const [reflectionStatus, setReflectionStatus] = useState("")
   const [consentBusy, setConsentBusy] = useState(false)
   const [evidenceOpen, setEvidenceOpen] = useState(false)
   const [briefingOpen, setBriefingOpen] = useState(false)
+  const [briefingMode, setBriefingMode] = useState<BriefingPresentationMode>("full")
   const [briefingReceipt, setBriefingReceipt] = useState<BriefingReceipt | null>(null)
   const [briefingReceiptReady, setBriefingReceiptReady] = useState(false)
   const [planUpdatedVisible, setPlanUpdatedVisible] = useState(false)
@@ -906,7 +1139,10 @@ function TodayScreen({ session, data, copy: c, locale, briefingLaunch, onBriefin
   useNativeBackHandler(briefingOpen, () => setBriefingOpen(false), "fullscreen")
   const dailyView = useMemo(() => data ? buildDailyIntelligenceView({
     truth: data.truth,
+    presentationLocale: locale,
     dashboard: data.dashboard,
+    workoutTemplates: data.templates,
+    workoutDisplayLocale: locale,
     supplements: {
       completed: data.supplementToday.filter((item) => item.log !== null).length,
       total: data.supplementToday.length,
@@ -914,7 +1150,18 @@ function TodayScreen({ session, data, copy: c, locale, briefingLaunch, onBriefin
     intelligenceActivity: data.intelligenceActivity,
     now: new Date(),
     questionDismissed: Boolean(briefingReceipt?.questionDismissedAt),
-  }) : null, [briefingReceipt?.questionDismissedAt, data])
+  }) : null, [briefingReceipt?.questionDismissedAt, data, locale])
+
+  useLayoutEffect(() => {
+    if (!dailyView) return
+    markStartup("app_shell")
+    markStartup("first_meaningful_content")
+    markStartup("today_decision")
+  }, [dailyView])
+
+  useEffect(() => {
+    if (dailyView) markStartup("interactive")
+  }, [dailyView])
 
   useEffect(() => {
     let active = true
@@ -933,6 +1180,7 @@ function TodayScreen({ session, data, copy: c, locale, briefingLaunch, onBriefin
     if (!dailyView || !data || !briefingReceiptReady) return
     const hasNewLaunch = Boolean(briefingLaunch && handledBriefingLaunchRef.current !== briefingLaunch.id)
     const reason = hasNewLaunch ? briefingLaunch!.reason : "automatic"
+    const significantPreparation = hasUnseenBriefingPreparation(dailyView.prepared, briefingReceipt)
     if (!shouldPresentBriefing({
       reason,
       enabled: data.truth.notificationState.morningBriefingEnabled,
@@ -941,8 +1189,9 @@ function TodayScreen({ session, data, copy: c, locale, briefingLaunch, onBriefin
       receipt: briefingReceipt,
       activeWorkout: Boolean(data.truth.currentWorkout),
       blockingOverlay: checkInOpen || evidenceOpen,
-      significantPreparation: hasUnseenBriefingPreparation(dailyView.prepared, briefingReceipt),
+      significantPreparation,
     })) return
+    setBriefingMode(resolveBriefingPresentationMode({ dayKey: dailyView.dayKey, receipt: briefingReceipt, significantPreparation }))
     const next = createBriefingReceipt({ dayKey: dailyView.dayKey, recommendationVersion: dailyView.decision.recommendationVersion, action: "viewed", previous: briefingReceipt })
     const scope = currentAccountStorageScope(session.user.id)
     void writeMobileBriefingReceipt(platformCapabilities.storage, scope, next)
@@ -1015,6 +1264,8 @@ function TodayScreen({ session, data, copy: c, locale, briefingLaunch, onBriefin
   }
   const openBriefingExplicitly = () => {
     if (!dailyView || data?.truth.currentWorkout || checkInOpen || evidenceOpen) return
+    const significantPreparation = hasUnseenBriefingPreparation(dailyView.prepared, briefingReceipt)
+    setBriefingMode(resolveBriefingPresentationMode({ dayKey: dailyView.dayKey, receipt: briefingReceipt, significantPreparation }))
     persistBriefing("viewed")
     setBriefingOpen(true)
     void recordMobileDailyEvent(session, { event: "morning_briefing_viewed", locale, action: normalizeDecisionAction(dailyView.decision.category) }).catch(() => undefined)
@@ -1028,43 +1279,54 @@ function TodayScreen({ session, data, copy: c, locale, briefingLaunch, onBriefin
   const structuredOutcome = String(data?.checkIn?.evening_outcome || "")
   const eveningOutcome = structuredOutcome || String(data?.checkIn?.notes || "").match(/\[evening:(followed|adjusted|missed)\]/)?.[1] || ""
   async function saveCheckIn(values: RecoveryCheckInValues) {
-    setSavingCheckIn(true)
-    try {
-      await saveMobileCheckIn(session, { ...values, notes: String(data?.checkIn?.notes || ""), locale })
-      setCheckInOpen(false)
-      onRefresh()
-    } finally { setSavingCheckIn(false) }
+    return checkInActionRef.current.run("today:check-in-save", async () => {
+      setSavingCheckIn(true)
+      try {
+        await saveMobileCheckIn(session, { ...values, notes: String(data?.checkIn?.notes || ""), locale })
+        setCheckInOpen(false)
+        onRefresh()
+      } finally { setSavingCheckIn(false) }
+    })
   }
   async function saveReflection(outcome: "followed" | "adjusted" | "missed") {
     if (!data?.checkIn) { setCheckInOpen(true); return }
-    setReflectionStatus("")
-    const notes = String(data.checkIn.notes || "").replace(/\s*\[evening:(followed|adjusted|missed)\]/g, "").trim()
-    try {
-      await saveMobileCheckIn(session, { sleepHours: Number(data.checkIn.sleep_hours || 0), energy: Number(data.checkIn.energy || 3), stress: Number(data.checkIn.stress || 3), soreness: Number(data.checkIn.soreness || 3), notes, locale, eveningOutcome: outcome })
-      onRefresh()
-    } catch { setReflectionStatus(c.loadError) }
+    const checkIn = data.checkIn
+    return reflectionActionRef.current.run("today:evening-reflection", async () => {
+      setReflectionStatus("")
+      const notes = String(checkIn.notes || "").replace(/\s*\[evening:(followed|adjusted|missed)\]/g, "").trim()
+      try {
+        await saveMobileCheckIn(session, { sleepHours: Number(checkIn.sleep_hours || 0), energy: Number(checkIn.energy || 3), stress: Number(checkIn.stress || 3), soreness: Number(checkIn.soreness || 3), notes, locale, eveningOutcome: outcome })
+        onRefresh()
+      } catch (error) {
+        setReflectionStatus(c.loadError)
+        throw error
+      }
+    })
   }
   if (!data || !dailyView) return null
   return <>
-    <MorningBriefing open={briefingOpen} view={dailyView} onSkip={skipBriefing} onContinue={completeBriefing} onWhy={openEvidence} onQuestion={dailyView.briefingQuestion ? answerBriefingQuestion : undefined} />
+    <MorningBriefing open={briefingOpen} view={dailyView} mode={briefingMode} onSkip={skipBriefing} onContinue={completeBriefing} onWhy={openEvidence} onQuestion={dailyView.briefingQuestion ? answerBriefingQuestion : undefined} />
     <EvidenceSheet open={evidenceOpen} evidence={dailyView.evidence} readiness={dailyView.readiness} locale={locale} onClose={() => setEvidenceOpen(false)} onRepair={(action) => repairSignal({ repairAction: action })} />
-    <section className="kui-daily-experience">
-      <TimeAwareGreeting greeting={dailyView.greeting} actionLabel={dailyCopy(locale).openBriefing} onAction={openBriefingExplicitly} />
-      <PlanUpdatedNotice visible={planUpdatedVisible} locale={locale} onOpen={() => { setPlanUpdatedVisible(false); setEvidenceOpen(true) }} />
-      <DailyDecisionHero decision={dailyView.decision} locale={locale} adaptive={dailyView.adaptiveExperience} onPrimary={primary} onWhy={dailyView.decision.recommendationId ? openEvidence : undefined} />
-      <ReadinessSummary readiness={dailyView.readiness} locale={locale} onDetails={() => setEvidenceOpen(true)} />
-      <DailyPlanGroup rows={dailyView.dailyPlan} locale={locale} onOpen={(row) => navigateRoute(row.route)} />
-      <ImportantSignals primary={dailyView.primarySignals} secondary={dailyView.secondarySignals} locale={locale} onRepair={repairSignal} />
-      <DataBasisSummary evidence={dailyView.evidence} locale={locale} onOpen={openEvidence} />
-      {!data.healthConsent.granted && <HealthConsentGate locale={locale} busy={consentBusy} onGrant={async () => { setConsentBusy(true); try { await setMobileHealthConsent(session, true); onRefresh() } finally { setConsentBusy(false) } }} />}
-      <PreparedByKryvio items={dailyView.prepared} locale={locale} onOpen={(item) => {
-        void recordMobileDailyEvent(session, { event: "prepared_by_kryvio_opened", locale, action: normalizeDecisionAction(dailyView.decision.category) }).catch(() => undefined)
-        if (item.route) navigateRoute(item.route)
-      }} />
-    </section>
-    <section className="evening-review"><div><p className="eyebrow">{c.evening}</p><h2>{c.eveningBody}</h2></div><div>{([{ value: "followed", label: c.followed, icon: Check }, { value: "adjusted", label: c.adjusted, icon: Edit3 }, { value: "missed", label: c.missed, icon: CircleDot }] as const).map(({ value, label, icon: Icon }) => <button key={value} type="button" className={eveningOutcome === value ? "active" : ""} onClick={() => void saveReflection(value)}><Icon />{label}</button>)}</div>{reflectionStatus && <p className="error">{reflectionStatus}</p>}</section>
-    {data.betaReview.eligible && <section className="beta-review-prompt"><div><p className="eyebrow">Closed Beta / {betaReviewCopy[locale].day} {data.betaReview.day}</p><h2>{betaReviewCopy[locale].title}</h2><p>{betaReviewCopy[locale].body}</p></div><button className="primary" type="button" onClick={onReview}><MessageCircle />{betaReviewCopy[locale].action}</button></section>}
-    {checkInOpen && <MobileCheckInSheet copy={c} locale={locale} initial={data.checkIn} busy={savingCheckIn} onClose={() => setCheckInOpen(false)} onSave={(values) => void saveCheckIn(values)} />}
+    <RootContent className="native-today-root">
+      <section className="kui-daily-experience">
+        <TimeAwareGreeting greeting={dailyView.greeting} actionLabel={dailyCopy(locale).openBriefing} actionId="briefing:open" onAction={openBriefingExplicitly} />
+        {bootstrapError && <ProductStateNotice locale={locale} context="today_refresh" compact layout="inline" kind={classifyProductState(bootstrapError, { online: bootstrapError.code === "offline" ? false : true, fallback: "data_error" })} detail={formatProductStateFreshness(locale, dailyView.lastUpdatedAt)} onAction={onRefresh} actionBusy={retryBusy} />}
+        {!bootstrapError && reconnected && <ProductStateNotice locale={locale} context="today_refresh" compact layout="inline" kind="reconnected" />}
+        <DailyDecisionHero decision={dailyView.decision} locale={locale} adaptive={dailyView.adaptiveExperience} onPrimary={primary} onWhy={dailyView.decision.recommendationId ? openEvidence : undefined} />
+        <ReadinessSummary readiness={dailyView.readiness} locale={locale} onDetails={() => setEvidenceOpen(true)} />
+        <DailyPlanGroup rows={dailyView.dailyPlan} locale={locale} onOpen={(row) => navigateRoute(row.route)} />
+        <PlanUpdatedNotice visible={planUpdatedVisible} locale={locale} onOpen={() => { setPlanUpdatedVisible(false); setEvidenceOpen(true) }} />
+        <PreparedByKryvio items={dailyView.prepared} locale={locale} onOpen={(item) => {
+          void recordMobileDailyEvent(session, { event: "prepared_by_kryvio_opened", locale, action: normalizeDecisionAction(dailyView.decision.category) }).catch(() => undefined)
+          if (item.route) navigateRoute(item.route)
+        }} />
+        <TodaySecondaryDetails primary={dailyView.primarySignals} secondary={dailyView.secondarySignals} evidence={dailyView.evidence} locale={locale} onRepair={repairSignal} onEvidence={openEvidence} />
+        {!data.healthConsent.granted && <HealthConsentGate locale={locale} busy={consentBusy} onGrant={async () => { setConsentBusy(true); try { await setMobileHealthConsent(session, true); onRefresh() } finally { setConsentBusy(false) } }} />}
+      </section>
+      {dailyView.period === "evening" && <section className="evening-review"><div><p className="eyebrow">{c.evening}</p><h2>{c.eveningBody}</h2></div><div>{([{ value: "followed", label: c.followed, icon: Check }, { value: "adjusted", label: c.adjusted, icon: Edit3 }, { value: "missed", label: c.missed, icon: CircleDot }] as const).map(({ value, label, icon: Icon }) => <button key={value} type="button" className={eveningOutcome === value ? "active" : ""} onClick={() => void saveReflection(value).catch(() => undefined)}><Icon />{label}</button>)}</div>{reflectionStatus && <p className="error">{reflectionStatus}</p>}</section>}
+      {data.betaReview.eligible && <section className="beta-review-prompt"><div><p className="eyebrow">Closed Beta / {betaReviewCopy[locale].day} {data.betaReview.day}</p><h2>{betaReviewCopy[locale].title}</h2><p>{betaReviewCopy[locale].body}</p></div><button className="primary" type="button" onClick={onReview}><MessageCircle />{betaReviewCopy[locale].action}</button></section>}
+    </RootContent>
+    {checkInOpen && <MobileCheckInSheet copy={c} locale={locale} initial={data.checkIn} busy={savingCheckIn} onClose={() => setCheckInOpen(false)} onSave={(values) => void saveCheckIn(values).catch(() => undefined)} />}
   </>
 }
 
@@ -1085,18 +1347,20 @@ function MobileCheckInSheet({ copy: c, locale, initial, busy, onClose, onSave }:
 
 function NutritionScreen({ session, data, copy: c, locale, quickAction, onRefresh, onPremium }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; quickAction: { id: number; type: "food_scan" | "barcode" } | null; onRefresh: () => void; onPremium: () => void }) {
   const scanRecoveryCopy = {
-    de: { retry: "Erneut analysieren", retake: "Neues Foto", torch: "Licht", manual: "EAN manuell", lookup: "Prüfen", sourceTitle: "Mahlzeit erfassen", sourceBody: "Nimm ein neues Foto auf oder wähle eine vorhandene Aufnahme.", camera: "Foto aufnehmen", gallery: "Galerie öffnen", reviewTitle: "Mahlzeit prüfen", resultTitle: "Analyse prüfen", feedbackTitle: "Mahlzeiten-Feedback", consentTitle: "Gesundheitsdaten freigeben" },
-    en: { retry: "Analyze again", retake: "New photo", torch: "Torch", manual: "Enter EAN", lookup: "Look up", sourceTitle: "Capture meal", sourceBody: "Take a new photo or choose an existing image.", camera: "Take photo", gallery: "Open gallery", reviewTitle: "Review meal", resultTitle: "Review analysis", feedbackTitle: "Meal feedback", consentTitle: "Allow health data" },
-    tr: { retry: "Yeniden analiz et", retake: "Yeni fotoğraf", torch: "Işık", manual: "EAN gir", lookup: "Kontrol et", sourceTitle: "Öğünü ekle", sourceBody: "Yeni bir fotoğraf çek veya galeriden bir görsel seç.", camera: "Fotoğraf çek", gallery: "Galeriyi aç", reviewTitle: "Öğünü kontrol et", resultTitle: "Analizi kontrol et", feedbackTitle: "Öğün geri bildirimi", consentTitle: "Sağlık verilerine izin ver" },
+    de: { retry: "Erneut analysieren", retake: "Neues Foto", manualFood: "Manuell erfassen", torch: "Licht", manual: "EAN manuell", lookup: "Prüfen", sourceTitle: "Mahlzeit erfassen", sourceBody: "Nimm ein neues Foto auf oder wähle eine vorhandene Aufnahme.", camera: "Foto aufnehmen", gallery: "Galerie öffnen", reviewTitle: "Mahlzeit prüfen", resultTitle: "Analyse prüfen", feedbackTitle: "Mahlzeiten-Feedback", consentTitle: "Gesundheitsdaten freigeben" },
+    en: { retry: "Analyze again", retake: "New photo", manualFood: "Log manually", torch: "Torch", manual: "Enter EAN", lookup: "Look up", sourceTitle: "Capture meal", sourceBody: "Take a new photo or choose an existing image.", camera: "Take photo", gallery: "Open gallery", reviewTitle: "Review meal", resultTitle: "Review analysis", feedbackTitle: "Meal feedback", consentTitle: "Allow health data" },
+    tr: { retry: "Yeniden analiz et", retake: "Yeni fotoğraf", manualFood: "Elle ekle", torch: "Işık", manual: "EAN gir", lookup: "Kontrol et", sourceTitle: "Öğünü ekle", sourceBody: "Yeni bir fotoğraf çek veya galeriden bir görsel seç.", camera: "Fotoğraf çek", gallery: "Galeriyi aç", reviewTitle: "Öğünü kontrol et", resultTitle: "Analizi kontrol et", feedbackTitle: "Öğün geri bildirimi", consentTitle: "Sağlık verilerine izin ver" },
   }[locale]
   const [view, setView] = useState<"today" | "cookbook">("today")
   const [query, setQuery] = useState("")
+  const [searchOpen, setSearchOpen] = useState(false)
   const [results, setResults] = useState<FoodSearchResult[]>([])
   const [searched, setSearched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<FoodReviewDraft | null>(null)
   const [editingMealId, setEditingMealId] = useState<string | null>(null)
   const [error, setError] = useState("")
+  const [flowFailure, setFlowFailure] = useState<{ context: ProductStateContext; kind: ProductStateKind } | null>(null)
   const [nativeScanning, setNativeScanning] = useState(false)
   const [manualBarcode, setManualBarcode] = useState("")
   const [torchAvailable, setTorchAvailable] = useState(false)
@@ -1110,6 +1374,10 @@ function NutritionScreen({ session, data, copy: c, locale, quickAction, onRefres
   const [recipeFavorites, setRecipeFavorites] = useState<Set<string>>(new Set())
   const [consentOpen, setConsentOpen] = useState(false)
   const [photoSourceOpen, setPhotoSourceOpen] = useState(false)
+  const nutritionActionRef = useRef(new ActionGate(recordQaAction))
+  const nutritionFlightRef = useRef<Promise<void> | null>(null)
+  const foodScanRequestRef = useRef(new FoodScanRequestIdentity())
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const quickActionHandlerRef = useRef<(type: "food_scan" | "barcode") => void>(() => undefined)
   const totals = useMemo(() => data?.nutritionToday?.consumed ?? (data?.meals || []).reduce((sum, meal) => ({ calories: sum.calories + Number(meal.calories || 0), protein: sum.protein + Number(meal.protein || 0), carbs: sum.carbs + Number(meal.carbs || 0), fat: sum.fat + Number(meal.fat || 0) }), { calories: 0, protein: 0, carbs: 0, fat: 0 }), [data?.meals, data?.nutritionToday])
   const foodGap = data?.decision?.food_gap || data?.decision?.foodGap || {}
@@ -1123,10 +1391,30 @@ function NutritionScreen({ session, data, copy: c, locale, quickAction, onRefres
   const hasDismissibleLayer = nativeScanning || photoSourceOpen || Boolean(capturedImage || mealFeedback || selected || consentOpen || recipeDetail)
   const dismissibleLayer: NativeBackLayer = nativeScanning ? "camera" : photoSourceOpen ? "picker" : capturedImage || recipeDetail ? "fullscreen" : consentOpen ? "modal" : "sheet"
 
+  function openFoodSearch() {
+    setSearchOpen(true)
+    window.requestAnimationFrame(() => searchInputRef.current?.focus())
+  }
+
+  function runNutritionAction(actionId: string, operation: () => Promise<void>) {
+    if (nutritionFlightRef.current) return nutritionFlightRef.current
+    const promise = nutritionActionRef.current.run(actionId, async () => {
+      setBusy(true)
+      try { await operation() }
+      finally { setBusy(false) }
+    })
+    nutritionFlightRef.current = promise
+    const clear = () => {
+      if (nutritionFlightRef.current === promise) nutritionFlightRef.current = null
+    }
+    void promise.then(clear, clear)
+    return promise
+  }
+
   useNativeBackHandler(hasDismissibleLayer, () => {
     if (nativeScanning) { void cancelNativeBarcodeScan(); setNativeScanning(false); return }
     if (photoSourceOpen) { setPhotoSourceOpen(false); return }
-    if (capturedImage) { setCapturedImage(""); setFoodScanResult(null); setScanDrafts([]); setError(""); return }
+    if (capturedImage) { closeFoodScan(); return }
     if (mealFeedback) { setMealFeedback(null); return }
     if (selected) { setSelected(null); setEditingMealId(null); return }
     if (consentOpen) { setConsentOpen(false); return }
@@ -1167,173 +1455,270 @@ function NutritionScreen({ session, data, copy: c, locale, quickAction, onRefres
     quickActionHandlerRef.current(quickAction.type)
   }, [quickAction])
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
+  async function runSearch() {
     if (query.trim().length < 2) return
-    setBusy(true); setError(""); setSearched(true)
-    try { setResults(await searchFoods(session, query, locale)) } catch { setError(c.productNotFound); setResults([]) } finally { setBusy(false) }
+    return runNutritionAction("nutrition:search", async () => {
+      setError(""); setFlowFailure(null); setSearched(true)
+      try {
+        const next = await searchFoods(session, query, locale)
+        setResults(next)
+        if (!next.length) setFlowFailure({ context: "nutrition_search", kind: "no_result" })
+      } catch (requestError) {
+        setResults([])
+        setFlowFailure({ context: "nutrition_search", kind: classifyProductState(requestError, { online: typeof navigator === "undefined" ? true : navigator.onLine }) })
+      }
+    })
+  }
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    void runSearch()
+  }
+  function viewSavedFoods() {
+    setQuery("")
+    setResults([])
+    setSearched(false)
+    setFlowFailure(null)
   }
   async function scan() {
-    setBusy(true); setNativeScanning(true); setError(""); setTorchOn(false)
-    void nativeBarcodeTorchAvailable().then(setTorchAvailable)
-    try {
-      const code = await scanNativeBarcode()
+    return runNutritionAction("nutrition:barcode-scan", async () => {
+      setNativeScanning(true); setError(""); setFlowFailure(null); setTorchOn(false)
+      void nativeBarcodeTorchAvailable().then(setTorchAvailable)
       try {
-        setEditingMealId(null)
-        setSelected(draftFromSearchResult(await lookupBarcode(session, code, locale), "Mittagessen"))
-        triggerSemanticHaptic("success")
+        const code = await scanNativeBarcode()
+        try {
+          setEditingMealId(null)
+          setSelected(draftFromSearchResult(await lookupBarcode(session, code, locale), "Mittagessen"))
+          triggerSemanticHaptic("success")
+        }
+        catch (lookupError) { setFlowFailure({ context: "barcode", kind: classifyProductState(lookupError, { online: typeof navigator === "undefined" ? true : navigator.onLine }) }) }
+      } catch (scanError) {
+        const reason = (scanError as Error).message
+        if (reason !== "scan_cancelled") setFlowFailure({ context: "barcode", kind: classifyProductState({ code: reason }, { online: typeof navigator === "undefined" ? true : navigator.onLine }) })
+      } finally {
+        setNativeScanning(false)
       }
-      catch { setError(c.productNotFound) }
-    } catch (scanError) {
-      const reason = (scanError as Error).message
-      if (reason === "scan_timeout") setError(c.scanTimeout)
-      else if (reason === "camera_denied") setError(c.cameraDenied)
-      else if (reason !== "scan_cancelled") setError(c.scanFailed)
-    } finally { setBusy(false); setNativeScanning(false) }
+    })
   }
   async function submitManualBarcode(event: FormEvent) {
     event.preventDefault()
     const code = manualBarcode.replace(/\D/g, "")
     if (!/^\d{8,14}$/.test(code)) return
-    await cancelNativeBarcodeScan()
-    setNativeScanning(false); setBusy(true); setError("")
-    try {
-      setEditingMealId(null)
-      setSelected(draftFromSearchResult(await lookupBarcode(session, code, locale), "Mittagessen"))
-      setManualBarcode("")
-    } catch {
-      setError(c.productNotFound)
-    } finally {
-      setBusy(false)
-    }
+    const scanning = nutritionFlightRef.current
+    return handoffBarcodeScanToManualLookup(scanning, cancelNativeBarcodeScan, async () => {
+      setNativeScanning(false)
+      return runNutritionAction("nutrition:barcode-manual", async () => {
+        setError(""); setFlowFailure(null)
+        try {
+          setEditingMealId(null)
+          setSelected(draftFromSearchResult(await lookupBarcode(session, code, locale), "Mittagessen"))
+          setManualBarcode("")
+        } catch (lookupError) {
+          setFlowFailure({ context: "barcode", kind: classifyProductState(lookupError, { online: typeof navigator === "undefined" ? true : navigator.onLine }) })
+        }
+      })
+    })
   }
   async function scanPhoto(source?: "camera" | "gallery") {
     if (!data?.healthConsent.granted) { setConsentOpen(true); return }
     if (!source) { setPhotoSourceOpen(true); return }
-    setPhotoSourceOpen(false)
-    setError(""); setFoodScanResult(null)
-    try {
-      const photo = await platformCapabilities.camera.captureFood(source)
-      setCapturedImage(photo.dataUrl)
-      await analyzeCapturedFood(photo.dataUrl)
-    } catch (scanError) {
-      if ((scanError as Error).message !== "camera_cancelled") setError(cameraFailureMessage(scanError, locale) || aiFailureMessage(scanError, locale, c.loadError))
-    }
+    return runNutritionAction("nutrition:food-capture", async () => {
+      setPhotoSourceOpen(false)
+      setError(""); setFlowFailure(null); setFoodScanResult(null)
+      try {
+        const photo = await platformCapabilities.camera.captureFood(source)
+        setCapturedImage(photo.dataUrl)
+        await analyzeCapturedFoodUnlocked(photo.dataUrl)
+      } catch (scanError) {
+        if ((scanError as Error).message !== "camera_cancelled") setFlowFailure({ context: "food_scan", kind: classifyProductState(scanError, { online: typeof navigator === "undefined" ? true : navigator.onLine, fallback: "permission_denied" }) })
+      }
+    })
   }
   async function analyzeCapturedFood(image: string) {
-    if (!image || busy) return
-    setBusy(true)
+    if (!image) return
+    return runNutritionAction("nutrition:food-analysis", () => analyzeCapturedFoodUnlocked(image))
+  }
+  async function analyzeCapturedFoodUnlocked(image: string) {
     setError("")
+    setFlowFailure(null)
     setFoodScanResult(null)
     setScanDrafts([])
     try {
-      const result = await scanFood(session, image, locale)
+      const result = await scanFood(session, image, locale, foodScanRequestRef.current.forImage(image))
       if (result.needsRetake || !result.items.length) {
-        setError(result.summary)
+        setFlowFailure({ context: "food_scan", kind: "no_result" })
         return
       }
       setFoodScanResult(result)
       setScanDrafts(result.items.map((item, index) => ({ ...draftFromScanItem(item, "Mittagessen", index), estimatedGrams: item.estimatedGrams })))
       triggerSemanticHaptic("success")
     } catch (scanError) {
-      setError(aiFailureMessage(scanError, locale, c.loadError))
-    } finally {
-      setBusy(false)
+      setFlowFailure({ context: "food_scan", kind: classifyProductState(scanError, { online: typeof navigator === "undefined" ? true : navigator.onLine }) })
     }
   }
   async function save() {
     if (!selected) return
-    setBusy(true)
-    try {
-      const result = editingMealId ? await updateMeal(session, editingMealId, locale, selected) : await addMeal(session, locale, selected.mealType as MealType, [selected])
-      setMealFeedback(result.feedback); setSelected(null); setEditingMealId(null); setResults([]); setQuery(""); setSearched(false); onRefresh()
-    }
-    catch { setError(c.loadError) } finally { setBusy(false) }
+    return runNutritionAction("nutrition:meal-save", async () => {
+      try {
+        const result = editingMealId ? await updateMeal(session, editingMealId, locale, selected) : await addMeal(session, locale, selected.mealType as MealType, [selected])
+        setMealFeedback(result.feedback); setSelected(null); setEditingMealId(null); setResults([]); setQuery(""); setSearched(false); onRefresh()
+      }
+      catch { setError(c.loadError) }
+    })
   }
   async function saveFoodScan() {
     if (!scanDrafts.length) return
-    setBusy(true)
-    try {
-      const result = await addMeal(session, locale, "Mittagessen", scanDrafts)
-      setMealFeedback(result.feedback); setCapturedImage(""); setFoodScanResult(null); setScanDrafts([]); onRefresh()
-    } catch { setError(c.loadError) } finally { setBusy(false) }
+    return runNutritionAction("nutrition:food-scan-save", async () => {
+      try {
+        const result = await addMeal(session, locale, "Mittagessen", scanDrafts)
+        setMealFeedback(result.feedback); closeFoodScan(); onRefresh()
+      } catch { setError(c.loadError) }
+    })
   }
 
   async function answerClarification(answer: string) {
     if (!foodScanResult?.clarification) return
-    setBusy(true)
-    try {
-      const optionId = foodScanResult.assumption?.options.find((option) => option.label === answer)?.id
-      const result = await reconcileFoodScan(session, locale, foodScanResult, { type: foodScanResult.clarification.type, answer, optionId, customGrams: optionId ? undefined : Number(answer) || undefined })
-      setFoodScanResult(result)
-      setScanDrafts(result.items.map((item, index) => ({ ...draftFromScanItem(item, "Mittagessen", index), estimatedGrams: item.estimatedGrams })))
-    } catch { setError(c.loadError) } finally { setBusy(false) }
+    const resultSnapshot = foodScanResult
+    const clarification = foodScanResult.clarification
+    return runNutritionAction("nutrition:food-clarification", async () => {
+      try {
+        const optionId = resultSnapshot.assumption?.options.find((option) => option.label === answer)?.id
+        const result = await reconcileFoodScan(session, locale, resultSnapshot, { type: clarification.type, answer, optionId, customGrams: optionId ? undefined : Number(answer) || undefined })
+        setFoodScanResult(result)
+        setScanDrafts(result.items.map((item, index) => ({ ...draftFromScanItem(item, "Mittagessen", index), estimatedGrams: item.estimatedGrams })))
+      } catch { setError(c.loadError) }
+    })
   }
   async function rematchDraft(scope: "selected" | "scan", index: number, name: string) {
-    setBusy(true); setError("")
-    try {
-      const payload = await loadFoodReference(session, name, locale)
-      if (!payload.nutrientProfile) throw new Error("nutrition_reference_required")
-      if (scope === "selected" && selected) setSelected(createFoodReviewDraft({ id: selected.id, name, originalName: name, brand: payload.reference?.brand || selected.brand, barcode: payload.reference?.barcode || selected.barcode, mealType: selected.mealType, grams: selected.grams, profile: payload.nutrientProfile }))
-      if (scope === "scan") setScanDrafts((current) => current.map((draft, itemIndex) => itemIndex === index ? { ...createFoodReviewDraft({ id: draft.id, name, originalName: name, brand: payload.reference?.brand || draft.brand, barcode: payload.reference?.barcode || draft.barcode, mealType: draft.mealType, grams: draft.grams, profile: payload.nutrientProfile! }), estimatedGrams: draft.estimatedGrams } : draft))
-    } catch { setError(c.loadError) } finally { setBusy(false) }
+    return runNutritionAction(`nutrition:food-rematch:${scope}:${index}`, async () => {
+      setError("")
+      try {
+        const payload = await loadFoodReference(session, name, locale)
+        if (!payload.nutrientProfile) throw new Error("nutrition_reference_required")
+        if (scope === "selected" && selected) setSelected(createFoodReviewDraft({ id: selected.id, name, originalName: name, brand: payload.reference?.brand || selected.brand, barcode: payload.reference?.barcode || selected.barcode, mealType: selected.mealType, grams: selected.grams, profile: payload.nutrientProfile }))
+        if (scope === "scan") setScanDrafts((current) => current.map((draft, itemIndex) => itemIndex === index ? { ...createFoodReviewDraft({ id: draft.id, name, originalName: name, brand: payload.reference?.brand || draft.brand, barcode: payload.reference?.barcode || draft.barcode, mealType: draft.mealType, grams: draft.grams, profile: payload.nutrientProfile! }), estimatedGrams: draft.estimatedGrams } : draft))
+      } catch { setError(c.loadError) }
+    })
   }
   async function removeLoggedMeal(mealId: string) {
-    setBusy(true); setError("")
-    try { await deleteMeal(session, mealId); onRefresh() } catch { setError(c.loadError) } finally { setBusy(false) }
+    return runNutritionAction("nutrition:meal-delete", async () => {
+      setError("")
+      try { await deleteMeal(session, mealId); onRefresh() } catch { setError(c.loadError) }
+    })
   }
   async function openRecipe(recipe: RecipePreview) {
     if (recipe.locked) { onPremium(); return }
-    setBusy(true)
-    try { setRecipeDetail(await loadRecipeDetail(session, String(recipe.slug), locale) as RecipeDetail) } catch { setError(c.loadError) } finally { setBusy(false) }
+    return runNutritionAction(`nutrition:recipe-open:${recipe.slug}`, async () => {
+      try { setRecipeDetail(await loadRecipeDetail(session, String(recipe.slug), locale) as RecipeDetail) } catch { setError(c.loadError) }
+    })
   }
   async function toggleRecipeFavorite(recipe: RecipePreview) {
     if (recipe.locked) { onPremium(); return }
-    const favorite = !recipeFavorites.has(recipe.slug)
-    try {
-      await setRecipeFavorite(session, recipe.slug, favorite)
-      setRecipeFavorites((current) => {
-        const next = new Set(current)
-        if (favorite) next.add(recipe.slug)
-        else next.delete(recipe.slug)
-        return next
-      })
-    } catch { setError(c.loadError) }
+    return runNutritionAction(`nutrition:recipe-favorite:${recipe.slug}`, async () => {
+      const favorite = !recipeFavorites.has(recipe.slug)
+      try {
+        await setRecipeFavorite(session, recipe.slug, favorite)
+        setRecipeFavorites((current) => {
+          const next = new Set(current)
+          if (favorite) next.add(recipe.slug)
+          else next.delete(recipe.slug)
+          return next
+        })
+      } catch { setError(c.loadError) }
+    })
   }
 
+  function focusSearch() {
+    setSearchOpen(true)
+    window.requestAnimationFrame(() => searchInputRef.current?.focus())
+  }
+
+  function openManualBarcode() {
+    setFlowFailure(null)
+    setNativeScanning(true)
+    window.requestAnimationFrame(() => document.getElementById("native-barcode-input")?.focus())
+  }
+
+  function closeFoodScan() {
+    foodScanRequestRef.current.clear()
+    setCapturedImage("")
+    setFoodScanResult(null)
+    setScanDrafts([])
+    setError("")
+    setFlowFailure(null)
+  }
+
+  function openManualFood() {
+    closeFoodScan()
+    focusSearch()
+  }
+
+  function retryFlowFailure() {
+    if (!flowFailure || busy) return
+    if (flowFailure.context === "nutrition_search") { void runSearch(); return }
+    if (flowFailure.context === "barcode") { void scan(); return }
+    if (capturedImage) void analyzeCapturedFood(capturedImage)
+    else void scanPhoto()
+  }
+
+  const rootFailure = flowFailure && (!capturedImage || flowFailure.context !== "food_scan") ? flowFailure : null
+  const rootFailurePrimary = rootFailure?.context === "nutrition_search" && rootFailure.kind === "offline"
+    ? viewSavedFoods
+    : rootFailure?.context === "nutrition_search" && rootFailure.kind === "no_result"
+      ? focusSearch
+      : rootFailure?.context === "barcode" && rootFailure.kind === "no_result"
+        ? openManualBarcode
+        : retryFlowFailure
+  const rootFailureSecondary = rootFailure?.context === "nutrition_search"
+    ? rootFailure.kind === "offline" ? retryFlowFailure : viewSavedFoods
+    : rootFailure?.context === "barcode"
+      ? openManualBarcode
+      : openManualFood
+
   return (
-    <section className="screen">
-      <NutritionProductHeader locale={locale} calories={totals.calories} caloriesTarget={data?.nutritionToday.targets.calories || 0} protein={totals.protein} proteinTarget={data?.nutritionToday.targets.protein || 0} mealCount={data?.meals.length || 0} nutritionToday={data?.nutritionToday} onFoodScan={() => void scanPhoto()} onBarcode={() => void scan()} onSearch={() => document.querySelector<HTMLInputElement>(".search-form input")?.focus()} />
+    <section className="screen nutrition-root">
+      <NutritionProductHeader locale={locale} calories={totals.calories} caloriesTarget={data?.nutritionToday.targets.calories || 0} protein={totals.protein} proteinTarget={data?.nutritionToday.targets.protein || 0} mealCount={data?.meals.length || 0} nutritionToday={data?.nutritionToday} onFoodScan={() => void scanPhoto()} onBarcode={() => void scan()} onSearch={openFoodSearch} />
       <div className="segmented-control nutrition-tabs" role="tablist">
         <button className={view === "today" ? "active" : ""} onClick={() => setView("today")}><Utensils />{c.today}</button>
         <button className={view === "cookbook" ? "active" : ""} onClick={() => setView("cookbook")}><BookOpen />{c.cookbook}</button>
       </div>
       {view === "today" && <>
-      <form className="search-form" onSubmit={submit}>
+      {(searchOpen || query.trim().length > 0 || searched || results.length > 0 || Boolean(error)) && <form className="search-form nutrition-search-form" onSubmit={submit}>
         <Search />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={c.searchFood} />
+        <input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={c.searchFood} />
         <button aria-label={c.search} disabled={busy || query.trim().length < 2}>{busy ? <Loader2 className="spin" /> : <ArrowRight />}</button>
-      </form>
+      </form>}
       {error && <p className="error" role="status">{error}</p>}
+      {rootFailure && <ProductStateNotice
+        locale={locale}
+        context={rootFailure.context}
+        kind={rootFailure.kind}
+        actionLabel={rootFailure.context === "nutrition_search" && rootFailure.kind === "no_result" ? c.search : undefined}
+        onAction={rootFailurePrimary}
+        onSecondaryAction={rootFailureSecondary}
+        actionBusy={busy}
+      />}
 
-      {!!results.length && <div className="result-list">{results.map((food) => (
-        <button key={food.id} onClick={() => { setEditingMealId(null); setSelected(draftFromSearchResult(food, "Mittagessen")) }}>
-          <FoodVisualThumb visual={food.visual || food.nutrientProfile?.visual} name={food.name} />
-          <span><strong>{food.name}</strong><small>{food.brand || food.sourceLabel} / {food.servingLabel}</small></span>
+      {!!results.length && <div className="result-list">{results.map((food) => {
+        const display = foodSearchDisplay(food, locale)
+        return <button key={food.id} onClick={() => { setEditingMealId(null); setSelected(draftFromSearchResult(food, "Mittagessen")) }}>
+          <FoodVisualThumb visual={food.visual || food.nutrientProfile?.visual} name={display.displayName} />
+          <span><strong>{display.displayName}</strong>{display.aliasApplied && <small>{display.originalName}</small>}<small>{food.brand || food.sourceLabel} / {food.servingLabel}</small></span>
           <span className="macro">{Math.round(food.calories)} kcal<br />{Math.round(food.protein)} g P</span>
         </button>
-      ))}</div>}
-      {searched && !busy && !results.length && !error && <EmptyState icon={Search} title={c.noResults} />}
+      })}</div>}
+      {searched && !busy && !results.length && !error && !flowFailure && <EmptyState icon={Search} title={c.noResults} />}
 
-      <div className="section-heading spaced"><span>{c.todayLogged}</span><small>{new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date())}</small></div>
-      {data?.meals.length ? <div className="meal-list">{data.meals.map((meal) => (
-        <div key={meal.id}><FoodVisualThumb visual={meal.nutrition_reference?.visual || meal.nutrient_profile?.visual} name={String(meal.name || "Food")} /><button className="meal-open" onClick={() => { setEditingMealId(String(meal.id)); setSelected(draftFromMealRow(meal)) }}><strong>{meal.name}</strong><small>{meal.brand || "Kryvio"}</small></button><span className="macro">{formatNumber(Number(meal.calories || 0), locale, { maximumFractionDigits: 0 })} kcal<br />{formatNumber(Number(meal.protein || 0), locale, { maximumFractionDigits: 0 })} g P</span><button className="meal-delete" aria-label={c.delete} onClick={() => void removeLoggedMeal(String(meal.id))}><Trash2 /></button></div>
-      ))}</div> : <EmptyState icon={Utensils} title={c.noMeals} body={c.noMealsBody} />}
+      {Boolean(data?.meals.length) && <><div className="section-heading spaced"><span>{c.todayLogged}</span><small>{new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date())}</small></div>
+      <div className="meal-list">{(data?.meals || []).map((meal) => {
+        const display = persistedMealDisplay(meal, locale)
+        return <div key={meal.id}><FoodVisualThumb visual={meal.nutrition_reference?.visual || meal.nutrient_profile?.visual} name={display.displayName} /><button className="meal-open" onClick={() => { setEditingMealId(String(meal.id)); setSelected(draftFromMealRow(meal)) }}><strong>{display.displayName}</strong><small>{meal.brand || "Kryvio"}</small></button><span className="macro">{formatNumber(Number(meal.calories || 0), locale, { maximumFractionDigits: 0 })} kcal<br />{formatNumber(Number(meal.protein || 0), locale, { maximumFractionDigits: 0 })} g P</span><button className="meal-delete" aria-label={c.delete} onClick={() => void removeLoggedMeal(String(meal.id))}><Trash2 /></button></div>
+      })}</div>
+      {data?.nutritionToday && <NutritionIntelligence locale={locale} today={data.nutritionToday} />}</>}
 
       {selected && <AppSheet open title={scanRecoveryCopy.reviewTitle} closeLabel={c.cancel} onClose={() => { setSelected(null); setEditingMealId(null) }} className="native-sheet">
         <FoodReviewSheet locale={locale} drafts={[selected]} nutritionToday={data?.nutritionToday || { consumed: { calories: 0, protein: 0, carbs: 0, fat: 0 }, targets: { calories: 0, protein: 0, carbs: 0, fat: 0 }, remaining: { calories: 0, protein: 0, carbs: 0, fat: 0 }, generatedAt: new Date().toISOString() }} busy={busy} allowStoredReference={Boolean(editingMealId)} onDrafts={(drafts) => setSelected(drafts[0] || null)} onRematch={(index, name) => void rematchDraft("selected", index, name)} onSave={() => void save()} />
       </AppSheet>}
-      {nativeScanning && <div className="native-scanner-chrome"><div className="scan-frame" /><p>{c.scanning}</p><strong>{c.confirming}</strong><div className="native-scanner-actions">{torchAvailable && <button type="button" aria-pressed={torchOn} onClick={() => void toggleNativeBarcodeTorch().then(setTorchOn)}><Flashlight />{scanRecoveryCopy.torch}</button>}<button type="button" onClick={() => void cancelNativeBarcodeScan()}>{c.cancel}</button></div><form className="native-scanner-manual" onSubmit={(event) => void submitManualBarcode(event)}><label htmlFor="native-barcode-input">{scanRecoveryCopy.manual}</label><div><input id="native-barcode-input" inputMode="numeric" autoComplete="off" value={manualBarcode} onChange={(event) => setManualBarcode(event.target.value.replace(/\D/g, "").slice(0, 14))} /><button type="submit" disabled={!/^\d{8,14}$/.test(manualBarcode)}>{scanRecoveryCopy.lookup}</button></div></form></div>}
+      {nativeScanning && <div className="native-scanner-chrome" data-kryvio-overlay="camera" data-overlay-open="true" data-screen-id="barcode-scanner"><div className="scan-frame" /><p>{c.scanning}</p><strong>{c.confirming}</strong><div className="native-scanner-actions">{torchAvailable && <button type="button" data-kryvio-action="barcode:torch" aria-pressed={torchOn} onClick={() => void toggleNativeBarcodeTorch().then(setTorchOn)}><Flashlight />{scanRecoveryCopy.torch}</button>}<button type="button" data-kryvio-action="barcode:cancel" onClick={() => void cancelNativeBarcodeScan()}>{c.cancel}</button></div><form className="native-scanner-manual" onSubmit={(event) => void submitManualBarcode(event)}><label htmlFor="native-barcode-input">{scanRecoveryCopy.manual}</label><div><input id="native-barcode-input" inputMode="numeric" autoComplete="off" value={manualBarcode} onChange={(event) => setManualBarcode(event.target.value.replace(/\D/g, "").slice(0, 14))} /><button type="submit" data-kryvio-action="barcode:manual-lookup" disabled={!/^\d{8,14}$/.test(manualBarcode)}>{scanRecoveryCopy.lookup}</button></div></form></div>}
       </>}
 
       {photoSourceOpen && <PhotoSourceSheet title={scanRecoveryCopy.sourceTitle} body={scanRecoveryCopy.sourceBody} cameraLabel={scanRecoveryCopy.camera} galleryLabel={scanRecoveryCopy.gallery} closeLabel={c.cancel} onClose={() => setPhotoSourceOpen(false)} onSelect={(source) => void scanPhoto(source)} />}
@@ -1343,7 +1728,7 @@ function NutritionScreen({ session, data, copy: c, locale, quickAction, onRefres
         <div className="recipe-grid">{busy && !recipes.length ? <Loader2 className="spin" /> : recipes.map((recipe) => <button key={recipe.slug} onClick={() => void openRecipe(recipe)}><span className="recipe-image"><img src={recipe.image} alt={recipe.title} /><i>{recipe.locked ? <LockKeyhole /> : recipeFavorites.has(recipe.slug) ? <Star className="filled" /> : <BookOpen />}{recipe.locked ? "Pro" : String(data?.plan || "pro")}</i><em>{c.illustrative}</em></span><span><strong>{recipe.title}</strong><small>{recipe.minutes} min / {(recipe.tags || []).slice(0, 2).join(" / ")}</small><span className="recipe-macros">{recipe.locked ? <small>{c.macrosWithPro}</small> : hasRecipeMacros(recipe) ? <><b>{recipe.calories} kcal</b><b>{recipe.protein} g P</b></> : <small>{c.macrosPending}</small>}</span></span></button>)}</div>
       </>}
 
-      {capturedImage && <AppSheet open title={foodScanResult?.dishName || scanRecoveryCopy.resultTitle} closeLabel={c.cancel} onClose={() => { setCapturedImage(""); setFoodScanResult(null); setScanDrafts([]); setError("") }} className="native-sheet food-photo-sheet"><div className="captured-food"><img src={capturedImage} alt={capturedFoodLabel(locale)} />{busy && <AiProcessingState locale={locale} />}</div>{!busy && !foodScanResult && <div className="coach-meal-retry" role="alert"><p><Info />{error || c.loadError}</p><div><button className="primary" type="button" onClick={() => void analyzeCapturedFood(capturedImage)}><RefreshCw />{scanRecoveryCopy.retry}</button><button className="secondary" type="button" onClick={() => void scanPhoto()}><Camera />{scanRecoveryCopy.retake}</button></div></div>}{foodScanResult && <><div className="scan-quality"><span>{imageQualityLabel(locale, foodScanResult.imageQuality)}</span><strong>{c.confidence}: {confidenceLabel(locale, foodScanResult.confidence, { context: "ai_estimate" })}</strong></div><MealCompositionPanel locale={locale} dishName={foodScanResult.dishName} insights={foodScanResult.compositionInsights} /><FoodReviewSheet locale={locale} drafts={scanDrafts} nutritionToday={data?.nutritionToday || { consumed: { calories: 0, protein: 0, carbs: 0, fat: 0 }, targets: { calories: 0, protein: 0, carbs: 0, fat: 0 }, remaining: { calories: 0, protein: 0, carbs: 0, fat: 0 }, generatedAt: new Date().toISOString() }} busy={busy} aiGenerated clarification={foodScanResult.clarification} onDrafts={setScanDrafts} onAnswer={(answer) => void answerClarification(answer)} onRematch={(index, name) => void rematchDraft("scan", index, name)} onSave={() => void saveFoodScan()} />{foodScanResult.warnings.map((warning) => <p className="scan-warning" key={warning}><Info />{warning}</p>)}</>}</AppSheet>}
+      {capturedImage && <AppSheet open title={foodScanResult?.dishName || scanRecoveryCopy.resultTitle} closeLabel={c.cancel} onClose={closeFoodScan} className="native-sheet food-photo-sheet"><div className="captured-food"><img src={capturedImage} alt={capturedFoodLabel(locale)} />{busy && <AiProcessingState locale={locale} />}</div>{!busy && !foodScanResult && flowFailure?.context === "food_scan" && <ProductStateNotice locale={locale} context="food_scan" kind={flowFailure.kind} onAction={() => void analyzeCapturedFood(capturedImage)} onSecondaryAction={openManualFood} actionBusy={busy} />}{foodScanResult && <><div className="scan-quality"><span>{imageQualityLabel(locale, foodScanResult.imageQuality)}</span><strong>{c.confidence}: {confidenceLabel(locale, foodScanResult.confidence, { context: "ai_estimate" })}</strong></div><MealCompositionPanel locale={locale} dishName={foodScanResult.dishName} insights={foodScanResult.compositionInsights} /><FoodReviewSheet locale={locale} drafts={scanDrafts} nutritionToday={data?.nutritionToday || { consumed: { calories: 0, protein: 0, carbs: 0, fat: 0 }, targets: { calories: 0, protein: 0, carbs: 0, fat: 0 }, remaining: { calories: 0, protein: 0, carbs: 0, fat: 0 }, generatedAt: new Date().toISOString() }} busy={busy} aiGenerated clarification={foodScanResult.clarification} onDrafts={setScanDrafts} onAnswer={(answer) => void answerClarification(answer)} onRematch={(index, name) => void rematchDraft("scan", index, name)} onSave={() => void saveFoodScan()} />{foodScanResult.warnings.map((warning) => <p className="scan-warning" key={warning}><Info />{warning}</p>)}</>}</AppSheet>}
 
       {mealFeedback && <AppSheet open title={scanRecoveryCopy.feedbackTitle} closeLabel={c.cancel} onClose={() => setMealFeedback(null)} className="native-sheet"><MealFeedbackPanel locale={locale} feedback={mealFeedback} onClose={() => setMealFeedback(null)} /></AppSheet>}
 
@@ -1355,8 +1740,11 @@ function NutritionScreen({ session, data, copy: c, locale, quickAction, onRefres
 }
 
 function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; onRefresh: () => void }) {
-  const active = data?.workouts.find((workout) => workout.status === "active" || workout.status === "paused")
-  const completed = (data?.workouts || []).filter((workout) => workout.status === "completed")
+  const [queuedCompletion, setQueuedCompletion] = useState<WorkoutSession | null>(null)
+  const workouts = data?.workouts || []
+  const active = activeWorkoutWithQueuedCompletion(workouts, queuedCompletion)
+  const serverCompleted = workouts.filter((workout) => workout.status === "completed")
+  const completed = workoutsWithQueuedCompletion(workouts, queuedCompletion)
   const templates = data?.templates || []
   const recommendation = templates.find((template) => template.favorite) || templates[0]
   const readiness = createReadinessView(data?.truth.readiness)
@@ -1367,67 +1755,92 @@ function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session
   const [editor, setEditor] = useState<TemplateEditor | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const trainingActionRef = useRef(new ActionGate(recordQaAction))
+  const trainingFlightRef = useRef<Promise<void> | null>(null)
   useNativeBackHandler(Boolean(editor), () => setEditor(null), "sheet")
   useNativeBackHandler(Boolean(selected), () => setSelected(null), "detail")
   useEffect(() => {
     setSelected((current) => current && active?.id === current.id ? active : current)
   }, [active])
+  useEffect(() => {
+    if (queuedCompletion && serverCompleted.some((workout) => workout.id === queuedCompletion.id)) setQueuedCompletion(null)
+  }, [queuedCompletion, serverCompleted])
+
+  function runTrainingAction(actionId: string, operation: () => Promise<void>) {
+    if (trainingFlightRef.current) return trainingFlightRef.current
+    const promise = trainingActionRef.current.run(actionId, async () => {
+      setBusy(true)
+      try { await operation() }
+      finally { setBusy(false) }
+    })
+    trainingFlightRef.current = promise
+    const clear = () => {
+      if (trainingFlightRef.current === promise) trainingFlightRef.current = null
+    }
+    void promise.then(clear, clear)
+    return promise
+  }
 
   async function start(template: WorkoutTemplate) {
     if (active) { setSelected(active); return }
-    setBusy(true); setError("")
-    try { const workout = await startWorkout(session, template); setSelected(workout); await onRefresh() }
-    catch (startError) {
-      const code = (startError as Error).message
-      setError(code === "active_session_exists" ? c.activeExists : code === "training_blocked_safety" ? c.trainingBlocked : code === "no_unaffected_exercises_available" ? c.noSafeExercises : c.loadError)
-    }
-    finally { setBusy(false) }
+    return runTrainingAction("training:start", async () => {
+      setError("")
+      try { const workout = await startWorkout(session, template); setSelected(workout); await onRefresh() }
+      catch (startError) {
+        const code = (startError as Error).message
+        setError(code === "active_session_exists" ? c.activeExists : code === "training_blocked_safety" ? c.trainingBlocked : code === "no_unaffected_exercises_available" ? c.noSafeExercises : c.loadError)
+      }
+    })
   }
   async function saveEditor(event: FormEvent) {
     event.preventDefault()
     if (!editor?.name.trim()) return
     if (editor.activityType === "strength" && workoutExerciseDraftErrors(editor.exercises).length) return
+    const existing = editor.id ? templates.find((template) => template.id === editor.id) : undefined
     const templateBase = {
-      name: editor.name.trim(),
+      name: existing ? workoutNameForPersistence(existing, editor.name, locale) : editor.name.trim(),
       activityType: editor.activityType,
       type: activityToWorkoutType(editor.activityType),
       durationMin: Math.max(1, Number(editor.durationMin || 45)),
       exercises: editor.activityType === "strength" ? workoutExercisesFromDrafts(editor.exercises) : [],
       favorite: editor.favorite,
     }
-    setBusy(true); setError("")
-    try {
-      if (editor.id) {
-        const existing = templates.find((template) => template.id === editor.id)
-        if (existing) await saveWorkoutTemplate(session, { ...existing, ...templateBase, updatedAt: new Date().toISOString() })
-      } else {
-        await createWorkoutTemplate(session, templateBase)
-      }
-      setEditor(null)
-      await onRefresh()
-    } catch { setError(c.loadError) }
-    finally { setBusy(false) }
+    await runTrainingAction("training:plan-save", async () => {
+      setError("")
+      try {
+        if (editor.id) {
+          if (existing) await saveWorkoutTemplate(session, { ...existing, ...templateBase, updatedAt: new Date().toISOString() })
+        } else {
+          await createWorkoutTemplate(session, templateBase)
+        }
+        setEditor(null)
+        await onRefresh()
+      } catch { setError(c.loadError) }
+    })
   }
   async function duplicate(template: WorkoutTemplate) {
-    setBusy(true); setError("")
-    try {
-      await createWorkoutTemplate(session, { name: `${localizedWorkoutName(template, locale)} Copy`, activityType: template.activityType, type: template.type, durationMin: template.durationMin, exercises: template.exercises.map((exercise) => ({ ...exercise, name: localizedExerciseName(exercise, locale) })), favorite: false })
-      await onRefresh()
-    } catch { setError(c.loadError) }
-    finally { setBusy(false) }
+    return runTrainingAction("training:plan-duplicate", async () => {
+      setError("")
+      try {
+        await createWorkoutTemplate(session, { name: `${localizedWorkoutName(template, locale)} Copy`, activityType: template.activityType, type: template.type, durationMin: template.durationMin, exercises: template.exercises.map((exercise) => ({ ...exercise, name: localizedExerciseName(exercise, locale) })), favorite: false })
+        await onRefresh()
+      } catch { setError(c.loadError) }
+    })
   }
   async function toggleFavorite(template: WorkoutTemplate) {
-    setBusy(true); setError("")
-    try { await saveWorkoutTemplate(session, { ...template, favorite: !template.favorite, updatedAt: new Date().toISOString() }); await onRefresh() }
-    catch { setError(c.loadError) }
-    finally { setBusy(false) }
+    return runTrainingAction("training:plan-favorite", async () => {
+      setError("")
+      try { await saveWorkoutTemplate(session, { ...template, favorite: !template.favorite, updatedAt: new Date().toISOString() }); await onRefresh() }
+      catch { setError(c.loadError) }
+    })
   }
   async function remove(template: WorkoutTemplate) {
     if (!window.confirm(c.confirmDelete)) return
-    setBusy(true); setError("")
-    try { await deleteWorkoutTemplate(session, template.id); await onRefresh() }
-    catch { setError(c.loadError) }
-    finally { setBusy(false) }
+    return runTrainingAction("training:plan-delete", async () => {
+      setError("")
+      try { await deleteWorkoutTemplate(session, template.id); await onRefresh() }
+      catch { setError(c.loadError) }
+    })
   }
   function edit(template?: WorkoutTemplate) {
     setEditor(template ? {
@@ -1439,7 +1852,11 @@ function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session
       favorite: template.favorite,
     } : { name: "", activityType: "strength", durationMin: 45, exercises: [normalizeWorkoutExerciseDraft()], favorite: false })
   }
-  if (selected) return <WorkoutSessionScreen session={session} workout={selected} exerciseMedia={data?.exerciseMedia || []} copy={c} locale={locale} onChange={setSelected} onDone={() => { setSelected(null); onRefresh() }} />
+  if (selected) return <WorkoutSessionScreen session={session} workout={selected} exerciseMedia={data?.exerciseMedia || []} copy={c} locale={locale} onChange={setSelected} onDone={({ workout, queued }) => {
+    setQueuedCompletion(workout)
+    setSelected(null)
+    if (!queued) onRefresh()
+  }} />
 
   return (
     <section className="screen">
@@ -1449,25 +1866,31 @@ function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session
       {view === "today" && <div className="training-today-context"><div className="summary-strip"><Metric label={c.recovery} value={recoveryLabel} /><Metric label={c.plans} value={String(templates.length)} /><Metric label={c.history} value={String(completed.length)} /></div><p className="trust-copy"><Info />{c.explicit}</p>{!recommendation && <EmptyState icon={Dumbbell} title={c.noPlans} body={c.noPlansBody} />}</div>}
 
       {view === "plans" && <><button className="primary full" onClick={() => edit()} disabled={busy}><Plus />{c.createPlan}</button>{templates.length ? <div className="plan-list">{templates.map((template) => (
-        <article key={template.id}><div><ActivityTypeIcon type={template.activityType} /><span><strong>{localizedWorkoutName(template, locale)}</strong><small>{activityLabel(template.activityType, c)} · {template.durationMin} min · {template.exercises.length} exercises</small></span></div><button aria-label={c.start} onClick={() => void start(template)} disabled={busy}><Play /></button><div className="plan-actions"><button aria-label={c.favorite} onClick={() => void toggleFavorite(template)}><Star className={template.favorite ? "filled" : ""} /></button><button aria-label={c.editPlan} onClick={() => edit(template)}><Edit3 /></button><button aria-label={c.duplicate} onClick={() => void duplicate(template)}><Copy /></button><button aria-label={c.delete} onClick={() => void remove(template)}><Trash2 /></button></div></article>
+        <article key={template.id}><div><ActivityTypeIcon type={template.activityType} /><span><strong>{localizedWorkoutName(template, locale)}</strong><small>{activityLabel(template.activityType, c)} · {template.durationMin} min · {template.exercises.length} exercises</small></span></div><button aria-label={`${localizedWorkoutName(template, locale)}. ${c.start}`} onClick={() => void start(template)} disabled={busy}><Play /></button><div className="plan-actions"><button aria-label={c.favorite} disabled={busy} onClick={() => void toggleFavorite(template)}><Star className={template.favorite ? "filled" : ""} /></button><button aria-label={c.editPlan} disabled={busy} onClick={() => edit(template)}><Edit3 /></button><button aria-label={c.duplicate} disabled={busy} onClick={() => void duplicate(template)}><Copy /></button><button aria-label={c.delete} disabled={busy} onClick={() => void remove(template)}><Trash2 /></button></div></article>
       ))}</div> : <EmptyState icon={Dumbbell} title={c.noPlans} body={c.noPlansBody} />}</>}
       {view === "history" && (completed.length ? <div className="history-list">{completed.slice(0, 12).map((workout) => (
-        <div className="history-row" key={workout.id}><CalendarDays /><span><strong>{localizedWorkoutName(workout, locale)}</strong><small>{new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(workout.endedAt || workout.createdAt))}</small></span><strong>{Math.round((workout.elapsedSeconds || 0) / 60)} min</strong></div>
+        <div className="history-row" key={workout.id}><CalendarDays /><span><strong>{localizedWorkoutName(workout, locale)}</strong><small>{new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(workout.endedAt || workout.createdAt))}{queuedCompletion?.id === workout.id ? ` · ${c.offline}` : ""}</small></span><strong>{workout.elapsedSeconds && workout.elapsedSeconds >= 60 ? `${Math.round(workout.elapsedSeconds / 60)} min` : c.incomplete}</strong></div>
       ))}</div> : <EmptyState icon={History} title={c.noHistory} body={c.noHistoryBody} />)}
       {editor && <AppSheet open title={editor.id ? c.editPlan : c.createPlan} closeLabel={c.cancel} onClose={() => setEditor(null)} className="native-sheet plan-editor-sheet"><form className="plan-editor" onSubmit={saveEditor}><label><span>{c.planName}</span><input value={editor.name} onChange={(event) => setEditor({ ...editor, name: event.target.value })} required /></label><label><span>{c.activity}</span><select value={editor.activityType} onChange={(event) => setEditor({ ...editor, activityType: event.target.value as ActivityType })}>{(["strength", "run", "ride", "mobility", "cardio"] as ActivityType[]).map((type) => <option key={type} value={type}>{activityLabel(type, c)}</option>)}</select></label><label><span>{c.minutes}</span><input type="number" min={1} max={1440} value={editor.durationMin} onChange={(event) => setEditor({ ...editor, durationMin: Number(event.target.value) })} /></label>{editor.activityType === "strength" && <WorkoutPlanBuilder locale={locale} value={editor.exercises} onChange={(exercises) => setEditor({ ...editor, exercises })} disabled={busy} />}<button type="button" className="quiet-toggle" onClick={() => setEditor({ ...editor, favorite: !editor.favorite })}><Star className={editor.favorite ? "filled" : ""} />{c.favorite}</button><button className="primary full" disabled={busy || (editor.activityType === "strength" && workoutExerciseDraftErrors(editor.exercises).length > 0)}><Check />{c.savePlan}</button></form></AppSheet>}
     </section>
   )
 }
 
-function WorkoutSessionScreen({ session, workout, exerciseMedia, copy: c, locale, onChange, onDone }: { session: Session; workout: WorkoutSession; exerciseMedia: ExerciseMedia[]; copy: Copy; locale: Locale; onChange: (workout: WorkoutSession) => void; onDone: () => void }) {
+function WorkoutSessionScreen({ session, workout, exerciseMedia, copy: c, locale, onChange, onDone }: { session: Session; workout: WorkoutSession; exerciseMedia: ExerciseMedia[]; copy: Copy; locale: Locale; onChange: (workout: WorkoutSession) => void; onDone: (result: { workout: WorkoutSession; queued: boolean }) => void }) {
   const [current, setCurrent] = useState(workout)
   const [elapsed, setElapsed] = useState(workout.elapsedSeconds || 0)
+  const [writeBusy, setWriteBusy] = useState(false)
+  const [saveError, setSaveError] = useState("")
   const currentRef = useRef(workout)
   const elapsedRef = useRef(workout.elapsedSeconds || 0)
   const persistedElapsedRef = useRef(workout.elapsedSeconds || 0)
-  const autosaveInFlightRef = useRef(false)
+  const writeQueueRef = useRef(new LatestWriteQueue<WorkoutSession, Awaited<ReturnType<typeof updateWorkout>>>())
+  const writeSequenceRef = useRef(0)
+  const visibleWritesRef = useRef(0)
+  const sessionActionRef = useRef(new ActionGate(recordQaAction))
   const cardio = Boolean(current.activityType && current.activityType !== "strength")
   useEffect(() => {
+    if (writeQueueRef.current.pending() && workout.id === currentRef.current.id) return
     const nextElapsed = workout.elapsedSeconds || 0
     setCurrent(workout)
     setElapsed(nextElapsed)
@@ -1477,67 +1900,142 @@ function WorkoutSessionScreen({ session, workout, exerciseMedia, copy: c, locale
   }, [workout])
   useEffect(() => { currentRef.current = current }, [current])
   useEffect(() => { elapsedRef.current = elapsed }, [elapsed])
-  useEffect(() => { if (current.status === "paused") return; const timer = window.setInterval(() => setElapsed((value) => value + 1), 1000); return () => window.clearInterval(timer) }, [current.status])
+  useEffect(() => { if (current.status !== "active") return; const timer = window.setInterval(() => setElapsed((value) => value + 1), 1000); return () => window.clearInterval(timer) }, [current.status])
   useEffect(() => {
     if (current.status !== "active") return
     const timer = window.setInterval(() => {
       const elapsedSeconds = elapsedRef.current
-      if (autosaveInFlightRef.current || !shouldAutosaveWorkout(currentRef.current.status, elapsedSeconds, persistedElapsedRef.current)) return
+      if (!shouldAutosaveWorkout(currentRef.current.status, elapsedSeconds, persistedElapsedRef.current)) return
       const snapshot = workoutAutosaveSnapshot(currentRef.current, elapsedSeconds)
-      autosaveInFlightRef.current = true
-      void updateWorkout(session, snapshot)
-        .then(() => { persistedElapsedRef.current = Math.max(persistedElapsedRef.current, elapsedSeconds) })
-        .catch(() => undefined)
-        .finally(() => { autosaveInFlightRef.current = false })
+      void enqueuePersist(snapshot, false).catch(() => undefined)
     }, 10_000)
     return () => window.clearInterval(timer)
   }, [current.id, current.status, session])
-  async function persist(next: WorkoutSession) {
-    const payload = workoutAutosaveSnapshot(next, elapsed)
-    setCurrent(payload); onChange(payload)
-    const result = await updateWorkout(session, payload)
-    persistedElapsedRef.current = Math.max(persistedElapsedRef.current, payload.elapsedSeconds || 0)
-    if (result && "workout" in result && result.workout) { setCurrent(result.workout); onChange(result.workout) }
+
+  useEffect(() => {
+    let listener: Awaited<ReturnType<typeof CapacitorApp.addListener>> | undefined
+    void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
+      if (isActive || currentRef.current.status === "completed") return
+      const snapshot = workoutAutosaveSnapshot(currentRef.current, elapsedRef.current)
+      void enqueuePersist(snapshot, false).catch(() => undefined)
+    }).then((next) => { listener = next })
+    return () => { void listener?.remove() }
+  }, [session])
+
+  function applyLocal(next: WorkoutSession) {
+    currentRef.current = next
+    setCurrent(next)
+    onChange(next)
+  }
+
+  async function enqueuePersist(payload: WorkoutSession, visible = true) {
+    const sequence = ++writeSequenceRef.current
+    if (visible) {
+      visibleWritesRef.current += 1
+      setWriteBusy(true)
+      setSaveError("")
+    }
+    try {
+      const result = await writeQueueRef.current.enqueue(payload, (snapshot) => updateWorkout(session, snapshot))
+      persistedElapsedRef.current = Math.max(persistedElapsedRef.current, payload.elapsedSeconds || 0)
+      if (sequence === writeSequenceRef.current && result && "workout" in result && result.workout) applyLocal(result.workout)
+      return result
+    } finally {
+      if (visible) {
+        visibleWritesRef.current = Math.max(0, visibleWritesRef.current - 1)
+        if (visibleWritesRef.current === 0) setWriteBusy(false)
+      }
+    }
+  }
+
+  async function persist(next: WorkoutSession, visible = true) {
+    const payload = workoutAutosaveSnapshot(next, elapsedRef.current)
+    applyLocal(payload)
+    return enqueuePersist(payload, visible)
+  }
+
+  function runSessionAction(actionId: string, action: () => Promise<void>) {
+    const promise = sessionActionRef.current.run(actionId, action)
+    void promise.catch(() => setSaveError(c.loadError))
+    return promise
   }
   function updateSet(exerciseIndex: number, setIndex: number, patch: Record<string, number | boolean>) {
-    setCurrent((value) => ({ ...value, exercises: value.exercises.map((exercise, exIndex) => exIndex !== exerciseIndex ? exercise : { ...exercise, sets: exercise.sets.map((set, sIndex) => sIndex === setIndex ? { ...set, ...patch } : set) }) }))
+    setCurrent((value) => {
+      const next = { ...value, exercises: value.exercises.map((exercise, exIndex) => exIndex !== exerciseIndex ? exercise : { ...exercise, sets: exercise.sets.map((set, sIndex) => sIndex === setIndex ? { ...set, ...patch } : set) }) }
+      currentRef.current = next
+      return next
+    })
   }
   async function toggleSet(exerciseIndex: number, setIndex: number) {
-    const exercises = current.exercises.map((exercise, exIndex) => exIndex !== exerciseIndex ? exercise : { ...exercise, sets: exercise.sets.map((set, sIndex) => sIndex === setIndex ? { ...set, done: !set.done } : set) })
-    const total = exercises.flatMap((exercise) => exercise.sets).length
-    const done = exercises.flatMap((exercise) => exercise.sets).filter((set) => set.done).length
-    await persist({ ...current, exercises, progress: total ? Math.round(done / total * 100) : 0, elapsedSeconds: elapsed })
+    return runSessionAction(`workout:set:${exerciseIndex}:${setIndex}`, async () => {
+      const snapshot = currentRef.current
+      const exercises = snapshot.exercises.map((exercise, exIndex) => exIndex !== exerciseIndex ? exercise : { ...exercise, sets: exercise.sets.map((set, sIndex) => sIndex === setIndex ? { ...set, done: !set.done } : set) })
+      const total = exercises.flatMap((exercise) => exercise.sets).length
+      const done = exercises.flatMap((exercise) => exercise.sets).filter((set) => set.done).length
+      await persist({ ...snapshot, exercises, progress: total ? Math.round(done / total * 100) : 0, elapsedSeconds: elapsedRef.current })
+    })
   }
   async function addSet(exerciseIndex: number) {
-    const exercises = current.exercises.map((exercise, exIndex) => exIndex !== exerciseIndex ? exercise : { ...exercise, sets: [...exercise.sets, { id: `set-${crypto.randomUUID()}`, weight: exercise.sets.at(-1)?.weight || 0, reps: exercise.sets.at(-1)?.reps || 8, rpe: 7, done: false }] })
-    await persist({ ...current, exercises })
+    return runSessionAction(`workout:add-set:${exerciseIndex}`, async () => {
+      const snapshot = currentRef.current
+      const exercises = snapshot.exercises.map((exercise, exIndex) => exIndex !== exerciseIndex ? exercise : { ...exercise, sets: [...exercise.sets, { id: `set-${crypto.randomUUID()}`, weight: exercise.sets.at(-1)?.weight || 0, reps: exercise.sets.at(-1)?.reps || 8, rpe: 7, done: false }] })
+      await persist({ ...snapshot, exercises })
+    })
   }
-  async function pauseResume() { await persist({ ...current, status: current.status === "paused" ? "active" : "paused", pausedAt: current.status === "paused" ? undefined : new Date().toISOString(), elapsedSeconds: elapsed }) }
-  async function finish() { await persist({ ...current, status: "completed", completed: true, progress: 100, elapsedSeconds: elapsed, endedAt: new Date().toISOString(), metrics: { ...(current.metrics || {}), durationSeconds: elapsed } }); onDone() }
-  function setMetric(key: string, value: number) { setCurrent((next) => ({ ...next, metrics: { ...(next.metrics || { durationSeconds: elapsed }), [key]: value, durationSeconds: elapsed } })) }
+  async function pauseResume() {
+    return runSessionAction("workout:pause-resume", async () => {
+      const snapshot = currentRef.current
+      await persist({ ...snapshot, status: snapshot.status === "paused" ? "active" : "paused", pausedAt: snapshot.status === "paused" ? undefined : new Date().toISOString(), elapsedSeconds: elapsedRef.current })
+    })
+  }
+  async function finish() {
+    return runSessionAction("workout:finish", async () => {
+      const snapshot = currentRef.current
+      const elapsedSeconds = elapsedRef.current
+      const completedWorkout = { ...snapshot, status: "completed" as const, completed: true, progress: 100, elapsedSeconds, endedAt: new Date().toISOString(), metrics: { ...(snapshot.metrics || {}), durationSeconds: elapsedSeconds } }
+      const result = await persist(completedWorkout)
+      onDone({ workout: completedWorkout, queued: Boolean(result?.queued) })
+    })
+  }
+  function setMetric(key: string, value: number) {
+    setCurrent((currentValue) => {
+      const next = { ...currentValue, metrics: { ...(currentValue.metrics || { durationSeconds: elapsedRef.current }), [key]: value, durationSeconds: elapsedRef.current } }
+      currentRef.current = next
+      return next
+    })
+  }
   return <section className="screen session-screen">
     <p className="eyebrow"><ActivityTypeIcon type={current.activityType || "strength"} />{c.focusedSession}</p>
     <div className="session-heading"><div><h1>{localizedWorkoutName(current, locale)}</h1><p>{new Intl.DateTimeFormat(locale, { weekday: "long", hour: "2-digit", minute: "2-digit" }).format(new Date())}</p></div><strong>{formatTime(elapsed)}</strong></div>
     <div className="session-progress"><span style={{ width: `${current.progress}%` }} /></div>
-    {!cardio && current.exercises.length ? <div className="exercise-list editable">{current.exercises.map((exercise, exerciseIndex) => <article key={exercise.id}><div className="exercise-heading"><span>{exerciseIndex + 1}</span><h2>{localizedExerciseName(exercise, locale)}</h2></div>{mediaForExercise(exerciseMedia, exercise.name) && <ExerciseMediaGuide media={mediaForExercise(exerciseMedia, exercise.name)!} locale={locale} />}{exercise.sets.map((set, setIndex) => <div key={set.id} className={`set-row ${set.done ? "done" : ""}`}><span>{setIndex + 1}</span><label><small>{c.weight}</small><input type="number" value={set.weight} onChange={(event) => updateSet(exerciseIndex, setIndex, { weight: Number(event.target.value) })} onBlur={() => void persist(current)} /></label><label><small>{c.reps}</small><input type="number" value={set.reps} onChange={(event) => updateSet(exerciseIndex, setIndex, { reps: Number(event.target.value) })} onBlur={() => void persist(current)} /></label><label><small>{c.rpe}</small><select value={set.rpe} onChange={(event) => updateSet(exerciseIndex, setIndex, { rpe: Number(event.target.value) })} onBlur={() => void persist(current)}>{[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((value) => <option key={value}>{value}</option>)}</select></label><button onClick={() => void toggleSet(exerciseIndex, setIndex)}>{set.done ? <Check /> : <Dumbbell />}</button></div>)}<button className="quiet-action" onClick={() => void addSet(exerciseIndex)}><Plus />{c.addSet}</button></article>)}</div> : <div className="cardio-live editor"><Timer /><strong>{Math.round(elapsed / 60)}</strong><span>{c.minutes}</span><div className="cardio-grid"><label><span>{c.distance}</span><input type="number" step="0.1" value={Number(current.metrics?.distanceKm || 0)} onChange={(event) => setMetric("distanceKm", Number(event.target.value))} /></label><label><span>{c.avgHeartRate}</span><input type="number" value={Number(current.metrics?.averageHeartRate || 0)} onChange={(event) => setMetric("averageHeartRate", Number(event.target.value))} /></label><label><span>{c.caloriesActive}</span><input type="number" value={Number(current.metrics?.calories || 0)} onChange={(event) => setMetric("calories", Number(event.target.value))} /></label><label><span>{c.rpe}</span><input type="range" min="1" max="10" value={Number(current.metrics?.perceivedExertion || 6)} onChange={(event) => setMetric("perceivedExertion", Number(event.target.value))} /></label></div></div>}
-    <div className="session-actions"><button className="secondary" onClick={() => void pauseResume()}>{current.status === "paused" ? <Play /> : <Pause />}{current.status === "paused" ? c.continue : c.pause}</button><button className="primary" onClick={() => void finish()}><Check />{c.finish}</button></div>
+    {!cardio && current.exercises.length ? <div className="exercise-list editable">{current.exercises.map((exercise, exerciseIndex) => <article key={exercise.id}><div className="exercise-heading"><span>{exerciseIndex + 1}</span><h2>{localizedExerciseName(exercise, locale)}</h2></div>{mediaForExercise(exerciseMedia, exercise.name) && <ExerciseMediaGuide media={mediaForExercise(exerciseMedia, exercise.name)!} locale={locale} />}{exercise.sets.map((set, setIndex) => <div key={set.id} className={`set-row ${set.done ? "done" : ""}`}><span>{setIndex + 1}</span><label><small>{c.weight}</small><input type="number" value={set.weight} onChange={(event) => updateSet(exerciseIndex, setIndex, { weight: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))} /></label><label><small>{c.reps}</small><input type="number" value={set.reps} onChange={(event) => updateSet(exerciseIndex, setIndex, { reps: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))} /></label><label><small>{c.rpe}</small><select value={set.rpe} onChange={(event) => updateSet(exerciseIndex, setIndex, { rpe: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))}>{[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((value) => <option key={value}>{value}</option>)}</select></label><button disabled={writeBusy} onClick={() => void toggleSet(exerciseIndex, setIndex)}>{set.done ? <Check /> : <Dumbbell />}</button></div>)}<button className="quiet-action" disabled={writeBusy} onClick={() => void addSet(exerciseIndex)}><Plus />{c.addSet}</button></article>)}</div> : <div className="cardio-live editor"><Timer /><strong>{Math.round(elapsed / 60)}</strong><span>{c.minutes}</span><div className="cardio-grid"><label><span>{c.distance}</span><input type="number" step="0.1" value={Number(current.metrics?.distanceKm || 0)} onChange={(event) => setMetric("distanceKm", Number(event.target.value))} /></label><label><span>{c.avgHeartRate}</span><input type="number" value={Number(current.metrics?.averageHeartRate || 0)} onChange={(event) => setMetric("averageHeartRate", Number(event.target.value))} /></label><label><span>{c.caloriesActive}</span><input type="number" value={Number(current.metrics?.calories || 0)} onChange={(event) => setMetric("calories", Number(event.target.value))} /></label><label><span>{c.rpe}</span><input type="range" min="1" max="10" value={Number(current.metrics?.perceivedExertion || 6)} onChange={(event) => setMetric("perceivedExertion", Number(event.target.value))} /></label></div></div>}
+    {saveError && <p className="error" role="alert">{saveError}</p>}
+    <div className="session-actions"><button className="secondary" disabled={writeBusy} aria-busy={writeBusy || undefined} onClick={() => void pauseResume()}>{current.status === "paused" ? <Play /> : <Pause />}{current.status === "paused" ? c.continue : c.pause}</button><button className="primary" disabled={writeBusy} aria-busy={writeBusy || undefined} onClick={() => void finish()}><Check />{c.finish}</button></div>
   </section>
 }
-function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; onNavigate: (route: string) => void; onRefresh: () => void }) {
-  const foundation = getFoundationCopy(locale)
+function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, onPremium }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; onNavigate: (route: string) => void; onRefresh: () => void; onPremium: () => void }) {
+  const coachUi = coachCopy(locale)
   const mealCopy = {
     de: { photo: "Mahlzeit mit Coach prüfen", analyzing: "Sichtbare Lebensmittel werden geprüft", confirm: "Bestätigen und speichern", retry: "Erneut analysieren", retake: "Neues Foto", private: "Kryvio speichert das Foto nicht. Es wird einmalig ohne Metadaten an den AI-Dienst übertragen.", ingredients: "Erkannte Lebensmittel", reference: "Nährwertabdeckung", error: "Die Mahlzeit konnte nicht sicher analysiert werden.", actionError: "Die Aktion konnte nicht sicher bestätigt werden.", meal: "Mahlzeit", fit: "Passung zum Tagesziel", accept: "Vorschlag übernehmen", dismiss: "Vorschlag verwerfen", photoAlt: "Aufgenommenes Mahlzeitenfoto", breakfast: "Frühstück", lunch: "Mittagessen", dinner: "Abendessen", snacks: "Snacks", sourceTitle: "Coach-Foto", sourceBody: "Nimm die gesamte Mahlzeit auf oder wähle ein vorhandenes Bild.", camera: "Foto aufnehmen", gallery: "Galerie öffnen", protein: "Protein", carbs: "Kohlenhydrate", fat: "Fett", matchRequired: "Nährwertquelle erforderlich", reviewChanged: "Mengen oder Lebensmittel wurden geändert. Der finale Score wird beim Speichern neu berechnet." },
     en: { photo: "Review meal with Coach", analyzing: "Checking visible foods", confirm: "Confirm and save", retry: "Analyze again", retake: "New photo", private: "Kryvio does not store the photo. It is sent once without metadata to the AI service.", ingredients: "Detected foods", reference: "Nutrition coverage", error: "The meal could not be analyzed safely.", actionError: "The action could not be confirmed securely.", meal: "Meal", fit: "Fit for today's target", accept: "Apply suggestion", dismiss: "Dismiss suggestion", photoAlt: "Captured meal photo", breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snacks: "Snacks", sourceTitle: "Coach photo", sourceBody: "Capture the full meal or choose an existing image.", camera: "Take photo", gallery: "Open gallery", protein: "Protein", carbs: "Carbohydrates", fat: "Fat", matchRequired: "Nutrition source required", reviewChanged: "Amounts or foods changed. The final score is recalculated when you save." },
     tr: { photo: "Öğünü Koç ile incele", analyzing: "Görünen yiyecekler inceleniyor", confirm: "Onayla ve kaydet", retry: "Yeniden analiz et", retake: "Yeni fotoğraf", private: "Kryvio fotoğrafı saklamaz. Meta veriler kaldırılarak AI hizmetine bir kez gönderilir.", ingredients: "Algılanan yiyecekler", reference: "Besin verisi kapsamı", error: "Öğün güvenli biçimde analiz edilemedi.", actionError: "Eylem güvenli şekilde onaylanamadı.", meal: "Öğün", fit: "Günlük hedefe uyum", accept: "Öneriyi uygula", dismiss: "Öneriyi reddet", photoAlt: "Çekilen öğün fotoğrafı", breakfast: "Kahvaltı", lunch: "Öğle yemeği", dinner: "Akşam yemeği", snacks: "Atıştırmalıklar", sourceTitle: "Koç fotoğrafı", sourceBody: "Öğünün tamamını çek veya galeriden bir görsel seç.", camera: "Fotoğraf çek", gallery: "Galeriyi aç", protein: "Protein", carbs: "Karbonhidrat", fat: "Yağ", matchRequired: "Besin kaynağı gerekli", reviewChanged: "Miktarlar veya yiyecekler değişti. Son puan kaydederken yeniden hesaplanır." },
   }[locale]
   const [message, setMessage] = useState("")
-  const [response, setResponse] = useState<{ output: string; basis: string[]; confidence: number; safety: { disposition: "clear" | "stop"; trainingAllowed: boolean }; actions: Array<{ proposalId: string; title: string; summary: string; route: string; requiresConfirmation: true }> } | null>(null)
+  const [response, setResponse] = useState<{ output: string; basis: string[]; confidence: number; safety: { disposition: "clear" | "stop"; trainingAllowed: boolean }; actions: Array<{ proposalId: string; title: string; summary: string; route: string; payload: Record<string, string | number | boolean>; requiresConfirmation: true }> } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
+  const [coachRequestPending, setCoachRequestPending] = useState(false)
+  const [coachError, setCoachError] = useState("")
+  const [coachFailureKind, setCoachFailureKind] = useState<ProductStateKind | null>(null)
+  const [mealError, setMealError] = useState("")
+  const [mealFailureKind, setMealFailureKind] = useState<ProductStateKind | null>(null)
   const [capturedImage, setCapturedImage] = useState("")
   const [mealReview, setMealReview] = useState<MealCoachReview | null>(null)
   const [mealType, setMealType] = useState<MealType>("Mittagessen")
   const [photoSourceOpen, setPhotoSourceOpen] = useState(false)
+  const coachRequestInFlightRef = useRef(false)
+  const lastCoachPromptRef = useRef("")
+  const coachActionRef = useRef(new ActionGate(recordQaAction))
+  const coachFlightRef = useRef<Promise<void> | null>(null)
   const coachLayerOpen = photoSourceOpen || Boolean(capturedImage)
   useNativeBackHandler(coachLayerOpen, () => {
     if (photoSourceOpen) {
@@ -1546,53 +2044,127 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh }: 
     }
     setCapturedImage("")
     setMealReview(null)
-    setError("")
+    setMealError("")
+    setMealFailureKind(null)
   }, photoSourceOpen ? "picker" : "fullscreen")
-  const prompts = [c.promptRecovery, c.promptFood, c.promptTraining]
-  const coachRecommendation = data?.truth.recommendation ? recommendationPresentation(locale, data.truth.recommendation) : null
-  const decisionTitle = coachRecommendation?.title || decisionLabel(String(data?.decision?.action_label_key || data?.decision?.action || "recovery"), c)
-  const decisionReason = coachRecommendation?.summary || (Array.isArray(data?.decision?.reasons) ? localizedReason(data.decision.reasons[0], locale, c) : "")
-  const readiness = createReadinessView(data?.truth.readiness)
+  const dailyView = useMemo(() => data ? buildDailyIntelligenceView({
+    truth: data.truth,
+    presentationLocale: locale,
+    dashboard: data.dashboard,
+    workoutTemplates: data.templates,
+    workoutDisplayLocale: locale,
+    supplements: { completed: data.supplementToday.filter((item) => item.log !== null).length, total: data.supplementToday.length },
+    intelligenceActivity: data.intelligenceActivity,
+  }) : null, [data, locale])
+  const coachView = useMemo(() => dailyView ? buildCoachExperienceView(dailyView) : null, [dailyView])
+  const responseActions = coachView && response ? response.actions.filter((action) => coachActionMatchesDecision(action.route, coachView.decision)) : []
 
-  async function submit(event: FormEvent) {
+  function runCoachAction(actionId: string, operation: () => Promise<void>) {
+    if (coachFlightRef.current) return coachFlightRef.current
+    const gated = coachActionRef.current.run(actionId, operation)
+    const promise = gated.catch(() => undefined)
+    coachFlightRef.current = promise
+    const clear = () => {
+      if (coachFlightRef.current === promise) coachFlightRef.current = null
+    }
+    void promise.then(clear, clear)
+    return promise
+  }
+
+  if (!data || !coachView) return <section className="screen"><ProductState kind="loading" compact title={coachUi.processing} body={coachUi.processing} /></section>
+
+  const coachHeader = <CoachProductHeader
+    locale={locale}
+    view={coachView}
+    onDecision={() => onNavigate(coachView.decision.route)}
+    onReadiness={() => onNavigate("/recovery")}
+    onTask={(task) => onNavigate(task.route)}
+  />
+
+  if (!data.capabilities.coachAnalysis) return <section className="screen">
+    {coachHeader}
+    <ContextualEntitlementGate locale={locale} feature="coach" onUpgrade={onPremium} />
+  </section>
+
+  async function sendCoachMessage(content: string) {
+    const clean = content.trim()
+    if (!clean || coachRequestInFlightRef.current) return
+    return runCoachAction("coach:message-send", async () => {
+      coachRequestInFlightRef.current = true
+      lastCoachPromptRef.current = clean
+      setBusy(true)
+      setCoachRequestPending(true)
+      setCoachError("")
+      setCoachFailureKind(null)
+      setMessage("")
+      try { setResponse(await askCoach(session, clean, locale)) }
+      catch (requestError) {
+        const localizedError = aiFailureMessage(requestError, locale, c.loadError)
+        setCoachError(hasSpecificAiFailureCopy(requestError) ? localizedError : "")
+        setCoachFailureKind(classifyProductState(requestError, { online: typeof navigator === "undefined" ? true : navigator.onLine }))
+        throw requestError
+      }
+      finally {
+        coachRequestInFlightRef.current = false
+        setCoachRequestPending(false)
+        setBusy(false)
+      }
+    })
+  }
+
+  function submit(event: FormEvent) {
     event.preventDefault()
-    if (!message.trim() || busy) return
-    setBusy(true)
-    setError("")
-    try { setResponse(await askCoach(session, message, locale)) }
-    catch (requestError) { setError(aiFailureMessage(requestError, locale, c.loadError)) }
-    finally { setBusy(false) }
+    void sendCoachMessage(message)
   }
 
   async function captureMeal(source?: "camera" | "gallery") {
-    if (busy) return
     if (!source) { setPhotoSourceOpen(true); return }
-    setPhotoSourceOpen(false)
-    setError("")
-    setMealReview(null)
-    try {
-      const photo = await platformCapabilities.camera.captureFood(source)
-      setCapturedImage(photo.dataUrl)
-      await analyzeCapturedMeal(photo.dataUrl)
-    } catch (requestError) {
-      if (requestError instanceof Error && requestError.message === "camera_cancelled") return
-      setError(cameraFailureMessage(requestError, locale) || aiFailureMessage(requestError, locale, mealCopy.error))
-    }
+    return runCoachAction("coach:meal-capture", async () => {
+      setBusy(true)
+      setPhotoSourceOpen(false)
+      setMealError("")
+      setMealFailureKind(null)
+      setMealReview(null)
+      try {
+        const photo = await platformCapabilities.camera.captureFood(source)
+        setCapturedImage(photo.dataUrl)
+        await analyzeCapturedMealUnlocked(photo.dataUrl)
+      } catch (requestError) {
+        if (!(requestError instanceof Error && requestError.message === "camera_cancelled")) {
+          const cameraError = cameraFailureMessage(requestError, locale)
+          const localizedError = aiFailureMessage(requestError, locale, mealCopy.error)
+          setMealError(hasSpecificAiFailureCopy(requestError) ? localizedError : cameraError)
+          setMealFailureKind(classifyProductState(requestError, { online: typeof navigator === "undefined" ? true : navigator.onLine, fallback: "permission_denied" }))
+        }
+        throw requestError
+      } finally {
+        setBusy(false)
+      }
+    })
   }
 
   async function analyzeCapturedMeal(image: string) {
-    if (!image || busy) return
-    setBusy(true)
-    setError("")
+    if (!image) return
+    return runCoachAction("coach:meal-analysis", async () => {
+      setBusy(true)
+      try { await analyzeCapturedMealUnlocked(image) }
+      finally { setBusy(false) }
+    })
+  }
+
+  async function analyzeCapturedMealUnlocked(image: string) {
+    setMealError("")
+    setMealFailureKind(null)
     setMealReview(null)
     try {
       const review = await reviewMealWithCoach(session, image, locale, mealType)
       setMealReview(review)
       setMealType(review.mealType)
     } catch (requestError) {
-      setError(aiFailureMessage(requestError, locale, mealCopy.error))
-    } finally {
-      setBusy(false)
+      const localizedError = aiFailureMessage(requestError, locale, mealCopy.error)
+      setMealError(hasSpecificAiFailureCopy(requestError) ? localizedError : "")
+      setMealFailureKind(classifyProductState(requestError, { online: typeof navigator === "undefined" ? true : navigator.onLine }))
+      throw requestError
     }
   }
 
@@ -1608,57 +2180,75 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh }: 
   }
 
   async function answerMealClarification(answer: string) {
-    if (!mealReview?.clarification || busy) return
-    setBusy(true)
-    setError("")
-    try { setMealReview(await reconcileMealCoachReview(session, mealReview, locale, mealType, answer)) }
-    catch { setError(mealCopy.error) }
-    finally { setBusy(false) }
+    if (!mealReview?.clarification) return
+    return runCoachAction("coach:meal-clarification", async () => {
+      setBusy(true)
+      setMealError("")
+      try { setMealReview(await reconcileMealCoachReview(session, mealReview, locale, mealType, answer)) }
+      catch (error) {
+        setMealError(mealCopy.error)
+        setMealFailureKind(classifyProductState(error, { online: typeof navigator === "undefined" ? true : navigator.onLine }))
+        throw error
+      }
+      finally { setBusy(false) }
+    })
   }
 
   async function confirmMeal() {
-    if (!mealReview || busy) return
-    setBusy(true)
-    setError("")
-    try {
-      await confirmMealCoachReview(session, mealReview, mealType)
-      setCapturedImage("")
-      setMealReview(null)
-      onRefresh()
-      onNavigate("/nutrition")
-    } catch { setError(mealCopy.error) }
-    finally { setBusy(false) }
+    if (!mealReview) return
+    return runCoachAction("coach:meal-confirm", async () => {
+      setBusy(true)
+      setMealError("")
+      try {
+        await confirmMealCoachReview(session, mealReview, mealType)
+        setCapturedImage("")
+        setMealReview(null)
+        onRefresh()
+        onNavigate("/nutrition")
+      } catch (error) {
+        setMealError(mealCopy.error)
+        setMealFailureKind(classifyProductState(error, { online: typeof navigator === "undefined" ? true : navigator.onLine }))
+        throw error
+      }
+      finally { setBusy(false) }
+    })
   }
 
   async function resolveAction(action: { proposalId: string; route: string }, status: "accepted" | "dismissed") {
-    if (busy) return
-    setBusy(true)
-    setError("")
-    try {
-      await resolveCoachAction(session, action.proposalId, status)
-      setResponse((current) => current ? { ...current, actions: current.actions.filter((item) => item.proposalId !== action.proposalId) } : current)
-      onRefresh()
-      if (status === "accepted") onNavigate(action.route)
-    } catch { setError(mealCopy.actionError) }
-    finally { setBusy(false) }
+    return runCoachAction(`coach:proposal:${status}:${action.proposalId}`, async () => {
+      setBusy(true)
+      setCoachError("")
+      try {
+        await resolveCoachAction(session, action.proposalId, status)
+        setResponse((current) => current ? { ...current, actions: current.actions.filter((item) => item.proposalId !== action.proposalId) } : current)
+        onRefresh()
+        if (status === "accepted") onNavigate(action.route)
+      } catch (error) {
+        setCoachError(mealCopy.actionError)
+        throw error
+      }
+      finally { setBusy(false) }
+    })
   }
 
   const mealScore = mealReview?.scoreRange ? `${formatNumber(mealReview.scoreRange.low, locale)}–${formatNumber(mealReview.scoreRange.high, locale)}/10` : mealReview?.score !== null && mealReview?.score !== undefined ? `${formatNumber(mealReview.score, locale, { maximumFractionDigits: 1 })}/10` : "–"
-  if (!data?.healthConsent.granted) return <section className="screen"><CoachProductHeader locale={locale} mealCount={data?.meals.length || 0} recoveryLabel="-" /><HealthConsentGate locale={locale} busy={busy} compact onGrant={async () => { setBusy(true); try { await setMobileHealthConsent(session, true); onRefresh() } finally { setBusy(false) } }} /></section>
+  if (!data.healthConsent.granted) return <section className="screen">{coachHeader}<HealthConsentGate locale={locale} busy={busy} compact onGrant={async () => { setBusy(true); try { await setMobileHealthConsent(session, true); onRefresh() } finally { setBusy(false) } }} /></section>
   return <section className="screen">
-    <CoachProductHeader locale={locale} mealCount={data?.meals.length || 0} recoveryLabel={scoreRangeLabel(readiness.range)}>
-      {data?.decision && <button className="coach-daily-focus" type="button" onClick={() => onNavigate(String(data?.decision?.route || "/dashboard"))}><span><small>{foundation.common.coachNextStep}</small><strong>{decisionTitle}</strong>{decisionReason && <p>{decisionReason}</p>}</span><ArrowRight /></button>}
-    </CoachProductHeader>
+    {coachHeader}
+    <CoachQuickQuestions locale={locale} prompts={coachUi.prompts} busy={coachRequestPending} onQuestion={(prompt) => void sendCoachMessage(prompt)} />
+    <section className="kui-coach-conversation" aria-labelledby="native-coach-conversation-title">
+      <h2 id="native-coach-conversation-title">{coachUi.conversation}</h2>
+      {response && <><CoachStructuredResponse locale={locale} answer={response.output} view={coachView} safetyStop={response.safety.disposition === "stop"}>
+        {responseActions.length ? responseActions.map((action) => <article className="kui-coach-proposal" key={action.proposalId}><div className="kui-coach-proposal-heading"><Bot aria-hidden="true" /><span><small>{coachUi.action}</small><strong>{action.title}</strong><p>{action.summary}</p></span></div><CoachProposalDiff locale={locale} payload={action.payload} /><div className="kui-coach-proposal-actions"><button className="primary" aria-label={coachUi.accept} title={coachUi.accept} disabled={busy} onClick={() => void resolveAction(action, "accepted")}><Check />{coachUi.accept}</button><button className="secondary" aria-label={coachUi.dismiss} title={coachUi.dismiss} disabled={busy} onClick={() => void resolveAction(action, "dismissed")}><X />{coachUi.dismiss}</button></div><p className="kui-coach-proposal-trust"><ShieldCheck aria-hidden="true" />{coachUi.reviewBeforeApply}</p></article>) : undefined}
+      </CoachStructuredResponse><AiSafetyNotice locale={locale} compact /></>}
+      {coachRequestPending && <CoachProcessingState locale={locale} />}
+      {coachFailureKind && <ProductStateNotice locale={locale} context="coach" compact kind={coachFailureKind} body={coachError || undefined} actionLabel={lastCoachPromptRef.current ? coachUi.retry : null} onAction={lastCoachPromptRef.current ? () => void sendCoachMessage(lastCoachPromptRef.current) : undefined} onSecondaryAction={() => onNavigate("/")} actionBusy={coachRequestPending} />}
+      <form className="kui-coach-form native-coach-form" onSubmit={submit}><textarea value={message} onChange={(event) => setMessage(event.target.value)} placeholder={coachUi.questionPlaceholder} disabled={coachRequestPending} /><button className="primary" aria-label={coachUi.send} title={coachUi.send} disabled={coachRequestPending || !message.trim()}>{coachRequestPending ? <Loader2 className="spin" /> : <Send />}</button></form>
+    </section>
     <button className="coach-meal-action" onClick={() => void captureMeal()} disabled={busy}><span><Camera /><strong>{mealCopy.photo}</strong><small>{mealCopy.private}</small></span><ChevronRight /></button>
-    {response && <div className={`coach-response ${response.safety.disposition === "stop" ? "coach-response-stop" : ""}`}><div className="confidence">{c.confidence}: {confidenceLabel(locale, response.confidence, { context: "ai_estimate" })}</div><p>{response.output}</p><div className="coach-basis"><small>{foundation.common.dataBasis}</small>{response.basis.map((item) => <span key={item}>{item}</span>)}</div><AiSafetyNotice locale={locale} compact />{response.actions.map((action) => <div className="coach-proposal" key={action.proposalId}><span><strong>{action.title}</strong><small>{action.summary}</small></span><div><button aria-label={mealCopy.accept} title={mealCopy.accept} disabled={busy} onClick={() => void resolveAction(action, "accepted")}><Check /></button><button aria-label={mealCopy.dismiss} title={mealCopy.dismiss} disabled={busy} onClick={() => void resolveAction(action, "dismissed")}><X /></button></div></div>)}</div>}
-    <div className="section-heading spaced"><span>{c.quickQuestions}</span></div>
-    <div className="prompt-list">{prompts.map((prompt) => <button key={prompt} onClick={() => setMessage(prompt)}><MessageCircle /><span>{prompt}</span><ChevronRight /></button>)}</div>
-    <form className="coach-form" onSubmit={submit}><textarea value={message} onChange={(event) => setMessage(event.target.value)} placeholder={c.ask} /><button className="primary" disabled={busy || !message.trim()}>{busy ? <Loader2 className="spin" /> : <Bot />}{c.send}</button></form>
-    {busy && !capturedImage && <AiProcessingState locale={locale} />}
     <p className="trust-copy"><ShieldCheck />{c.coachPrivacy}</p>
-    {error && <p className="inline-status error" role="alert"><Info />{error}</p>}
     {photoSourceOpen && <PhotoSourceSheet title={mealCopy.sourceTitle} body={mealCopy.sourceBody} cameraLabel={mealCopy.camera} galleryLabel={mealCopy.gallery} closeLabel={c.cancel} onClose={() => setPhotoSourceOpen(false)} onSelect={(source) => void captureMeal(source)} />}
-    {capturedImage && <AppSheet open title={mealReview?.dishName || mealCopy.photo} closeLabel={c.cancel} onClose={() => { setCapturedImage(""); setMealReview(null); setError("") }} className="native-sheet coach-meal-sheet"><div className="captured-food"><img src={capturedImage} alt={mealCopy.photoAlt} />{busy && <AiProcessingState locale={locale} />}</div>{!busy && !mealReview && <div className="coach-meal-retry" role="alert"><p><Info />{error || mealCopy.error}</p><div><button className="primary" type="button" onClick={() => void analyzeCapturedMeal(capturedImage)}><RefreshCw />{mealCopy.retry}</button><button className="secondary" type="button" onClick={() => void captureMeal()}><Camera />{mealCopy.retake}</button></div></div>}{mealReview && <><MealCompositionPanel locale={locale} dishName={mealReview.dishName} insights={mealReview.compositionInsights || []} /><div className="coach-score"><div><small>{mealCopy.fit}</small><strong>{mealScore}</strong></div><span>{mealCopy.reference}<b>{formatNumber(mealReview.referenceCoverage * 100, locale, { maximumFractionDigits: 0 })}%</b></span></div><p className="coach-meal-headline">{mealReview.headline}</p><div className="coach-meal-reasons">{mealReview.reasons.slice(0, 3).map((reason) => <p key={reason}>{reason}</p>)}</div><AiSafetyNotice locale={locale} compact />{mealReview.clarification && <FoodClarificationControl locale={locale} clarification={mealReview.clarification} busy={busy} onAnswer={(answer) => void answerMealClarification(answer)} />}<div className="section-heading spaced"><span>{mealCopy.ingredients}</span></div><div className="coach-meal-items">{mealReview.items.map((item, index) => <div key={`${item.name}-${index}`}><FoodVisualThumb visual={item.visual || item.reference?.visual} name={item.name} locale={locale} /><input value={item.name} onChange={(event) => updateMealItem(index, "name", event.target.value)} /><label><input type="number" min="1" max="3000" value={Math.round(item.estimatedGrams)} onChange={(event) => updateMealItem(index, "estimatedGrams", Number(event.target.value))} /><span>g</span></label><CoachMealItemMacros item={item} locale={locale} copy={mealCopy} /></div>)}</div><label className="coach-meal-type"><span>{mealCopy.meal}</span><select value={mealType} onChange={(event) => setMealType(event.target.value as MealType)}><option value="Frühstück">{mealCopy.breakfast}</option><option value="Mittagessen">{mealCopy.lunch}</option><option value="Abendessen">{mealCopy.dinner}</option><option value="Snacks">{mealCopy.snacks}</option></select></label><button className="primary full" disabled={busy || Boolean(mealReview.clarification) || mealReview.items.some((item) => !item.name.trim() || item.estimatedGrams <= 0)} onClick={() => void confirmMeal()}>{busy ? <Loader2 className="spin" /> : <Check />}{mealCopy.confirm}</button></>}</AppSheet>}
+    {capturedImage && <AppSheet open title={mealReview?.dishName || mealCopy.photo} closeLabel={c.cancel} onClose={() => { setCapturedImage(""); setMealReview(null); setMealError(""); setMealFailureKind(null) }} className="native-sheet coach-meal-sheet"><div className="captured-food"><img src={capturedImage} alt={mealCopy.photoAlt} />{busy && <AiProcessingState locale={locale} />}</div>{!busy && !mealReview && mealFailureKind && <ProductStateNotice locale={locale} context="food_scan" kind={mealFailureKind} body={mealError || undefined} onAction={() => void analyzeCapturedMeal(capturedImage)} onSecondaryAction={() => onNavigate("/nutrition")} actionBusy={busy} />}{mealReview && <><MealCompositionPanel locale={locale} dishName={mealReview.dishName} insights={mealReview.compositionInsights || []} /><div className="coach-score"><div><small>{mealCopy.fit}</small><strong>{mealScore}</strong></div><span>{mealCopy.reference}<b>{formatNumber(mealReview.referenceCoverage * 100, locale, { maximumFractionDigits: 0 })}%</b></span></div><p className="coach-meal-headline">{mealReview.headline}</p><div className="coach-meal-reasons">{mealReview.reasons.slice(0, 3).map((reason) => <p key={reason}>{reason}</p>)}</div><AiSafetyNotice locale={locale} compact />{mealReview.clarification && <FoodClarificationControl locale={locale} clarification={mealReview.clarification} busy={busy} onAnswer={(answer) => void answerMealClarification(answer)} />}<div className="section-heading spaced"><span>{mealCopy.ingredients}</span></div><div className="coach-meal-items">{mealReview.items.map((item, index) => <div key={`${item.name}-${index}`}><FoodVisualThumb visual={item.visual || item.reference?.visual} name={item.name} locale={locale} /><input value={item.name} onChange={(event) => updateMealItem(index, "name", event.target.value)} /><label><input type="number" min="1" max="3000" value={Math.round(item.estimatedGrams)} onChange={(event) => updateMealItem(index, "estimatedGrams", Number(event.target.value))} /><span>g</span></label><CoachMealItemMacros item={item} locale={locale} copy={mealCopy} /></div>)}</div><label className="coach-meal-type"><span>{mealCopy.meal}</span><select value={mealType} onChange={(event) => setMealType(event.target.value as MealType)}><option value="Frühstück">{mealCopy.breakfast}</option><option value="Mittagessen">{mealCopy.lunch}</option><option value="Abendessen">{mealCopy.dinner}</option><option value="Snacks">{mealCopy.snacks}</option></select></label><button className="primary full" disabled={busy || Boolean(mealReview.clarification) || mealReview.items.some((item) => !item.name.trim() || item.estimatedGrams <= 0)} onClick={() => void confirmMeal()}>{busy ? <Loader2 className="spin" /> : <Check />}{mealCopy.confirm}</button></>}</AppSheet>}
   </section>
 }
 
@@ -1695,8 +2285,7 @@ function useNativeBackHandler(active: boolean, onBack: () => void, layer: Native
   }, [active, layer])
 }
 
-function MoreScreen({ session, data, copy: c, locale, healthRead, lastSync, message, syncing, pendingOperations, onSync, onConnect, onRefresh, onLogout }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; healthRead: NativeHealthReadState; lastSync: string; message: string; syncing: boolean; pendingOperations: number; onSync: () => void; onConnect: () => void; onRefresh: () => void; onLogout: () => void }) {
-  const foundation = getFoundationCopy(locale)
+function MoreScreen({ session, data, copy: c, locale, healthRead, lastSync, message, syncing, onSync, onConnect, onRefresh, onLogout }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; healthRead: NativeHealthReadState; lastSync: string; message: string; syncing: boolean; onSync: () => void; onConnect: () => void; onRefresh: () => void; onLogout: () => void }) {
   const [consentBusy, setConsentBusy] = useState(false)
   const permission = data?.device?.permission_status || {}
   const entries = Object.entries(permission)
@@ -1705,28 +2294,26 @@ function MoreScreen({ session, data, copy: c, locale, healthRead, lastSync, mess
   const connected = data?.device?.status === "connected" || granted > 0
   const syncOrRequestPermissions = permissionState === "granted" ? onSync : onConnect
   const provider = Capacitor.getPlatform() === "ios" ? "Apple Health" : "Health Connect"
-  const reading = healthRead.phase === "checking" || healthRead.phase === "requesting" || healthRead.phase === "reading" || healthRead.phase === "syncing"
-  const readBlocked = Boolean(healthRead.errorCode) || healthRead.phase === "empty" || healthRead.phase === "denied" || healthRead.phase === "unavailable" || healthRead.phase === "error"
-  const syncStatus = createSyncStatus({
-    phase: syncing || reading ? "syncing" : message === c.offline ? "offline" : healthRead.phase === "current" ? "current" : readBlocked ? "blocked" : connected ? "current" : entries.length ? "blocked" : "idle",
-    source: provider,
-    permission: permissionState as "not_requested" | "partial" | "granted" | "denied",
-    lastSyncedAt: healthRead.updatedAt || lastSync || undefined,
-    pendingOperations,
-    errorCode: healthSyncErrorCode(healthRead.errorCode),
+  const trustView = createNativeDevicesTrustView({
+    locale,
+    provider,
+    connected,
+    permissions: permission,
+    signals: data?.healthSignals || [],
+    healthRead,
+    syncing,
+    offline: typeof navigator !== "undefined" && !navigator.onLine,
+    usedSignalKeys: data?.truth.recommendation?.evidence.map((evidence) => evidence.signal) ?? [],
+    lastSyncedAt: data?.device?.last_sync_at || lastSync || null,
   })
-  if (!data?.healthConsent.granted) return <section className="screen"><DevicesProductHeader locale={locale} status={{ ...syncStatus, phase: "blocked", errorCode: "permission_required" }} onSync={() => undefined} /><HealthConsentGate locale={locale} busy={consentBusy} compact onGrant={async () => { setConsentBusy(true); try { await setMobileHealthConsent(session, true); onRefresh() } finally { setConsentBusy(false) } }} /><button className="account-action" onClick={onLogout}><LogOut />{c.logout}</button></section>
-  if (!data.wearableConsent.granted) return <section className="screen"><DevicesProductHeader locale={locale} status={{ ...syncStatus, phase: "blocked", errorCode: "permission_required" }} onSync={() => undefined} /><WearableConsentGate locale={locale} busy={consentBusy} compact onGrant={async () => { setConsentBusy(true); try { await setMobileWearableConsent(session, true); onRefresh() } finally { setConsentBusy(false) } }} /><button className="account-action" onClick={onLogout}><LogOut />{c.logout}</button></section>
+  const repairSignal = (action: "connect_health" | "grant_permission" | "sync_now" | "add_weight" | null) => {
+    if (action === "connect_health" || action === "grant_permission") onConnect()
+    else onSync()
+  }
+  if (!data?.healthConsent.granted) return <section className="screen devices-screen"><DevicesTrustPanel view={trustView} /><HealthConsentGate locale={locale} busy={consentBusy} compact onGrant={async () => { setConsentBusy(true); try { await setMobileHealthConsent(session, true); onRefresh() } finally { setConsentBusy(false) } }} /><button className="account-action" onClick={onLogout}><LogOut />{c.logout}</button></section>
+  if (!data.wearableConsent.granted) return <section className="screen devices-screen"><DevicesTrustPanel view={trustView} /><WearableConsentGate locale={locale} busy={consentBusy} compact onGrant={async () => { setConsentBusy(true); try { await setMobileWearableConsent(session, true); onRefresh() } finally { setConsentBusy(false) } }} /><button className="account-action" onClick={onLogout}><LogOut />{c.logout}</button></section>
   return <section className="screen">
-    <DevicesProductHeader locale={locale} status={syncStatus} onSync={syncOrRequestPermissions} />
-    {message && <p className="inline-status" role="status">{message === c.offline ? <CloudOff /> : message === c.denied || message === c.unavailable ? <Info /> : <Check />}{message}</p>}
-    <div className="section-heading spaced"><span>{c.signals}</span><small>{granted}/{Math.max(entries.length, 6)}</small></div>
-    <div className="signal-list">{healthSignalRows(c, locale).map(({ key, label, icon: Icon }) => {
-      const presentation = healthDiagnosticPresentation(healthRead.snapshot?.diagnostics[key], permission[key], locale)
-      return <div key={key} className={`signal-${presentation.tone}`}><Icon /><span>{label}</span><span className="signal-read-state"><strong>{presentation.label}</strong>{presentation.detail && <small>{presentation.detail}</small>}</span></div>
-    })}</div>
-    <div className="privacy-panel"><ShieldCheck /><div><strong>{c.dataHandling}</strong><p>{c.privacy}</p><span>{c.dailySummaries}</span></div></div>
-    <div className="shared-sync-center"><SyncCenter status={syncStatus} title={foundation.common.sync.title} labels={{ current: c.synced, syncing: c.syncing, offline: c.offline, blocked: c.denied, never: c.notRequested, pending: foundation.common.sync.queue, source: foundation.common.sync.source, permission: foundation.common.sync.permission, syncNow: c.sync, permissionValues: { granted: foundation.common.sync.granted, partial: foundation.common.sync.partial, denied: foundation.common.sync.denied, not_requested: foundation.common.sync.notRequested } }} onSync={syncOrRequestPermissions} /></div>
+    <DevicesTrustPanel view={trustView} onPrimary={syncOrRequestPermissions} onRepair={repairSignal} />
     <button className="account-action" onClick={onLogout}><LogOut />{c.logout}</button>
   </section>
 }
@@ -1950,13 +2537,13 @@ function mobileHealthSummary(signals: HealthSignalState[], c: Copy, locale: Loca
   const { sleepMinutes, hrvMs: hrv, restingHeartRate, averageHeartRate, steps, activeEnergyKcal: activeEnergy } = metrics
   const signalCount = countAvailableCurrentHealthSignals(signals, live)
   const headline = [
-    sleepMinutes !== null ? `${roundOne(sleepMinutes / 60)} h ${c.sleep}` : null,
-    hrv !== null ? `${roundOne(hrv)} ms ${c.hrv}` : null,
+    sleepMinutes !== null ? `${formatMetric(sleepMinutes / 60, "h", locale, { maximumFractionDigits: 1 })} ${c.sleep}` : null,
+    hrv !== null ? `${formatMetric(hrv, "ms", locale, { maximumFractionDigits: 0 })} ${c.hrv}` : null,
   ].filter((value): value is string => Boolean(value))
   const details = [
-    restingHeartRate !== null ? `${Math.round(restingHeartRate)} ${c.restingHeartRate}` : averageHeartRate !== null ? `${Math.round(averageHeartRate)} ${text.averageHeartRate}` : null,
-    steps !== null ? `${Math.round(steps).toLocaleString(locale)} ${c.steps}` : null,
-    activeEnergy !== null ? `${Math.round(activeEnergy)} ${c.activeEnergy}` : null,
+    restingHeartRate !== null ? `${formatMetric(restingHeartRate, "bpm", locale, { maximumFractionDigits: 0 })} ${c.restingHeartRate}` : averageHeartRate !== null ? `${formatMetric(averageHeartRate, "bpm", locale, { maximumFractionDigits: 0 })} ${text.averageHeartRate}` : null,
+    steps !== null ? `${formatMetric(steps, "steps", locale, { maximumFractionDigits: 0 })}` : null,
+    activeEnergy !== null ? `${formatMetric(activeEnergy, "kcal", locale, { maximumFractionDigits: 0 })} ${c.activeEnergy}` : null,
   ].filter((value): value is string => Boolean(value))
   return {
     title: headline.length ? headline.join(" / ") : signalCount > 0 ? text.activityAvailable : c.connectDecision,
@@ -1973,28 +2560,6 @@ function healthReadText(locale: Locale) {
   }[locale]
 }
 
-function healthSyncErrorCode(code?: string) {
-  if (!code) return undefined
-  if (code === "permission_denied") return "permission_required" as const
-  if (code === "provider_unavailable") return "provider_unavailable" as const
-  if (code === "offline" || code === "sync_failed") return "network_unavailable" as const
-  if (code === "upgrade_required") return "upgrade_required" as const
-  return "unknown" as const
-}
-
-function healthDiagnosticPresentation(diagnostic: NativeHealthSignalDiagnostic | undefined, permission: unknown, locale: Locale) {
-  const copy = {
-    de: { loaded: "Gelesen", records: "Datensätze", empty: "Keine Daten (24 h)", denied: "Berechtigung fehlt", timeout: "Zeitüberschreitung", error: "Lesefehler", granted: "Freigegeben", notRequested: "Nicht angefragt" },
-    en: { loaded: "Loaded", records: "records", empty: "No data (24 h)", denied: "Permission missing", timeout: "Timed out", error: "Read error", granted: "Allowed", notRequested: "Not requested" },
-    tr: { loaded: "Okundu", records: "kayıt", empty: "Veri yok (24 sa)", denied: "İzin eksik", timeout: "Zaman aşımı", error: "Okuma hatası", granted: "İzinli", notRequested: "İstenmedi" },
-  }[locale]
-  if (!diagnostic) return { tone: permission === "granted" ? "idle" : "empty", label: permission === "granted" ? copy.granted : copy.notRequested, detail: "" }
-  if (diagnostic.status === "loaded") return { tone: "allowed", label: copy.loaded, detail: `${diagnostic.recordCount} ${copy.records}` }
-  if (diagnostic.status === "empty") return { tone: "empty", label: copy.empty, detail: "" }
-  if (diagnostic.status === "denied") return { tone: "error", label: copy.denied, detail: "" }
-  if (diagnostic.status === "timeout") return { tone: "error", label: copy.timeout, detail: "" }
-  return { tone: "error", label: copy.error, detail: "" }
-}
 function capturedFoodLabel(locale: Locale) { return getFoundationCopy(locale).common.capturedMeal }
 function timeLabel(locale: Locale) { return getFoundationCopy(locale).common.time }
 function imageQualityLabel(locale: Locale, quality: string) {
@@ -2007,12 +2572,26 @@ function imageQualityLabel(locale: Locale, quality: string) {
 }
 function roundOne(value: number) { return Math.round(value * 10) / 10 }
 function formatTime(seconds: number) { return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.max(0, seconds % 60)).padStart(2, "0")}` }
-function aiFailureMessage(error: unknown, locale: Locale, fallback: string) {
+function aiFailureMessage(error: unknown, locale: Locale, fallback: string, plan?: "free" | "pro" | "ultra") {
   if (!isKryvioApiError(error)) return fallback
   const copy = {
     de: { consent: "Aktiviere zuerst die ausdrückliche Einwilligung für personalisierte Analysen.", limit: "Dein AI-Limit ist für diesen Zeitraum erreicht.", config: "Der AI-Dienst ist noch nicht vollständig konfiguriert.", timeout: "Die Analyse hat zu lange gedauert. Dein Foto wurde nicht gespeichert.", offline: "Keine Verbindung. AI-Aufrufe werden nicht automatisch wiederholt.", auth: "Deine Sitzung ist abgelaufen. Melde dich erneut an." },
     en: { consent: "Grant explicit consent before using personalized analysis.", limit: "Your AI limit has been reached for this period.", config: "The AI service is not fully configured yet.", timeout: "The analysis took too long. Your photo was not stored.", offline: "No connection. AI requests are not retried automatically.", auth: "Your session has expired. Sign in again." },
     tr: { consent: "Kişiselleştirilmiş analiz için önce açık izin ver.", limit: "Bu dönem için AI limitine ulaştın.", config: "AI hizmeti henüz tam yapılandırılmadı.", timeout: "Analiz çok uzun sürdü. Fotoğrafın saklanmadı.", offline: "Bağlantı yok. AI istekleri otomatik tekrarlanmaz.", auth: "Oturumun sona erdi. Yeniden giriş yap." },
+  }[locale]
+  if (error.serverCode === "ai_scan_limit_reached") return plan === "free" ? {
+    de: "Deine 3 kostenlosen Food Scans sind heute verwendet. Suche Lebensmittel, nutze den Barcode oder erfasse die Mahlzeit manuell.",
+    en: "You have used today's 3 free Food Scans. Search for food, use the barcode, or log the meal manually.",
+    tr: "Bugünkü 3 ücretsiz Food Scan hakkını kullandın. Yiyecek ara, barkodu kullan veya öğünü elle ekle.",
+  }[locale] : {
+    de: "Dein Food-Scan-Kontingent ist verwendet. Suche Lebensmittel, nutze den Barcode oder erfasse die Mahlzeit manuell.",
+    en: "Your Food Scan allowance is used. Search for food, use the barcode, or log the meal manually.",
+    tr: "Food Scan hakkın kullanıldı. Yiyecek ara, barkodu kullan veya öğünü elle ekle.",
+  }[locale]
+  if (error.serverCode === "fair_use_throttled") return {
+    de: "Food Scan wurde wegen ungewöhnlich hoher Anfragefrequenz vorübergehend gedrosselt. Normale persönliche Nutzung bleibt unbegrenzt.",
+    en: "Food Scan was temporarily throttled because of unusually high request frequency. Normal personal use remains unlimited.",
+    tr: "Olağandışı yüksek istek sıklığı nedeniyle Food Scan geçici olarak yavaşlatıldı. Normal kişisel kullanım sınırsız kalır.",
   }[locale]
   if (error.code === "health_consent_required") return copy.consent
   if (error.code === "limit_reached") return copy.limit
@@ -2021,6 +2600,15 @@ function aiFailureMessage(error: unknown, locale: Locale, fallback: string) {
   if (error.code === "offline") return copy.offline
   if (error.code === "unauthorized") return copy.auth
   return fallback
+}
+function hasSpecificAiFailureCopy(error: unknown) {
+  if (!isKryvioApiError(error)) return false
+  return error.code === "health_consent_required"
+    || error.code === "limit_reached"
+    || error.code === "configuration_missing"
+    || error.code === "unauthorized"
+    || error.serverCode === "ai_scan_limit_reached"
+    || error.serverCode === "fair_use_throttled"
 }
 function cameraFailureMessage(error: unknown, locale: Locale) {
   if (!(error instanceof Error)) return ""
@@ -2105,8 +2693,6 @@ function draftFromMealRow(meal: Record<string, any>) {
 function starterRoute(action: string) { return action === "connect_health" ? "/connect" : action === "check_in" ? "/dashboard?checkin=1" : action === "log_meal" ? "/nutrition" : "/workouts" }
 function normalizeDecisionAction(action: unknown): "nutrition" | "training" | "recovery" { return action === "nutrition" || action === "training" ? action : "recovery" }
 function hasRecipeMacros(recipe: Pick<RecipePreview, "calories" | "protein">) { return Number.isFinite(Number(recipe.calories)) && Number.isFinite(Number(recipe.protein)) }
-function healthSignalRows(c: Copy, locale: Locale): Array<{ key: NativeHealthSignal; label: string; icon: LucideIcon }> { return [{ key: "sleep", label: c.sleep, icon: Moon }, { key: "heartRateVariability", label: c.hrv, icon: HeartPulse }, { key: "restingHeartRate", label: c.restingHeartRate, icon: Activity }, { key: "heartRate", label: getFoundationCopy(locale).common.heartRate, icon: HeartPulse }, { key: "steps", label: c.steps, icon: Footprints }, { key: "calories", label: c.activeEnergy, icon: Utensils }, { key: "workouts", label: c.training, icon: Dumbbell }] }
-
 const mobileSafetyReasonCopy: Record<Locale, Record<string, string>> = {
   de: { safetyAffectedAreasExcluded: "Markierte Körperbereiche werden heute nicht belastet.", safetySharpSuddenPain: "Du hast stechenden oder plötzlich auftretenden Schmerz angegeben. Kryvio kann die Ursache nicht beurteilen.", safetySeverePain: "Du hast starke Beschwerden angegeben. Pausiere das Training und hole professionelle Einschätzung ein.", safetyWorseningPain: "Du hast zunehmende Beschwerden angegeben. Pausiere das Training und hole professionelle Einschätzung ein.", safetyAfterAccident: "Nach einem Sturz, Unfall oder plötzlichen Ereignis gibt Kryvio keine Trainingsanweisung.", safetyMovementRestricted: "Deine Angabe zur eingeschränkten Bewegung erfordert eine professionelle Einschätzung.", safetySwellingOrDeformity: "Starke Schwellung oder sichtbare Fehlstellung erfordert professionelle Einschätzung.", safetyNumbnessOrWeakness: "Taubheit oder neue Schwäche erfordert professionelle Einschätzung.", safetyChestPain: "Stoppe das Training. Bei akuten oder schweren Brustschmerzen kontaktiere den örtlichen Notruf.", safetyShortnessOfBreath: "Stoppe das Training. Bei akuter oder schwerer Atemnot kontaktiere den örtlichen Notruf.", safetyFainting: "Stoppe das Training und kontaktiere den örtlichen Notruf.", safetySevereDizziness: "Stoppe das Training. Bei akutem oder schwerem Schwindel kontaktiere den örtlichen Notruf.", safetyNeurologicalSymptoms: "Stoppe das Training. Bei akuten oder schweren neurologischen Beschwerden kontaktiere den örtlichen Notruf.", safetyOtherAcuteSymptom: "Diese akute Angabe liegt außerhalb des Fitnessbereichs von Kryvio." },
   en: { safetyAffectedAreasExcluded: "Selected body areas will not be loaded today.", safetySharpSuddenPain: "You reported sharp or sudden pain. Kryvio cannot assess its cause.", safetySeverePain: "You reported severe discomfort. Pause training and seek professional assessment.", safetyWorseningPain: "You reported worsening discomfort. Pause training and seek professional assessment.", safetyAfterAccident: "Kryvio does not give training instructions after a fall, accident, or sudden event.", safetyMovementRestricted: "Your restricted movement requires professional assessment.", safetySwellingOrDeformity: "Severe swelling or visible deformity requires professional assessment.", safetyNumbnessOrWeakness: "Numbness or new weakness requires professional assessment.", safetyChestPain: "Stop training. Contact local emergency services for acute or severe chest pain.", safetyShortnessOfBreath: "Stop training. Contact local emergency services for acute or severe shortness of breath.", safetyFainting: "Stop training and contact local emergency services.", safetySevereDizziness: "Stop training. Contact local emergency services for acute or severe dizziness.", safetyNeurologicalSymptoms: "Stop training. Contact local emergency services for acute or severe neurological symptoms.", safetyOtherAcuteSymptom: "This acute symptom is outside Kryvio's fitness scope." },

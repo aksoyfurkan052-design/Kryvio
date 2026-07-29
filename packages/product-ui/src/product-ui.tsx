@@ -7,7 +7,7 @@ export function TitaniumLogo({ compact = false }: { compact?: boolean }) {
 }
 
 export function ScreenTransition({ transitionKey, children, className = "" }: { transitionKey: string; children: ReactNode; className?: string }) {
-  return <div key={transitionKey} className={`kui-screen-transition ${className}`.trim()}>{children}</div>
+  return <div key={transitionKey} className={`kui-screen-transition ${className}`.trim()} data-content-key={transitionKey}>{children}</div>
 }
 
 const introCopy = {

@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { CalibrationFlow, LegalAcceptanceGate } from "@kryvio/product-ui"
-import { createDefaultOnboardingDraft, hasCompleteCalibration, type LegalGateState, type OnboardingDraft } from "@kryvio/core"
+import { createDefaultOnboardingDraft, createOnboardingResumeSnapshot, hasCompleteCalibration, parseOnboardingResumeSnapshot, type LegalGateState, type OnboardingDraft, type OnboardingResumeSnapshot } from "@kryvio/core"
 import { useFitCore } from "@/components/providers/FitCoreProvider"
 import { LandingPage } from "@/components/landing/LandingPage"
 import { captureProductEvent } from "@/lib/analytics"
+import { t } from "@/lib/i18n"
 
 export function HomeScreen() {
   const { state, authStatus, liveMode, ready, planStatus } = useFitCore()
@@ -38,7 +39,7 @@ function Onboarding() {
   const { state, session, reloadLiveData } = useFitCore()
   const router = useRouter()
   const locale = state.settings.locale
-  const [initial, setInitial] = useState<OnboardingDraft | null>(null)
+  const [initial, setInitial] = useState<OnboardingResumeSnapshot | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [legal, setLegal] = useState<LegalGateState | null>(null)
@@ -48,11 +49,11 @@ function Onboarding() {
 
   useEffect(() => {
     const fallback = createDefaultOnboardingDraft(locale, state.user as unknown as Record<string, unknown>)
-    if (!storageKey) { setInitial(fallback); return }
+    if (!storageKey) { setInitial(createOnboardingResumeSnapshot(fallback, 0)); return }
     try {
       const saved = window.localStorage.getItem(storageKey)
-      setInitial(saved ? { ...fallback, ...JSON.parse(saved), locale } : fallback)
-    } catch { setInitial(fallback) }
+      setInitial(saved ? parseOnboardingResumeSnapshot(JSON.parse(saved), fallback, locale) : createOnboardingResumeSnapshot(fallback, 0))
+    } catch { setInitial(createOnboardingResumeSnapshot(fallback, 0)) }
   }, [locale, state.user, storageKey])
 
   useEffect(() => {
@@ -68,9 +69,9 @@ function Onboarding() {
     return () => controller.abort()
   }, [session?.access_token])
 
-  const persistDraft = useCallback((draft: OnboardingDraft) => {
+  const persistProgress = useCallback((draft: OnboardingDraft, step: number) => {
     if (!storageKey) return
-    window.localStorage.setItem(storageKey, JSON.stringify(draft))
+    window.localStorage.setItem(storageKey, JSON.stringify(createOnboardingResumeSnapshot(draft, step)))
   }, [storageKey])
 
   async function complete(draft: OnboardingDraft) {
@@ -113,7 +114,7 @@ function Onboarding() {
 
   if (!initial || !legal) return <EntryRedirect />
   if (legal.required) return <LegalAcceptanceGate locale={locale} state={legal} busy={legalBusy} error={legalError} onAccept={acceptLegal} />
-  return <CalibrationFlow locale={locale} initial={initial} busy={busy} error={error} onDraftChange={persistDraft} onComplete={(draft) => void complete(draft)} />
+  return <CalibrationFlow locale={locale} initial={initial.draft} initialStep={initial.step} busy={busy} error={error} onProgressChange={persistProgress} onComplete={(draft) => void complete(draft)} />
 }
 
 function EntryRedirect() {
@@ -121,9 +122,9 @@ function EntryRedirect() {
 }
 
 function onboardingErrorMessage(locale: "de" | "en" | "tr", code: string) {
-  if (code === "invalid_calibration") return locale === "de" ? "Prüfe die markierten Angaben. Mindestens ein Wert ist unvollständig oder außerhalb des erlaubten Bereichs." : locale === "tr" ? "İşaretli bilgileri kontrol et. En az bir değer eksik veya izin verilen aralığın dışında." : "Check the highlighted details. At least one value is incomplete or outside the allowed range."
-  if (code === "unauthorized") return locale === "de" ? "Deine Sitzung ist abgelaufen. Melde dich erneut an und versuche es noch einmal." : locale === "tr" ? "Oturumun sona erdi. Tekrar giriş yap ve yeniden dene." : "Your session expired. Sign in again and retry."
-  if (code === "timeout") return locale === "de" ? "Das Speichern dauert zu lange. Deine Eingaben bleiben erhalten; versuche es erneut." : locale === "tr" ? "Kaydetme çok uzun sürüyor. Girdilerin korundu; tekrar dene." : "Saving is taking too long. Your answers are preserved; try again."
-  if (code === "service_unavailable") return locale === "de" ? "Der Kalibrierungsdienst ist gerade nicht erreichbar. Versuche es in Kürze erneut." : locale === "tr" ? "Kalibrasyon hizmetine şu anda ulaşılamıyor. Kısa süre sonra tekrar dene." : "The calibration service is temporarily unavailable. Try again shortly."
-  return locale === "de" ? "Kalibrierung konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten." : locale === "tr" ? "Kalibrasyon kaydedilemedi. Girdilerin korundu." : "Calibration could not be saved. Your answers are preserved."
+  if (code === "invalid_calibration") return t(locale, "onboardingInvalid")
+  if (code === "unauthorized") return t(locale, "onboardingUnauthorized")
+  if (code === "timeout") return t(locale, "onboardingTimeout")
+  if (code === "service_unavailable") return t(locale, "onboardingServiceUnavailable")
+  return t(locale, "onboardingSaveFailed")
 }

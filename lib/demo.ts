@@ -22,15 +22,6 @@ export const microGoals: MicroNutrients = {
   omega3: 1.6,
 }
 
-export const foodDatabase = [
-  { name: "Protein Skyr Bowl", barcode: "900000000001", brand: "Kryvio Demo", meal: "Frühstück", grams: 350, source: "quick_add", calories: 420, protein: 50, carbs: 43, fat: 7, fiber: 6, sugar: 14, salt: 0.3, micros: { vitaminD: 1, vitaminB12: 1.2, iron: 1, magnesium: 55, calcium: 380, potassium: 520, zinc: 2, omega3: 0.2 } },
-  { name: "Chicken Rice Box", barcode: "900000000002", brand: "Kryvio Demo", meal: "Mittagessen", grams: 450, source: "quick_add", calories: 650, protein: 58, carbs: 76, fat: 12, fiber: 5, sugar: 4, salt: 1.1, micros: { vitaminD: 0, vitaminB12: 0.8, iron: 3, magnesium: 90, calcium: 90, potassium: 700, zinc: 4, omega3: 0.1 } },
-  { name: "Tuna Wrap", barcode: "900000000003", brand: "Global Demo", meal: "Abendessen", grams: 380, source: "quick_add", calories: 540, protein: 42, carbs: 55, fat: 15, fiber: 8, sugar: 5, salt: 1.4, micros: { vitaminD: 3, vitaminB12: 2.8, iron: 2, magnesium: 70, calcium: 130, potassium: 640, zinc: 2, omega3: 1.1 } },
-  { name: "Whey Banana Shake", barcode: "900000000004", brand: "Post Workout", meal: "Snacks", grams: 330, source: "quick_add", calories: 310, protein: 34, carbs: 31, fat: 5, fiber: 4, sugar: 20, salt: 0.2, micros: { vitaminD: 0.5, vitaminB12: 0.7, iron: 0.6, magnesium: 75, calcium: 260, potassium: 540, zinc: 1.5, omega3: 0 } },
-  { name: "Egg Rice Halal Box", barcode: "869000000021", brand: "Global Halal", meal: "Mittagessen", grams: 450, source: "quick_add", calories: 610, protein: 37, carbs: 72, fat: 18, fiber: 4, sugar: 3, salt: 1.0, micros: { vitaminD: 2, vitaminB12: 2, iron: 4, magnesium: 85, calcium: 120, potassium: 610, zinc: 3, omega3: 0.2 } },
-  { name: "Oat Protein Cup", barcode: "400000000011", brand: "EU Demo", meal: "Frühstück", grams: 350, source: "quick_add", calories: 480, protein: 32, carbs: 62, fat: 11, fiber: 10, sugar: 9, salt: 0.4, micros: { vitaminD: 1, vitaminB12: 0.5, iron: 4, magnesium: 135, calcium: 240, potassium: 620, zinc: 3, omega3: 0.5 } },
-] as const
-
 export const workoutTemplates = [
   {
     id: "tpl-fullbody-a",

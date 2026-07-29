@@ -6,6 +6,7 @@ import {
   formatRelativeAge,
   formatTime,
   hourAt,
+  localizedWorkoutName,
   normalizeRecommendationCandidate,
   type DashboardViewModel,
   type HealthSignalState,
@@ -15,6 +16,7 @@ import {
   type RankedRecommendation,
   type RecommendationEvidence,
   type TrustConfidenceLevel,
+  type WorkoutDisplayMetadata,
 } from "@kryvio/core"
 import { dailyCopy, type DayPeriod } from "./daily-copy"
 import { buildReadinessMeterView, type ReadinessMeterViewModel } from "./readiness-meter"
@@ -32,6 +34,7 @@ export interface BriefingReceipt {
 }
 
 export type BriefingLaunchReason = "automatic" | "notification" | "explicit"
+export type BriefingPresentationMode = "full" | "compact" | "update"
 
 export interface DailyDecisionViewModel {
   source: "product_truth" | "repair_state"
@@ -59,12 +62,14 @@ export interface EvidenceRowViewModel {
 export interface DecisionEvidenceViewModel {
   recommendationId: string | null
   recommendationVersion: string
+  category: DailyDecisionViewModel["category"]
   title: string
   reason: string
   confidence: TrustConfidenceLevel
   confidenceLabel: string
   generatedAt: string
   evidence: EvidenceRowViewModel[]
+  unused: EvidenceRowViewModel[]
   missing: EvidenceRowViewModel[]
   permissionAttention: number
   availableSignals: number
@@ -102,6 +107,8 @@ export interface PreparedActivityViewModel {
 export interface BriefingPreparationStepViewModel {
   id: "health" | "recovery" | "checkin" | "nutrition" | "training" | "decision"
   label: string
+  state: "complete" | "attention"
+  detail: string | null
 }
 
 export interface DailyIntelligenceViewModel {
@@ -111,6 +118,7 @@ export interface DailyIntelligenceViewModel {
   greeting: string
   decision: DailyDecisionViewModel
   readiness: ReadinessSummaryViewModel
+  recoveryHero: RecoveryHeroViewModel
   evidence: DecisionEvidenceViewModel
   recoveryDrivers: EvidenceRowViewModel[]
   dailyPlan: DailyPlanRowViewModel[]
@@ -123,9 +131,20 @@ export interface DailyIntelligenceViewModel {
   lastUpdatedAt: string
 }
 
+export interface RecoveryHeroViewModel {
+  recommendationTitle: string
+  recommendationReason: string
+  actionLabel: string | null
+  route: string | null
+  usesDailyDecision: boolean
+}
+
 export interface BuildDailyIntelligenceInput {
   truth: ProductTruthSnapshot
+  presentationLocale?: ProductLocale
   dashboard?: DashboardViewModel | null
+  workoutTemplates?: WorkoutDisplayMetadata[]
+  workoutDisplayLocale?: ProductLocale
   supplements?: { completed: number; total: number }
   intelligenceActivity?: IntelligenceActivityItem[]
   now?: Date | string | number
@@ -177,6 +196,18 @@ export function createBriefingReceipt(input: {
   }
 }
 
+export function resolveBriefingPresentationMode(input: {
+  dayKey: string
+  receipt: BriefingReceipt | null
+  significantPreparation: boolean
+}): BriefingPresentationMode {
+  if (input.significantPreparation) return "update"
+  const seenToday = input.receipt?.briefingVersion === MORNING_BRIEFING_VERSION
+    && input.receipt.dayKey === input.dayKey
+    && Boolean(input.receipt.viewedAt || input.receipt.skippedAt)
+  return seenToday ? "compact" : "full"
+}
+
 export function shouldPresentBriefing(input: {
   reason: BriefingLaunchReason
   enabled: boolean
@@ -210,7 +241,8 @@ export function hasUnseenBriefingPreparation(items: PreparedActivityViewModel[],
 
 export function buildDailyIntelligenceView(input: BuildDailyIntelligenceInput): DailyIntelligenceViewModel {
   const { truth } = input
-  const locale = truth.locale
+  const locale = input.presentationLocale ?? truth.locale
+  const workoutDisplayLocale = input.workoutDisplayLocale ?? locale
   const c = dailyCopy(locale)
   const now = input.now ?? truth.lastUpdatedAt
   const period = dayPeriod(now, truth.dayContext.timeZone)
@@ -227,6 +259,12 @@ export function buildDailyIntelligenceView(input: BuildDailyIntelligenceInput): 
     : readiness.confidence
   const decision = buildDecision(locale, truth, recommendation)
   const decisionEvidence = buildEvidence(locale, truth, recommendation, decision, confidence.level)
+  const readinessView = buildReadinessMeterView({
+    readiness,
+    locale,
+    confidence: confidence.level,
+    updatedAt: truth.lastUpdatedAt,
+  })
   const priority = prioritizeTodaySignals(truth.importantSignals, 3, recommendation)
   const adaptiveExperience = truth.capabilities.recommendationEvidence
   const questionAvailable = !truth.currentCheckin
@@ -239,15 +277,11 @@ export function buildDailyIntelligenceView(input: BuildDailyIntelligenceInput): 
     period,
     greeting: c.greetings[period](firstName),
     decision,
-    readiness: buildReadinessMeterView({
-      readiness,
-      locale,
-      confidence: confidence.level,
-      updatedAt: truth.lastUpdatedAt,
-    }),
+    readiness: readinessView,
+    recoveryHero: buildRecoveryHeroView(locale, decision, readinessView),
     evidence: decisionEvidence,
-    recoveryDrivers: buildRecoveryDrivers(decisionEvidence),
-    dailyPlan: buildDailyPlan(locale, truth, input.dashboard, input.supplements),
+    recoveryDrivers: buildRecoveryDrivers(locale, truth),
+    dailyPlan: buildDailyPlan(workoutDisplayLocale, truth, input.dashboard, input.workoutTemplates, input.supplements),
     primarySignals: priority.primary.map((signal) => signalView(locale, signal)),
     secondarySignals: priority.secondary.map((signal) => signalView(locale, signal)),
     prepared: adaptiveExperience ? buildPrepared(locale, truth, input.intelligenceActivity ?? []) : [],
@@ -258,27 +292,48 @@ export function buildDailyIntelligenceView(input: BuildDailyIntelligenceInput): 
   }
 }
 
-function buildRecoveryDrivers(evidence: DecisionEvidenceViewModel) {
-  const rows = [...evidence.missing, ...evidence.evidence]
-  const seen = new Set<string>()
-  return rows
-    .filter((row) => {
-      if (seen.has(row.key)) return false
-      seen.add(row.key)
-      return true
-    })
-    .map((row, index) => ({ row, index }))
-    .sort((left, right) => recoveryDriverRank(left.row) - recoveryDriverRank(right.row) || left.index - right.index)
-    .slice(0, 4)
-    .map(({ row }) => row)
+function buildRecoveryHeroView(locale: ProductLocale, decision: DailyDecisionViewModel, readiness: ReadinessSummaryViewModel): RecoveryHeroViewModel {
+  const decisionAppliesToRecovery = decision.category === "recovery"
+    || decision.category === "training"
+    || decision.category === "data"
+    || decision.category === "safety"
+  const recoveryAction = dailyCopy(locale).recoveryActions[readiness.visualZone]
+
+  return {
+    recommendationTitle: decisionAppliesToRecovery ? decision.title : recoveryAction,
+    recommendationReason: decisionAppliesToRecovery ? decision.reason : readiness.guidance,
+    actionLabel: decisionAppliesToRecovery ? decision.actionLabel : null,
+    route: decisionAppliesToRecovery ? decision.route : null,
+    usesDailyDecision: decisionAppliesToRecovery,
+  }
 }
 
-function recoveryDriverRank(row: EvidenceRowViewModel) {
-  if (row.status === "missing" && row.repairAction) return 0
-  if (row.status === "missing") return 1
-  if (row.status === "limiting") return 2
-  if (row.status === "supporting") return 3
-  return 4
+function buildRecoveryDrivers(locale: ProductLocale, truth: ProductTruthSnapshot): EvidenceRowViewModel[] {
+  const byKey = new Map(truth.importantSignals.map((signal) => [signal.key, signal]))
+  const orderedKeys: HealthSignalState["key"][] = ["sleep", "hrv", "restingHeartRate", "workouts"]
+
+  return orderedKeys
+    .map((key) => byKey.get(key))
+    .filter((signal): signal is HealthSignalState => Boolean(signal))
+    .map((signal) => recoveryDriverRow(locale, signal))
+    .slice(0, 4)
+}
+
+function recoveryDriverRow(locale: ProductLocale, signal: HealthSignalState): EvidenceRowViewModel {
+  const c = dailyCopy(locale)
+  const missing = signal.status === "missing" || signal.status === "permission_required" || signal.status === "error"
+  return {
+    key: signal.key,
+    label: signalLabel(locale, signal.key),
+    value: formatHealthSignal(locale, signal),
+    detail: [
+      c.signalStatus[signal.status],
+      signal.ageHours === null ? "" : formatRelativeAge(signal.ageHours, locale),
+      signal.source ? evidenceSourceLabel(locale, signal.source) : "",
+    ].filter(Boolean).join(" / "),
+    status: missing ? "missing" : signal.status === "current" ? "supporting" : "neutral",
+    repairAction: signal.repairAction,
+  }
 }
 
 function dayPeriod(value: Date | string | number, timeZone: string): DayPeriod {
@@ -413,15 +468,24 @@ function buildEvidence(locale: ProductLocale, truth: ProductTruthSnapshot, recom
       repairAction: health?.repairAction ?? (key === "sleep" || key === "hrv" || key === "restingHeartRate" ? "connect_health" : null),
     }
   })
+  const canonicalKeys = new Set([...evidence, ...missing].map((row) => row.key))
+  const unused = recommendation && evidence.length > 0
+    ? truth.importantSignals
+        .filter((signal) => !canonicalKeys.has(signal.key) && (signal.status === "current" || signal.status === "stale"))
+        .map((signal) => unusedEvidenceRow(locale, signal))
+        .slice(0, 3)
+    : []
   return {
     recommendationId: decision.recommendationId,
     recommendationVersion: decision.recommendationVersion,
+    category: decision.category,
     title: decision.title,
     reason: decision.reason,
     confidence,
     confidenceLabel: c.confidenceLevels[confidence],
     generatedAt: decision.generatedAt ? formatTime(decision.generatedAt, locale) : formatTime(truth.lastUpdatedAt, locale),
     evidence,
+    unused,
     missing,
     permissionAttention: truth.connectionState.permissionRequiredSignals,
     availableSignals: truth.connectionState.currentSignals + truth.connectionState.staleSignals,
@@ -440,6 +504,22 @@ function evidenceRow(locale: ProductLocale, evidence: RecommendationEvidence, he
   }
 }
 
+function unusedEvidenceRow(locale: ProductLocale, signal: HealthSignalState): EvidenceRowViewModel {
+  const c = dailyCopy(locale)
+  return {
+    key: signal.key,
+    label: signalLabel(locale, signal.key),
+    value: formatHealthSignal(locale, signal),
+    detail: [
+      c.signalStatus[signal.status],
+      signal.ageHours === null ? "" : formatRelativeAge(signal.ageHours, locale),
+      signal.source ? evidenceSourceLabel(locale, signal.source) : "",
+    ].filter(Boolean).join(" / "),
+    status: "neutral",
+    repairAction: null,
+  }
+}
+
 function evidenceValue(locale: ProductLocale, evidence: RecommendationEvidence) {
   if (evidence.value === null) return dailyCopy(locale).signalStatus.missing
   if (evidence.signal === "sleep") return formatSleepDuration(evidence.value, locale)
@@ -452,7 +532,7 @@ function evidenceValue(locale: ProductLocale, evidence: RecommendationEvidence) 
   return formatNumber(evidence.value, locale, { maximumFractionDigits: 1 })
 }
 
-function buildDailyPlan(locale: ProductLocale, truth: ProductTruthSnapshot, dashboard?: DashboardViewModel | null, supplements?: { completed: number; total: number }): DailyPlanRowViewModel[] {
+function buildDailyPlan(locale: ProductLocale, truth: ProductTruthSnapshot, dashboard?: DashboardViewModel | null, workoutTemplates?: WorkoutDisplayMetadata[], supplements?: { completed: number; total: number }): DailyPlanRowViewModel[] {
   const c = dailyCopy(locale)
   const rows: DailyPlanRowViewModel[] = []
   const nutrition = truth.nutritionToday
@@ -471,7 +551,12 @@ function buildDailyPlan(locale: ProductLocale, truth: ProductTruthSnapshot, dash
     tone: nutrition.consumed.calories > 0 ? "current" : "attention",
   })
   const adjustmentCount = truth.planAdjustments.filter((item) => item.area === "workout_volume" || item.area === "workout_intensity" || item.area === "exercise" || item.area === "mobility").length
-  const workoutName = typeof truth.currentWorkout?.name === "string" ? truth.currentWorkout.name : dashboard?.nextWorkout?.name ?? null
+  const nextWorkout = dashboard?.nextWorkout
+  const nextTemplate = nextWorkout
+    ? workoutTemplates?.find((template) => String(template.id ?? "") === nextWorkout.id)
+    : null
+  const workoutDisplaySource = truth.currentWorkout ?? nextTemplate ?? nextWorkout
+  const workoutName = workoutDisplaySource ? localizedWorkoutName(workoutDisplaySource, locale) : null
   rows.push({
     id: "training",
     label: c.plan.training,
@@ -588,12 +673,32 @@ function withinDay(value: string, start: string, end: string) {
 function buildPreparationSteps(locale: ProductLocale, truth: ProductTruthSnapshot, dashboard?: DashboardViewModel | null): BriefingPreparationStepViewModel[] {
   const c = dailyCopy(locale)
   const steps: BriefingPreparationStepViewModel[] = []
-  if (truth.connectionState.signalCount > 0 || truth.connectionState.sync.length > 0) steps.push({ id: "health", label: c.preparation.health })
-  if (truth.readiness) steps.push({ id: "recovery", label: c.preparation.recovery })
-  if (truth.currentCheckin) steps.push({ id: "checkin", label: c.preparation.checkin })
-  if (truth.nutritionToday) steps.push({ id: "nutrition", label: c.preparation.nutrition })
-  if (truth.currentWorkout || dashboard?.nextWorkout) steps.push({ id: "training", label: c.preparation.training })
-  if (truth.recommendation) steps.push({ id: "decision", label: c.preparation.decision })
+  if (truth.connectionState.signalCount > 0 || truth.connectionState.sync.length > 0) {
+    const status = truth.connectionState.status
+    const detail = status === "partial" || status === "stale"
+      ? c.staleTitle
+      : status === "missing"
+        ? c.signalStatus.missing
+        : status === "permission_required"
+          ? c.signalStatus.permission_required
+          : status === "error"
+            ? c.signalStatus.error
+            : null
+    steps.push({ id: "health", label: c.preparation.health, state: status === "current" ? "complete" : "attention", detail })
+  }
+  if (truth.readiness) {
+    const needsAttention = truth.readiness.insufficientData || truth.readiness.freshness === "stale" || truth.readiness.freshness === "missing"
+    const detail = truth.readiness.freshness === "stale"
+      ? c.signalStatus.stale
+      : needsAttention
+        ? c.readinessMeter.moreDataRequired
+        : null
+    steps.push({ id: "recovery", label: c.preparation.recovery, state: needsAttention ? "attention" : "complete", detail })
+  }
+  if (truth.currentCheckin) steps.push({ id: "checkin", label: c.preparation.checkin, state: "complete", detail: null })
+  if (truth.nutritionToday) steps.push({ id: "nutrition", label: c.preparation.nutrition, state: "complete", detail: null })
+  if (truth.currentWorkout || dashboard?.nextWorkout) steps.push({ id: "training", label: c.preparation.training, state: "complete", detail: null })
+  if (truth.recommendation) steps.push({ id: "decision", label: c.preparation.decision, state: "complete", detail: null })
   return steps
 }
 

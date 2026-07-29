@@ -2,13 +2,16 @@ import type { ReactNode } from "react"
 import { Activity, ArrowRight, Check, ChevronRight, HeartPulse, Info, RefreshCw, Search, ShieldCheck } from "lucide-react"
 import { createReadinessView, formatMetric, formatNumber, scoreRangeLabel, type CalibrationProgress, type EnergyExpenditureState, type NutritionTodayV4, type ProductLocale, type RecoveryStateV2, type SyncStatus } from "@kryvio/core"
 import { productCopy } from "./copy"
-import { NutrientIcon, NutritionIntelligence } from "./nutrition-intelligence"
 import { KryvioGlyph } from "./icons"
 import { AiSafetyNotice, RecoverySafetyNotice } from "./trust"
-import { MacroBar, MetricRing } from "./data-viz"
+import { MacroBar } from "./data-viz"
+import { PrimaryButton, SecondaryButton } from "./foundation"
 import { confidenceLabel } from "./trust-display"
 import { buildReadinessMeterView } from "./readiness-meter"
 import { ReadinessCompact } from "./readiness-meter-view"
+import { CoachHomeSummary } from "./coach-experience"
+import type { CoachExperienceViewModel } from "./coach-view"
+import type { DailyPlanRowViewModel } from "./daily-intelligence"
 
 export type ProductAction = { label: string; title: string; body: string; icon: "health" | "nutrition" | "training" | "routine"; state?: "ready" | "loading" | "empty" | "error"; onClick: () => void }
 
@@ -43,22 +46,62 @@ export function NutritionProductHeader({ locale, calories, caloriesTarget = 0, p
   const c = productCopy(locale)
   const consumed = nutritionToday?.consumed
   const targets = nutritionToday?.targets
-  return <section className="kui-screen kui-product-header"><ProductIntro eyebrow={c.nutritionEyebrow} icon={<KryvioGlyph name="nutrition" size={22} />} title={c.foodTitle} body={c.foodBody} /><div className="kui-nutrition-overview"><MetricRing locale={locale} value={calories} target={caloriesTarget} label={c.calories} unit="kcal"><small>{formatNumber(Math.max(0, caloriesTarget - calories), locale, { maximumFractionDigits: 0 })} {c.remaining}</small></MetricRing><div className="kui-nutrition-overview-side"><div className="kui-meal-count"><KryvioGlyph name="nutrition" size={22} /><span><small>{c.meals}</small><strong>{mealCount}</strong></span></div><div className="kui-macro-stack"><MacroBar locale={locale} label={c.protein} value={protein} target={proteinTarget} tone="protein" icon={<NutrientIcon nutrient="protein" size={18} />} /><MacroBar locale={locale} label={c.fat} value={consumed?.fat ?? 0} target={targets?.fat ?? 0} tone="fat" icon={<NutrientIcon nutrient="fat" size={18} />} /><MacroBar locale={locale} label={c.carbs} value={consumed?.carbs ?? 0} target={targets?.carbs ?? 0} tone="carbs" icon={<NutrientIcon nutrient="carbs" size={18} />} /></div></div></div><div className="kui-feature-actions"><FeatureButton primary icon={<KryvioGlyph name="scan" size={26} />} title={c.scan} onClick={onFoodScan} /><FeatureButton icon={<KryvioGlyph name="barcode" size={26} />} title={c.barcode} onClick={onBarcode} /><FeatureButton icon={<Search />} title={c.search} onClick={onSearch} /></div>{nutritionToday && <NutritionIntelligence locale={locale} today={nutritionToday} />}</section>
+  const hasCaloriesTarget = (targets?.calories ?? caloriesTarget) > 0
+  const caloriesRemaining = nutritionToday && hasCaloriesTarget ? nutritionToday.remaining.calories : null
+  const proteinRemaining = nutritionToday && (targets?.protein ?? proteinTarget) > 0 ? nutritionToday.remaining.protein : null
+  const resolvedTargets = {
+    protein: targets?.protein ?? proteinTarget,
+    carbs: targets?.carbs ?? 0,
+    fat: targets?.fat ?? 0,
+  }
+  const hasLoggedNutrition = mealCount > 0 || Boolean(consumed && (consumed.calories > 0 || consumed.protein > 0 || consumed.carbs > 0 || consumed.fat > 0))
+  const hasSecondaryMacroTarget = resolvedTargets.carbs > 0 || resolvedTargets.fat > 0
+  return <section className="kui-screen kui-product-header kui-nutrition-header">
+    <ProductIntro eyebrow={c.nutritionEyebrow} icon={<KryvioGlyph name="nutrition" size={20} />} title={c.foodTitle} />
+    <section className="kui-nutrition-focus" aria-label={c.foodTitle}>
+      <div className="kui-nutrition-focus-metric">
+        <small>{caloriesRemaining !== null ? `${c.calories} ${c.remaining}` : calories > 0 ? `${c.calories} ${c.logged}` : c.nutritionTargetMissing}</small>
+        <strong>{caloriesRemaining === null && calories <= 0 ? "—" : formatNumber(caloriesRemaining ?? calories, locale, { maximumFractionDigits: 0 })}{(caloriesRemaining !== null || calories > 0) && <span>{"\u00A0"}kcal</span>}</strong>
+        <div className="kui-nutrition-protein-status">
+          <small>{c.protein}</small>
+          <strong>{proteinRemaining === null && protein <= 0 ? "—" : formatNumber(proteinRemaining ?? protein, locale, { maximumFractionDigits: 1 })}{(proteinRemaining !== null || protein > 0) && <span>{"\u00A0"}g {proteinRemaining !== null ? c.remaining : c.logged}</span>}</strong>
+        </div>
+      </div>
+      {hasLoggedNutrition && (resolvedTargets.protein > 0 || hasSecondaryMacroTarget) && <div className="kui-nutrition-macro-summary" aria-label={`${c.protein}, ${c.carbs}, ${c.fat}`}>
+        {resolvedTargets.protein > 0 && <div className="kui-nutrition-protein-progress"><MacroBar locale={locale} label={c.protein} value={protein} target={resolvedTargets.protein} tone="protein" /></div>}
+        {hasSecondaryMacroTarget && <div className="kui-nutrition-secondary-macros">
+          {resolvedTargets.carbs > 0 && <MacroBar locale={locale} label={c.carbs} value={consumed?.carbs ?? 0} target={resolvedTargets.carbs} tone="carbs" />}
+          {resolvedTargets.fat > 0 && <MacroBar locale={locale} label={c.fat} value={consumed?.fat ?? 0} target={resolvedTargets.fat} tone="fat" />}
+        </div>}
+      </div>}
+    </section>
+    {!hasLoggedNutrition && <div className="kui-nutrition-empty-copy" role="status"><strong>{c.nutritionEmptyTitle}</strong><p>{c.nutritionEmptyBody}</p></div>}
+    <div className="kui-nutrition-capture-actions">
+      <PrimaryButton type="button" className="kui-nutrition-primary-action" onClick={onFoodScan}><KryvioGlyph name="scan" size={22} /><span>{c.scan}</span><ArrowRight /></PrimaryButton>
+      <div className="kui-nutrition-secondary-actions"><SecondaryButton type="button" onClick={onBarcode}><KryvioGlyph name="barcode" size={20} /><span>{c.barcode}</span></SecondaryButton><SecondaryButton type="button" onClick={onSearch}><Search /><span>{c.search}</span></SecondaryButton></div>
+    </div>
+  </section>
 }
 
 export function TrainingProductHeader({ locale, view, recommendation, recoveryLabel, actionLabel, onView, onStart }: { locale: ProductLocale; view: "today" | "plans" | "history"; recommendation?: { name: string; body: string } | null; recoveryLabel: string; actionLabel?: string; onView: (view: "today" | "plans" | "history") => void; onStart: () => void }) {
   const c = productCopy(locale)
-  return <section className="kui-screen kui-product-header"><ProductIntro eyebrow={c.trainingEyebrow} icon={<KryvioGlyph name="training" size={22} />} title={c.trainingTitle} body={c.trainingBody} /><div className="kui-tabs">{(["today", "plans", "history"] as const).map((item) => <button className={view === item ? "active" : ""} onClick={() => onView(item)} key={item}>{c[item]}</button>)}</div><div className="kui-recommendation"><span>{recoveryLabel}</span><h2>{recommendation?.name ?? c.noPlan}</h2>{recommendation?.body && <p>{recommendation.body}</p>}{recommendation && <button className="kui-primary" onClick={onStart}><KryvioGlyph name="training" size={22} />{actionLabel ?? c.start}<ArrowRight /></button>}</div></section>
+  return <section className="kui-screen kui-product-header kui-training-header"><ProductIntro eyebrow={c.trainingEyebrow} icon={<KryvioGlyph name="training" size={20} />} title={c.trainingTitle} /><div className="kui-tabs">{(["today", "plans", "history"] as const).map((item) => <button className={view === item ? "active" : ""} onClick={() => onView(item)} key={item}>{c[item]}</button>)}</div><div className="kui-recommendation kui-training-focus"><span>{recoveryLabel}</span><h2>{recommendation?.name ?? c.noPlan}</h2>{recommendation?.body && <p>{recommendation.body}</p>}{recommendation && <button className="kui-primary" onClick={onStart}><KryvioGlyph name="training" size={22} />{actionLabel ?? c.start}<ArrowRight /></button>}</div></section>
 }
 
-export function CoachProductHeader({ locale, mealCount, recoveryLabel, children }: { locale: ProductLocale; mealCount: number; recoveryLabel: string; children?: ReactNode }) {
+export function CoachProductHeader({ locale, view, onDecision, onReadiness, onTask }: {
+  locale: ProductLocale
+  view: CoachExperienceViewModel
+  onDecision: () => void
+  onReadiness?: () => void
+  onTask?: (task: DailyPlanRowViewModel) => void
+}) {
   const c = productCopy(locale)
-  return <section className="kui-screen kui-product-header"><ProductIntro eyebrow={c.coachEyebrow} icon={<KryvioGlyph name="coach" size={22} />} title={c.coachTitle} body={c.coachBody} /><div className="kui-context"><Metric label={c.meals} value={String(mealCount)} /><Metric label={c.readiness} value={recoveryLabel} /></div>{children}</section>
+  return <section className="kui-screen kui-product-header kui-coach-header"><ProductIntro eyebrow={c.coachEyebrow} icon={<KryvioGlyph name="coach" size={20} />} title={c.coachTitle} /><CoachHomeSummary locale={locale} view={view} onDecision={onDecision} onReadiness={onReadiness} onTask={onTask} /></section>
 }
 
 export function DevicesProductHeader({ locale, status, onSync, action }: { locale: ProductLocale; status: SyncStatus; onSync: () => void; action?: ReactNode }) {
   const c = productCopy(locale)
-  return <section className="kui-screen kui-product-header"><ProductIntro eyebrow={c.healthEyebrow} icon={<KryvioGlyph name="recovery" size={22} />} title={c.devices} body={c.deviceBody} /><div className="kui-device"><div><span><KryvioGlyph name="hrv" size={26} /></span><strong>Health Connect</strong><small>{c.permissionStates[status.permission]}</small></div><button className="kui-primary" onClick={onSync}><RefreshCw />{c.sync}</button>{action}</div><p className="kui-trust"><ShieldCheck />{c.deviceBody}</p></section>
+  return <section className="kui-screen kui-product-header kui-devices-header"><ProductIntro eyebrow={c.healthEyebrow} icon={<KryvioGlyph name="recovery" size={20} />} title={c.devices} /><div className="kui-device"><div><span><KryvioGlyph name="hrv" size={24} /></span><strong>Health Connect</strong><small>{c.permissionStates[status.permission]}</small></div><button className="kui-primary" onClick={onSync}><RefreshCw />{c.sync}</button>{action}</div><p className="kui-trust"><ShieldCheck />{c.deviceBody}</p></section>
 }
 
 export function FoodScanReview({ locale, items, clarification, onItems, onAnswer, onSave }: {
@@ -70,8 +113,7 @@ export function FoodScanReview({ locale, items, clarification, onItems, onAnswer
   return <section className="kui-scan-review"><p className="kui-section-kicker">{c.review}</p>{clarification && <div className="kui-clarification"><strong>{clarification.question}</strong><div>{clarification.options.map((option) => <button key={option} onClick={() => onAnswer(option)}>{option}</button>)}</div></div>}<div>{items.map((item, index) => <article key={`${item.name}-${index}`}><div><input value={item.name} onChange={(event) => update(index, "name", event.target.value)} /><span>{confidenceLabel(locale, item.confidence, { context: "ai_estimate" })}</span></div><div className="kui-edit-grid"><Edit label="g" value={item.estimatedGrams} onChange={(value) => update(index, "estimatedGrams", value)} /><Edit label="kcal" value={item.calories} onChange={(value) => update(index, "calories", value)} /><Edit label="P" value={item.protein} onChange={(value) => update(index, "protein", value)} /><Edit label="C" value={item.carbs} onChange={(value) => update(index, "carbs", value)} /><Edit label="F" value={item.fat} onChange={(value) => update(index, "fat", value)} /></div><p className={item.reference ? "" : "warning"}><Info />{item.reference?.sourceLabel ?? c.noReference}</p></article>)}</div><AiSafetyNotice locale={locale} compact /><button className="kui-primary kui-full" onClick={onSave}><Check />{c.save}</button></section>
 }
 
-function ProductIntro({ eyebrow, icon, title, body }: { eyebrow: string; icon: ReactNode; title: string; body: string }) { return <header className="kui-intro"><p>{icon}{eyebrow}</p><h1>{title}</h1><span>{body}</span></header> }
-function FeatureButton({ icon, title, primary = false, onClick }: { icon: ReactNode; title: string; primary?: boolean; onClick: () => void }) { return <button className={primary ? "kui-feature-primary" : undefined} onClick={onClick}><span>{icon}</span><strong>{title}</strong><ChevronRight /></button> }
+function ProductIntro({ eyebrow, icon, title, body }: { eyebrow: string; icon: ReactNode; title: string; body?: string }) { return <header className="kui-intro"><p>{icon}{eyebrow}</p><h1>{title}</h1>{body && <span>{body}</span>}</header> }
 function Metric({ label, value }: { label: string; value: string }) { return <div><dt>{label}</dt><dd>{value}</dd></div> }
 function ActionIcon({ name }: { name: ProductAction["icon"] }) { return <span><KryvioGlyph name={name === "health" ? "recovery" : name === "nutrition" ? "nutrition" : name === "routine" ? "supplement" : "training"} size={26} /></span> }
 function Edit({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) { return <label><input type="number" step="0.1" value={value} onChange={(event) => onChange(Number(event.target.value))} /><span>{label}</span></label> }

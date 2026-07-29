@@ -53,15 +53,15 @@ export function ReadinessArc({ view, variant = "hero", reveal = false, updated =
       {view.hasExactEstimate && <span className="kui-readiness-arc-marker is-current" />}
       <div className="kui-readiness-arc-center">
         {view.isUnavailable
-          ? <><strong>{view.statusLabel}</strong><small>{view.value}</small></>
+          ? <><strong>{"\u2014"}</strong><small>{view.value}</small></>
           : <><strong>{view.scoreText ?? view.rangeText}</strong><small>{view.scoreText && view.rangeText ? `${view.rangeLabel} ${view.rangeText}` : view.hasExactEstimate ? view.estimateLabel : view.rangeLabel}</small></>}
       </div>
     </div>
   </div>
 }
 
-export function ReadinessBand({ view, showMarkers = true }: { view: ReadinessMeterViewModel; showMarkers?: boolean }) {
-  return <div className={`kui-readiness-band zone-${view.visualZone}`} style={bandStyle(view)} role="img" aria-label={view.accessibleSummary}>
+export function ReadinessBand({ view, showMarkers = true, decorative = false }: { view: ReadinessMeterViewModel; showMarkers?: boolean; decorative?: boolean }) {
+  return <div className={`kui-readiness-band zone-${view.visualZone}`} style={bandStyle(view)} role={decorative ? undefined : "img"} aria-label={decorative ? undefined : view.accessibleSummary} aria-hidden={decorative || undefined}>
     <span className="kui-readiness-band-track" aria-hidden="true">
       {view.hasRange && <i />}
       {showMarkers && view.previousScorePercent !== null && <b className="is-previous" />}
@@ -136,6 +136,21 @@ export function ReadinessHero({ view, reveal = false, updated = false }: {
 }) {
   return <div className="kui-readiness-hero-meter">
     <ReadinessArc view={view} variant="hero" reveal={reveal} updated={updated} />
+    <ReadinessTrend view={view} />
+  </div>
+}
+
+export function RecoveryReadinessMeter({ view }: { view: ReadinessMeterViewModel }) {
+  const primaryValue = view.scoreText ?? view.rangeText ?? view.value
+  const primaryLabel = view.scoreText ? view.estimateLabel : view.rangeLabel
+
+  return <div className="kui-recovery-readiness-meter" role="img" aria-label={view.accessibleSummary}>
+    <div className="kui-recovery-readiness-value">
+      <small>{primaryLabel}</small>
+      <strong>{primaryValue}</strong>
+      {view.scoreText && view.rangeText && <span>{view.rangeLabel} {view.rangeText}</span>}
+    </div>
+    <ReadinessBand view={view} decorative />
     <ReadinessTrend view={view} />
   </div>
 }

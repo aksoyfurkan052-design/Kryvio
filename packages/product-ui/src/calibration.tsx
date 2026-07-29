@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, ArrowRight, Bell, Check, Clock3, Dumbbell, HeartPulse, Plus, ShieldCheck, Target, Trash2, Utensils } from "lucide-react"
 import {
   calculateOnboardingTargets,
@@ -47,13 +47,15 @@ const copy = {
   },
 } as const
 
-export function CalibrationFlow({ locale, initial, busy = false, error = "", onDraftChange, onComplete }: { locale: ProductLocale; initial: OnboardingDraft; busy?: boolean; error?: string; onDraftChange?: (draft: OnboardingDraft) => void; onComplete: (draft: OnboardingDraft) => void }) {
+export function CalibrationFlow({ locale, initial, initialStep = 0, busy = false, error = "", onDraftChange, onProgressChange, onComplete }: { locale: ProductLocale; initial: OnboardingDraft; initialStep?: number; busy?: boolean; error?: string; onDraftChange?: (draft: OnboardingDraft) => void; onProgressChange?: (draft: OnboardingDraft, step: number) => void; onComplete: (draft: OnboardingDraft) => void }) {
   const c = copy[locale]
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(Math.min(phases.length - 1, Math.max(0, initialStep)))
   const [draft, setDraft] = useState(initial)
   const [validationError, setValidationError] = useState("")
+  const fieldsRef = useRef<HTMLDivElement>(null)
   const targets = useMemo(() => calculateOnboardingTargets(draft), [draft])
   useEffect(() => onDraftChange?.(draft), [draft, onDraftChange])
+  useEffect(() => onProgressChange?.(draft, step), [draft, onProgressChange, step])
   const set = <K extends keyof OnboardingDraft>(key: K, value: OnboardingDraft[K]) => {
     setValidationError("")
     setDraft((current) => ({ ...current, [key]: value }))
@@ -61,7 +63,11 @@ export function CalibrationFlow({ locale, initial, busy = false, error = "", onD
   const next = () => {
     setValidationError("")
     if (step < phases.length - 1) {
-      if (validateOnboardingStep(draft, step).length > 0) { setValidationError(c.validation); return }
+      if (validateOnboardingStep(draft, step).length > 0 || (step === 5 && !supplementsValid)) {
+        setValidationError(c.validation)
+        focusFirstInvalidField(fieldsRef.current)
+        return
+      }
       setStep((value) => value + 1)
       return
     }
@@ -69,6 +75,7 @@ export function CalibrationFlow({ locale, initial, busy = false, error = "", onD
     if (!validation.valid) {
       setStep(validation.firstInvalidStep)
       setValidationError(c.validation)
+      focusFirstInvalidField(fieldsRef.current)
       return
     }
     onComplete(draft)
@@ -89,7 +96,7 @@ export function CalibrationFlow({ locale, initial, busy = false, error = "", onD
       <div className="kui-calibration-progress"><i style={{ width: `${((step + 1) / phases.length) * 100}%` }} /></div>
       <section className="kui-calibration-content">
         <div className="kui-calibration-title"><p><PhaseIcon step={step} />{step === phases.length - 1 ? c.required : step > 1 ? c.optional : c.required}</p><h1>{c.titles[step]}</h1><span>{c.bodies[step]}</span></div>
-        <div className="kui-calibration-fields">
+        <div className="kui-calibration-fields" ref={fieldsRef}>
           {step === 0 && <>
             <Field label={c.name}><input value={draft.name} maxLength={80} autoComplete="name" onChange={(event) => set("name", event.target.value)} /></Field>
             <Field label={c.goal}><select value={draft.goal} onChange={(event) => set("goal", event.target.value as OnboardingDraft["goal"])}><option value="Fettabbau">Fat loss</option><option value="Muskelaufbau">Muscle gain</option><option value="Recomp">Recomposition</option><option value="Performance">Performance</option><option value="Gewicht halten">Maintain weight</option></select></Field>
@@ -110,7 +117,7 @@ export function CalibrationFlow({ locale, initial, busy = false, error = "", onD
         </div>
       </section>
       {(validationError || error) && <p className="kui-calibration-error" role="alert" aria-live="assertive">{validationError || error || c.error}</p>}
-      <footer className="kui-calibration-actions"><button type="button" className="kui-secondary" disabled={step === 0 || busy} onClick={() => setStep((value) => Math.max(0, value - 1))}><ArrowLeft />{c.back}</button><button type="button" className="kui-primary" disabled={!valid || busy} onClick={next}>{step === phases.length - 1 ? c.finish : c.continue}<ArrowRight /></button></footer>
+      <footer className="kui-calibration-actions"><button type="button" className="kui-secondary" disabled={step === 0 || busy} onClick={() => setStep((value) => Math.max(0, value - 1))}><ArrowLeft />{c.back}</button><button type="button" className="kui-primary" disabled={busy} aria-invalid={!valid || undefined} onClick={next}>{step === phases.length - 1 ? c.finish : c.continue}<ArrowRight /></button></footer>
     </div>
   </main>
 }
@@ -122,3 +129,11 @@ function updateDoseLabel(item: SupplementRoutineDraft): SupplementRoutineDraft {
 function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) { return <label className={wide ? "kui-field-wide" : ""}><span>{label}</span>{children}</label> }
 function Metric({ label, value }: { label: string; value: string }) { return <span><small>{label}</small><strong>{value}</strong></span> }
 function PhaseIcon({ step }: { step: number }) { return step === 0 ? <Target /> : step === 2 ? <Dumbbell /> : step === 4 ? <Utensils /> : step === 5 ? <KryvioGlyph name="supplement" size={20} /> : step === 6 ? <Check /> : step === 3 ? <Clock3 /> : <HeartPulse /> }
+
+function focusFirstInvalidField(container: HTMLDivElement | null) {
+  window.requestAnimationFrame(() => {
+    const invalid = container?.querySelector<HTMLElement>("input:invalid, select:invalid, textarea:invalid")
+    const first = invalid ?? container?.querySelector<HTMLElement>("input, select, textarea, button")
+    first?.focus()
+  })
+}

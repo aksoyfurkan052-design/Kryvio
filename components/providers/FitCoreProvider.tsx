@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode } from "react"
 import type { Session, SupabaseClient } from "@supabase/supabase-js"
 import { calculateDailyTargets } from "@/lib/adaptiveNutrition"
 import { emptyMicros, initialState } from "@/lib/demo"
@@ -13,7 +13,7 @@ import { persistLocale, readStoredLocale } from "@/lib/localePreference"
 import type { ActivityMetrics, AppState, Exercise, FoodEntry, Friend, Challenge, HealthDailySummary, HealthProvider, MealType, PlanTier, ProviderId, Settings, ToastEvent, UserProfile, WorkoutSession, WorkoutSessionStatus, WorkoutTemplate, AiMessage, RewardWallet, DailyCheckIn, DailyDecision, CoachActionProposal } from "@/lib/types"
 import { id, timeZoneHeaders, todayKey } from "@/lib/utils"
 import { identifyProductUser, resetProductUser } from "@/lib/analytics"
-import { canStartWorkout, sessionStatus, templateFromSession } from "@/lib/training"
+import { canStartWorkout, orderedWorkoutMutationTimestamp, sessionStatus, templateFromSession } from "@/lib/training"
 import { normalizeStoredNutrientProfile } from "@/lib/nutritionProfile"
 import { applyStateCommand, assessRecoverySafety, resolveLocalePreference, runtimeTimeZone } from "@kryvio/core"
 import { safetyInputFromRow } from "@/lib/recoverySafety"
@@ -1100,6 +1100,7 @@ async function persistWorkoutSession(session: Session, workout: WorkoutSession) 
       exercises: workout.exercises,
       elapsedSeconds: workout.elapsedSeconds ?? workout.metrics?.durationSeconds ?? 0,
       metrics: workout.metrics ?? { durationSeconds: workout.elapsedSeconds ?? 0 },
+      mutationCreatedAt: orderedWorkoutMutationTimestamp(),
       pausedAt: workout.pausedAt ?? null,
       endedAt: workout.endedAt ?? null,
       completedDayKey: (workout.status === "completed" || workout.completed) ? todayKey(new Date(workout.endedAt ?? Date.now())) : undefined,
@@ -1311,6 +1312,13 @@ export function FitCoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const locale = normalizeLocale(state.settings.locale || state.user.locale)
     persistLocale(locale)
+  }, [state.settings.locale, state.user.locale])
+
+  useLayoutEffect(() => {
+    const locale = normalizeLocale(state.settings.locale || state.user.locale)
+    document.documentElement.lang = locale
+    document.documentElement.dir = "ltr"
+    document.documentElement.dataset.kryvioLocale = locale
   }, [state.settings.locale, state.user.locale])
 
   useEffect(() => {

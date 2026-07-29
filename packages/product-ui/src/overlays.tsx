@@ -22,7 +22,7 @@ export function AppSheet({ open, title, closeLabel, children, onClose, descripti
   useOverlayFocus(open, dialogRef, onClose)
   if (!open) return null
 
-  return <div className="kui-overlay kui-sheet-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+  return <div className="kui-overlay kui-sheet-overlay" role="presentation" data-kryvio-overlay="sheet" data-overlay-open="true" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section ref={dialogRef} className={`kui-app-sheet ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} tabIndex={-1}>
       <div className="kui-sheet-handle" aria-hidden="true" />
       <header className="kui-overlay-header"><div><h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div><IconButton label={closeLabel} onClick={onClose}><X /></IconButton></header>
@@ -39,7 +39,7 @@ export function AppModal({ open, title, closeLabel, children, onClose, descripti
   useOverlayFocus(open, dialogRef, onClose)
   if (!open) return null
 
-  return <div className="kui-overlay kui-modal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+  return <div className="kui-overlay kui-modal-overlay" role="presentation" data-kryvio-overlay="modal" data-overlay-open="true" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section ref={dialogRef} className={`kui-app-modal ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} tabIndex={-1}>
       <header className="kui-overlay-header"><div><h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div><IconButton label={closeLabel} onClick={onClose}><X /></IconButton></header>
       <div className="kui-overlay-content">{children}</div>
@@ -53,7 +53,7 @@ export function FullscreenFlow({ open, title, closeLabel, children, onClose, act
   const dialogRef = useRef<HTMLElement>(null)
   useOverlayFocus(open, dialogRef, onClose)
   if (!open) return null
-  return <section ref={dialogRef} className={`kui-fullscreen-flow ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+  return <section ref={dialogRef} className={`kui-fullscreen-flow ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={titleId} data-kryvio-overlay="fullscreen" data-overlay-open="true" tabIndex={-1}>
     <header className="kui-overlay-header"><IconButton label={closeLabel} onClick={onClose}><X /></IconButton><h2 id={titleId}>{title}</h2><div className="kui-overlay-action">{action}</div></header>
     <div className="kui-overlay-content">{children}</div>
   </section>
@@ -66,7 +66,7 @@ export function ConfirmationDialog({ open, title, body, confirmLabel, cancelLabe
 
 export function LoadingOverlay({ open, label }: { open: boolean; label: string }) {
   if (!open) return null
-  return <div className="kui-loading-overlay" role="status" aria-live="polite" aria-label={label}><span aria-hidden="true" /><strong>{label}</strong></div>
+  return <div className="kui-loading-overlay" role="status" aria-live="polite" aria-label={label} data-kryvio-overlay="loading" data-overlay-open="true"><span aria-hidden="true" /><strong>{label}</strong></div>
 }
 
 export function ErrorDialog({ open, title, body, retryLabel, closeLabel, onRetry, onClose }: { open: boolean; title: string; body: string; retryLabel: string; closeLabel: string; onRetry: () => void; onClose: () => void }) {

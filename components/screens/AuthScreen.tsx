@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { useFitCore } from "@/components/providers/FitCoreProvider"
 import { getSupabaseClient } from "@/lib/supabaseClient"
-import { localeNames, locales } from "@/lib/i18n"
+import { localeNames, locales, t } from "@/lib/i18n"
 import { persistLocale, readStoredLocale } from "@/lib/localePreference"
 import { authCopy } from "@/lib/authCopy"
 import { authErrorMessage, buildAuthUrl, mapAuthError, sanitizeNextPath, type AuthFlowState, type AuthMode } from "@/lib/auth"
@@ -88,7 +88,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     const password = String(form.get("password") || "")
     const name = String(form.get("name") || "").trim()
     if (turnstileEnabled && !captchaToken) {
-      setError(locale === "de" ? "Bitte schließe die Sicherheitsprüfung ab." : locale === "tr" ? "Lütfen güvenlik kontrolünü tamamla." : "Complete the security check.")
+      setError(t(locale, "securityCheckRequired"))
       return
     }
     setLoading("email")
@@ -176,7 +176,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     setError("")
     setMessage("")
     if (turnstileEnabled && !captchaToken) {
-      setError(locale === "de" ? "Bitte schließe die Sicherheitsprüfung ab." : locale === "tr" ? "Lütfen güvenlik kontrolünü tamamla." : "Complete the security check.")
+      setError(t(locale, "securityCheckRequired"))
       setLoading("")
       return
     }
