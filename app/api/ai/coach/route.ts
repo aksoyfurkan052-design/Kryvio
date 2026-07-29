@@ -9,8 +9,17 @@ import { normalizeLocale } from "@/lib/i18n"
 import { nativeJson, nativePreflight } from "@/lib/nativeCors"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 import { getHealthConsentState } from "@/lib/healthConsent"
-import { assessCoachMessageSafety, buildSafetyStopResponse, coachSafetySystemRules, findUnsafeCoachOutput, type UrgentRecoverySignal } from "@kryvio/core"
+import {
+  assessCoachMessageSafety,
+  buildCalorieTargetCoachAction,
+  buildSafetyStopResponse,
+  coachSafetySystemRules,
+  findUnsafeCoachOutput,
+  type ProductiveCoachActionContract,
+  type UrgentRecoverySignal,
+} from "@kryvio/core"
 import { coachOutputMatchesIntent, detectCoachIntent, type CoachIntent } from "@/lib/coachIntent"
+import { runtimeUsageEnvironment } from "@/lib/ai/usagePolicy"
 
 export const runtime = "nodejs"
 export const maxDuration = 20
@@ -22,6 +31,21 @@ const copy = {
   de: { analysis: "Ich habe deinen heutigen Plan geprüft. Bestätige eine Aktion, bevor Kryvio etwas übernimmt.", nutritionTitle: "Proteinlücke schließen", nutritionBody: "Öffne Ernährung und bestätige eine passende Ergänzung.", trainingTitle: "Training fokussiert starten", trainingBody: "Öffne deine geplante Einheit. Es startet nichts automatisch.", recoveryTitle: "Trainingsbereitschaft aktualisieren", recoveryBody: "Führe zuerst den kurzen Check-in durch." },
   en: { analysis: "I reviewed today's plan. Confirm an action before Kryvio applies anything.", nutritionTitle: "Close the protein gap", nutritionBody: "Open Nutrition and confirm a suitable addition.", trainingTitle: "Start focused training", trainingBody: "Open your planned session. Nothing starts automatically.", recoveryTitle: "Update readiness", recoveryBody: "Complete the short check-in first." },
   tr: { analysis: "Bugünkü planını inceledim. Kryvio bir şeyi uygulamadan önce eylemi onayla.", nutritionTitle: "Protein açığını kapat", nutritionBody: "Beslenmeyi aç ve uygun bir eklemeyi onayla.", trainingTitle: "Odaklı antrenmana başla", trainingBody: "Planlanan seansı aç. Hiçbir şey otomatik başlamaz.", recoveryTitle: "Antrenman hazırlığını güncelle", recoveryBody: "Önce kısa check-in'i tamamla." },
+} as const
+
+const productiveCopy = {
+  de: {
+    title: "Kalorienziel anpassen",
+    summary: "Deine aktuelle Energieverbrauchsschätzung unterstützt eine kleine, reversible Zielanpassung.",
+  },
+  en: {
+    title: "Adjust calorie target",
+    summary: "Your current expenditure estimate supports a small, reversible target adjustment.",
+  },
+  tr: {
+    title: "Kalori hedefini ayarla",
+    summary: "Güncel enerji harcaması tahminin küçük ve geri alınabilir bir hedef ayarlamasını destekliyor.",
+  },
 } as const
 
 export async function POST(request: Request) {
@@ -49,13 +73,13 @@ export async function POST(request: Request) {
     const basis = messageSafety.disposition === "stop"
       ? safetySignalBasis(messageSafety.matchedSignals, locale)
       : safetyReasonBasis(context.safety.reasons, locale)
-    return respondWithProposals(request, auth.user.id, buildSafetyStopResponse(locale, basis), context, locale, "fallback", "safety_stop", guard.context.traceId)
+    return respondWithProposals(request, auth.user.id, buildSafetyStopResponse(locale, basis), context, locale, "fallback", "safety_stop", guard.context.traceId, guard.context.requestId)
   }
 
   const intent = detectCoachIntent(parsed.data.message)
   const fallback = localOutput(context, locale, intent)
   const model = process.env.AI_GATEWAY_COACH_MODEL
-  if (!model) return respondWithProposals(request, auth.user.id, fallback, context, locale, "fallback", "gateway_not_configured", guard.context.traceId)
+  if (!model) return respondWithProposals(request, auth.user.id, fallback, context, locale, "fallback", "gateway_not_configured", guard.context.traceId, guard.context.requestId)
 
   const allowance = await checkAiAllowance(auth, "coach", guard.context.requestId)
   if (!allowance.allowed) return nativeJson(request, {
@@ -84,24 +108,45 @@ export async function POST(request: Request) {
     const unsafe = findUnsafeCoachOutput([output.output, ...output.actions.flatMap((action) => [action.title, action.summary])].join(" "))
     const aligned = coachOutputMatchesIntent(intent, output.actions.map((action) => action.actionType))
     return unsafe.length || !aligned
-      ? respondWithProposals(request, auth.user.id, fallback, context, locale, "fallback", unsafe.length ? "unsafe_output_rejected" : "intent_mismatch", guard.context.traceId, allowance)
-      : respondWithProposals(request, auth.user.id, output, context, locale, "ai", undefined, guard.context.traceId, allowance)
+      ? respondWithProposals(request, auth.user.id, fallback, context, locale, "fallback", unsafe.length ? "unsafe_output_rejected" : "intent_mismatch", guard.context.traceId, guard.context.requestId, allowance)
+      : respondWithProposals(request, auth.user.id, output, context, locale, "ai", undefined, guard.context.traceId, guard.context.requestId, allowance)
   } catch (error) {
-    return respondWithProposals(request, auth.user.id, fallback, context, locale, "fallback", gatewayFailureReason(error), guard.context.traceId, allowance)
+    return respondWithProposals(request, auth.user.id, fallback, context, locale, "fallback", gatewayFailureReason(error), guard.context.traceId, guard.context.requestId, allowance)
   }
 }
 
 type ResolvedCoachOutput = { output: string; basis: string[]; confidence: number; actions: CoachGeneratedAction[]; safety?: { disposition: "clear" | "stop"; trainingAllowed: boolean } }
 
-async function respondWithProposals(request: Request, userId: string, output: ResolvedCoachOutput, context: ServerCoachContext, locale: keyof typeof copy, source: "ai" | "fallback", fallbackReason: string | undefined, traceId: string, usage?: { dailyUsed: number; dailyLimit: number }) {
+type PersistableCoachAction = CoachAction & {
+  actionId: string
+  proposalId: string
+  requiresConfirmation: true
+  status: "pending" | "proposed"
+  expiresAt?: string
+  resultVersion?: number
+  productiveContract?: ProductiveCoachActionContract
+}
+
+async function respondWithProposals(request: Request, userId: string, output: ResolvedCoachOutput, context: ServerCoachContext, locale: keyof typeof copy, source: "ai" | "fallback", fallbackReason: string | undefined, traceId: string, requestId: string, usage?: { dailyUsed: number; dailyLimit: number }) {
   const now = new Date().toISOString()
   const safetyStop = output.safety?.disposition === "stop" || context.safety.disposition === "stop"
+  const productiveContract = buildCalorieTargetCoachAction({
+    userId,
+    environment: runtimeUsageEnvironment(),
+    requestId,
+    recommendation: context.recommendation,
+    profile: { age: context.profile.age, caloriesTarget: context.targets.calories },
+    expenditure: context.expenditure,
+    safetyClear: !safetyStop,
+    now,
+  })
   const relevantActions = safetyStop ? [] : context.recovery.readinessRange
     ? output.actions
     : output.actions.filter((action) => action.actionType === "recovery_checkin")
   const selectedActions = safetyStop ? [] : relevantActions.length ? relevantActions : localOutput(context, locale, "general").actions
-  const actions = selectedActions.slice(0, 2).map((action) => {
+  const navigationActions: PersistableCoachAction[] = selectedActions.slice(0, productiveContract ? 1 : 2).map((action) => {
     const serverAction = buildServerAction(action, context)
+    const proposalId = `coach-${crypto.randomUUID()}`
     return {
       ...serverAction,
       payload: {
@@ -112,14 +157,21 @@ async function respondWithProposals(request: Request, userId: string, output: Re
           recommendationDateKey: context.recommendation.dateKey,
         } : {}),
       },
-      proposalId: `coach-${crypto.randomUUID()}`,
+      actionId: proposalId,
+      proposalId,
       requiresConfirmation: true as const,
+      status: "pending" as const,
     }
   })
+  const actions: PersistableCoachAction[] = [
+    ...(productiveContract ? [buildProductiveServerAction(productiveContract, locale)] : []),
+    ...navigationActions,
+  ].slice(0, 2)
+  let visibleActions = actions
   if (actions.length) {
     const admin = getSupabaseAdmin()
     if (!admin) return nativeJson(request, { error: "coach_storage_unavailable", traceId }, { status: 503 })
-    const { error } = await admin.from("coach_action_proposals").insert(actions.map((action) => ({
+    const proposalRows = actions.map((action) => ({
       id: action.proposalId,
       user_id: userId,
       title: action.title,
@@ -127,16 +179,55 @@ async function respondWithProposals(request: Request, userId: string, output: Re
       action_type: action.actionType,
       route: action.route,
       payload: action.payload,
-      status: "pending",
+      status: action.status,
       created_at: now,
-    })))
-    if (error) return nativeJson(request, { error: "coach_storage_unavailable", traceId }, { status: 503 })
+      ...(action.productiveContract ? {
+        recommendation_id: action.productiveContract.recommendationId,
+        recommendation_version: action.productiveContract.recommendationVersion,
+        recommendation_date_key: action.productiveContract.recommendationDateKey,
+        recommendation_generated_at: action.productiveContract.recommendationGeneratedAt,
+        rule_version: action.productiveContract.ruleVersion,
+        model_version: action.productiveContract.modelVersion,
+        action_policy_version: action.productiveContract.actionPolicyVersion,
+        source_version: action.productiveContract.sourceVersion,
+        source_calculated_at: action.productiveContract.sourceCalculatedAt,
+        source_previous_value: action.productiveContract.sourcePreviousTdee,
+        source_current_value: action.productiveContract.sourceEstimatedTdee,
+        environment_key: action.productiveContract.environment,
+        before_snapshot: action.productiveContract.beforeSnapshot,
+        proposed_after_snapshot: action.productiveContract.proposedAfterSnapshot,
+        expires_at: action.productiveContract.expiresAt,
+        confirmation_required: true,
+        idempotency_key: action.productiveContract.idempotencyKey,
+        request_id: action.productiveContract.requestId,
+        result_version: action.productiveContract.resultVersion,
+      } : {}),
+    }))
+    // PostgREST requires identical keys within a bulk insert. Productive rows
+    // carry the V50 audit contract while navigation rows intentionally do not.
+    const rowGroups = [
+      proposalRows.filter((_, index) => Boolean(actions[index].productiveContract)),
+      proposalRows.filter((_, index) => !actions[index].productiveContract),
+    ].filter((rows) => rows.length)
+    const writes = await Promise.all(rowGroups.map((rows) => admin
+      .from("coach_action_proposals")
+      .upsert(rows, { onConflict: "id", ignoreDuplicates: true })))
+    if (writes.some(({ error }) => error)) {
+      return nativeJson(request, { error: "coach_storage_unavailable", traceId }, { status: 503 })
+    }
+    const stored = await admin.from("coach_action_proposals")
+      .select("id,status")
+      .eq("user_id", userId)
+      .in("id", actions.map((action) => action.proposalId))
+    if (stored.error) return nativeJson(request, { error: "coach_storage_unavailable", traceId }, { status: 503 })
+    const currentStatuses = new Map((stored.data ?? []).map((row) => [String(row.id), String(row.status)]))
+    visibleActions = actions.filter((action) => currentStatuses.get(action.proposalId) === action.status)
   }
   const response: CoachResponse = {
     output: output.output,
     basis: safetyStop ? output.basis : serverBasis(context, locale),
     confidence: output.confidence,
-    actions,
+    actions: visibleActions.map(({ productiveContract: _productiveContract, ...action }) => action),
     source,
     generatedAt: now,
     safety: output.safety ?? { disposition: "clear", trainingAllowed: true },
@@ -144,6 +235,36 @@ async function respondWithProposals(request: Request, userId: string, output: Re
     ...(fallbackReason ? { fallbackReason } : {}),
   }
   return nativeJson(request, { ...response, traceId })
+}
+
+function buildProductiveServerAction(contract: ProductiveCoachActionContract, locale: keyof typeof productiveCopy): PersistableCoachAction {
+  const c = productiveCopy[locale]
+  return {
+    actionId: contract.actionId,
+    proposalId: contract.actionId,
+    title: c.title,
+    summary: c.summary,
+    actionType: contract.actionType,
+    route: "/nutrition",
+    payload: {
+      field: "calories_target",
+      before: contract.beforeSnapshot.caloriesTarget,
+      after: contract.proposedAfterSnapshot.caloriesTarget,
+      unit: "kcal",
+      delta: contract.proposedAfterSnapshot.caloriesTarget - contract.beforeSnapshot.caloriesTarget,
+      recommendationId: contract.recommendationId,
+      recommendationVersion: contract.recommendationVersion,
+      recommendationDateKey: contract.recommendationDateKey,
+      sourceVersion: contract.sourceVersion,
+      actionPolicyVersion: contract.actionPolicyVersion,
+      reasonKey: contract.reasonKey,
+    },
+    requiresConfirmation: true,
+    status: "proposed",
+    expiresAt: contract.expiresAt,
+    resultVersion: contract.resultVersion,
+    productiveContract: contract,
+  }
 }
 
 function localOutput(context: ServerCoachContext, locale: keyof typeof copy, intent: CoachIntent) {
