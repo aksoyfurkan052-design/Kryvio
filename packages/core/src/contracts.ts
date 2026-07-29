@@ -556,7 +556,7 @@ export interface StoragePort {
   remove(key: string): Promise<void>
 }
 
-export type OfflineOperationType = "meal_upsert" | "workout_update" | "health_summary_upsert" | "supplement_log"
+export type OfflineOperationType = "meal_upsert" | "workout_update" | "health_summary_upsert" | "supplement_log" | "check_in_upsert"
 
 export interface OfflineOperation<T = unknown> {
   id: string

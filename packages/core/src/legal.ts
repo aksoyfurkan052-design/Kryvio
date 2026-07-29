@@ -28,7 +28,7 @@ export const legalDocumentVersions: Record<LegalDocumentKind, string> = {
   billing: "2026-07-21-draft",
   accountDeletion: "2026-07-21-draft",
   subscriptionTerms: "2026-07-21-draft",
-  fairUse: "2026-07-21-draft-inactive",
+  fairUse: "2026-07-21-draft-review",
   healthAi: "2026-07-21-draft",
 }
 
@@ -129,7 +129,7 @@ const documentBuilders: Record<LegalDocumentKind, DocumentBuilder> = {
   billing: (locale, provider) => billing(locale, provider),
   accountDeletion: (locale, provider) => accountDeletion(locale, provider),
   subscriptionTerms: (locale, provider) => subscriptionTerms(locale, provider),
-  fairUse: (locale, provider) => fairUse(locale, provider),
+  fairUse: (locale, provider) => fairUseActive(locale, provider),
   healthAi: (locale) => healthAi(locale),
 }
 
@@ -358,26 +358,26 @@ function subscriptionTerms(locale: ProductLocale, provider: LegalProviderDetails
   return { title: copy.title, description: copy.description, sections: [{ title: copy.title, items: copy.items }] }
 }
 
-function fairUse(locale: ProductLocale, provider: LegalProviderDetails) {
+function fairUseActive(locale: ProductLocale, provider: LegalProviderDetails) {
   const email = provider.supportEmail || "support@kryvio.app"
   const copy = {
-    de: { title: "Fair-Use-Richtlinie", description: "Inaktiver Review-Entwurf. Kryvio bewirbt derzeit kein Unlimited-Angebot.", sections: [
-      ["Aktueller Produktstatus", ["Die implementierte V47-Quota ist endlich und planabhängig. Deshalb darf dieser Entwurf nicht als aktives Unlimited-Versprechen angezeigt werden.", "Eine Umstellung erfordert Produktentscheidung, Abuse-Modell, Serverimplementierung, Store-Copy und professionelle Rechtsprüfung."]],
-      ["Vorgesehene normale Nutzung", ["Eigenes Ernährungs-Tracking und wiederholte echte Mahlzeitenerfassung."]],
-      ["Missbrauch", ["Bots, Skripte, automatisierte Massenscans, Account-Sharing, Weiterverkauf, Nutzung als Dienst für Dritte, Datenbankextraktion, Schutzumgehung und Requestfluten."]],
-      ["Vorgesehenes Reaktionsmodell", ["Erkennung, Warnung, temporäre technische Drosselung, Überprüfung, Einspruchsmöglichkeit und mögliche Sperre bei bestätigtem Missbrauch.", `Einspruch: ${email}.`]],
+    de: { title: "Fair-Use-Richtlinie", description: "Review-Entwurf für unbegrenzte Ultra Food Scans bei normaler persönlicher Nutzung.", sections: [
+      ["Normale persönliche Nutzung", ["Ultra enthält unbegrenzte Food Scans für das eigene Ernährungstracking. Fair Use gilt.", "Es gibt kein reguläres verstecktes Tages- oder Monatskontingent für normale persönliche Nutzung."]],
+      ["Missbrauch", ["Nicht erlaubt sind Bots, Skripte, automatisierte parallele Massenscans, Account-Sharing, Weiterverkauf, Nutzung für Dritte, Datenbankextraktion, Schutzumgehung und Infrastrukturüberlastung."]],
+      ["Reaktionsmodell", ["Kryvio kann auffällige Hochfrequenznutzung technisch drosseln, sichtbar warnen und prüfen.", "Eine Sperre ist nur für bestätigten Missbrauch vorgesehen. Normale persönliche Nutzung soll kein Produktlimit spüren."]],
+      ["Prüfung und Einspruch", [`Dieser Text ist ein Review-Entwurf und benötigt professionelle Rechtsprüfung. Einspruch oder Rückfrage: ${email}.`]],
     ] },
-    en: { title: "Fair Use Policy", description: "Inactive review draft. Kryvio does not currently advertise an unlimited offer.", sections: [
-      ["Current product status", ["The implemented V47 quota is finite and plan-specific. This draft therefore must not be shown as an active unlimited promise.", "A change requires a product decision, abuse model, server implementation, store copy and professional legal review."]],
-      ["Intended normal use", ["Personal nutrition tracking and repeated logging of genuine meals."]],
-      ["Misuse", ["Bots, scripts, automated bulk scans, account sharing, resale, providing a service to third parties, database extraction, control bypass and request floods."]],
-      ["Intended response model", ["Detection, warning, temporary technical throttling, review, an appeal path and possible suspension for confirmed misuse.", `Appeal: ${email}.`]],
+    en: { title: "Fair Use Policy", description: "Review draft for unlimited Ultra Food Scans for normal personal use.", sections: [
+      ["Normal personal use", ["Ultra includes unlimited Food Scans for personal nutrition tracking. Fair Use applies.", "There is no regular hidden daily or monthly quota for normal personal use."]],
+      ["Misuse", ["Bots, scripts, automated parallel bulk scans, account sharing, resale, third-party services, database extraction, protection bypass and infrastructure overload are not permitted."]],
+      ["Response model", ["Kryvio may technically throttle unusually high-frequency use, show a warning and review the activity.", "Suspension is intended only for confirmed misuse. Normal personal use should not feel a product limit."]],
+      ["Review and appeal", [`This text is a review draft and requires professional legal review. Appeal or questions: ${email}.`]],
     ] },
-    tr: { title: "Adil Kullanım Politikası", description: "Etkin olmayan inceleme taslağı. Kryvio şu anda sınırsız bir teklif tanıtmaz.", sections: [
-      ["Mevcut ürün durumu", ["Uygulanan V47 kotası sonlu ve plana özeldir. Bu nedenle bu taslak etkin bir sınırsız vaat olarak gösterilmemelidir.", "Değişiklik; ürün kararı, kötüye kullanım modeli, sunucu uygulaması, mağaza metni ve profesyonel hukuk incelemesi gerektirir."]],
-      ["Planlanan normal kullanım", ["Kişisel beslenme takibi ve gerçek öğünlerin tekrarlı kaydı."]],
-      ["Kötüye kullanım", ["Botlar, komut dosyaları, otomatik toplu taramalar, hesap paylaşımı, yeniden satış, üçüncü kişilere hizmet, veritabanı çıkarımı, koruma aşma ve istek akınları."]],
-      ["Planlanan tepki modeli", ["Tespit, uyarı, geçici teknik yavaşlatma, inceleme, itiraz yolu ve doğrulanmış kötüye kullanımda olası askıya alma.", `İtiraz: ${email}.`]],
+    tr: { title: "Adil Kullanım Politikası", description: "Normal kişisel kullanım için sınırsız Ultra Food Scan teklifine ilişkin inceleme taslağı.", sections: [
+      ["Normal kişisel kullanım", ["Ultra, kişisel beslenme takibi için sınırsız Food Scan içerir. Adil kullanım geçerlidir.", "Normal kişisel kullanım için gizli günlük veya aylık standart kota yoktur."]],
+      ["Kötüye kullanım", ["Botlar, komut dosyaları, otomatik paralel toplu taramalar, hesap paylaşımı, yeniden satış, üçüncü kişilere hizmet, veritabanı çıkarımı, korumayı aşma ve altyapıyı aşırı yükleme yasaktır."]],
+      ["Tepki modeli", ["Kryvio olağandışı yüksek sıklıktaki kullanımı teknik olarak yavaşlatabilir, görünür bir uyarı gösterebilir ve etkinliği inceleyebilir.", "Askıya alma yalnızca doğrulanmış kötüye kullanım için öngörülür. Normal kişisel kullanım ürün limiti hissetmemelidir."]],
+      ["İnceleme ve itiraz", [`Bu metin bir inceleme taslağıdır ve profesyonel hukuk incelemesi gerektirir. İtiraz veya sorular: ${email}.`]],
     ] },
   }[locale]
   return { title: copy.title, description: copy.description, sections: normalizeSectionPairs(copy.sections) }

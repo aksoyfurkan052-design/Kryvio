@@ -1,5 +1,5 @@
-import { emptyMicros, foodDatabase, workoutTemplates } from "@/lib/demo"
-import type { AppState, Challenge, FoodEntry, MealType, UserProfile, WorkoutSession, AiMessage, DailyTargets } from "@/lib/types"
+import { workoutTemplates } from "@/lib/demo"
+import type { AppState, Challenge, UserProfile, WorkoutSession, AiMessage, DailyTargets } from "@/lib/types"
 import { id } from "@/lib/utils"
 import { isLiveWorkout } from "@/lib/training"
 
@@ -18,14 +18,6 @@ export function buildStarterWorkout(user: UserProfile): WorkoutSession {
     id: id("starter-workout"), name: template.name, type: template.type, durationMin: template.durationMin, progress: 0, completed: false, createdAt: new Date().toISOString(),
     exercises: template.exercises.map((exercise, exerciseIndex) => ({ id: id(`starter-ex-${exerciseIndex}`), name: exercise.name, muscle: exercise.muscle, equipment: exercise.equipment, prKg: Math.max(10, Math.round(exercise.prKg * factor * 2) / 2), sets: exercise.sets.map((set, setIndex) => ({ id: id(`starter-set-${exerciseIndex}-${setIndex}`), weight: Math.max(5, Math.round(Number(set[0]) * factor * 2) / 2), reps: Number(set[1]), rpe: Number(set[2]), done: false })) })),
   }
-}
-
-export function starterMealSuggestions(user: UserProfile): Array<Omit<FoodEntry, "id" | "createdAt">> {
-  const halal = user.dietPreference === "halal"
-  const foods = foodDatabase.map((food) => ({ ...food, micros: { ...emptyMicros, ...food.micros } }))
-  const preferred = [foods.find((f) => halal && f.name.includes("Halal")), foods.find((f) => f.name === "Protein Skyr Bowl"), foods.find((f) => f.name === "Chicken Rice Box"), foods.find((f) => f.name === "Tuna Wrap"), foods.find((f) => f.name === "Whey Banana Shake")].filter(Boolean) as Array<(typeof foods)[number]>
-  const unique = Array.from(new Map(preferred.map((food) => [food.name, food])).values())
-  return unique.slice(0, 4).map((food) => ({ ...food, meal: food.meal as MealType, source: "quick_add" as const }))
 }
 
 export function starterChallenges(): Challenge[] {

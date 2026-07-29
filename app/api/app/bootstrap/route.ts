@@ -13,6 +13,7 @@ import { getLegalGateState } from "@/lib/legalAcceptance"
 import { ensureIntelligenceSnapshot } from "@/lib/intelligence/server"
 import { getAiQuotaSnapshot } from "@/lib/ai/server"
 import { billingProviderFromRequest, getBillingCatalog } from "@/lib/billing/catalog"
+import { resolveQaRequestClock } from "@/lib/qa/testClock"
 
 export async function GET(request: Request) {
   const guard = validateApiRequest(request, { methods: "GET" })
@@ -27,7 +28,8 @@ export async function GET(request: Request) {
   }
 
   const userId = context.user.id
-  const now = new Date()
+  const qaClock = resolveQaRequestClock(request)
+  const now = qaClock.now
   const dayContext = createDayContext({ now, timeZone: context.timeZone })
   const dateKey = dayContext.dayKey
   const historyDate = addDaysToDayKey(dateKey, -30)
@@ -150,7 +152,7 @@ export async function GET(request: Request) {
     return nativeJson(request, { error: "intelligence_contract_unavailable" }, { status: 503 })
   }
   const [aiQuota, billingCatalog] = await Promise.all([
-    getAiQuotaSnapshot(context),
+    getAiQuotaSnapshot(context, now),
     getBillingCatalog(billingProviderFromRequest(request)),
   ])
   const capabilities = resolveProductCapabilities(entitlement)
@@ -255,7 +257,9 @@ export async function GET(request: Request) {
     syncDiagnostics,
     truth,
   }
-  return nativeJson(request, payload)
+  return nativeJson(request, payload, {
+    headers: qaClock.active ? { "X-Kryvio-Test-Clock": "active" } : undefined,
+  })
 }
 
 function buildSyncDiagnostics(rows: Record<string, unknown>[]): SyncStatus[] {

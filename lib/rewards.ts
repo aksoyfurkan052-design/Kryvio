@@ -1,19 +1,23 @@
 import type { AppState, Challenge, PlanTier, RewardWallet } from "@/lib/types"
-import { AI_PLAN_QUOTAS, resolveProductCapabilities } from "@kryvio/core"
+import { resolveProductCapabilities, type UsagePolicy } from "@kryvio/core"
 
-export const planLimits: Record<PlanTier, { barcode: number | "unlimited"; aiFoodMonthly: number; coachDaily: number }> = {
-  free: { barcode: 5, aiFoodMonthly: AI_PLAN_QUOTAS.free.foodScanMonthly, coachDaily: AI_PLAN_QUOTAS.free.coachDaily },
-  pro: { barcode: "unlimited", aiFoodMonthly: AI_PLAN_QUOTAS.pro.foodScanMonthly, coachDaily: AI_PLAN_QUOTAS.pro.coachDaily },
-  ultra: { barcode: "unlimited", aiFoodMonthly: AI_PLAN_QUOTAS.ultra.foodScanMonthly, coachDaily: AI_PLAN_QUOTAS.ultra.coachDaily },
+export const planLimits: Record<PlanTier, { barcode: number | "unlimited"; foodScan: UsagePolicy; coach: UsagePolicy }> = {
+  free: { barcode: 5, foodScan: resolveProductCapabilities({ plan: "free" }).foodScanPolicy, coach: resolveProductCapabilities({ plan: "free" }).coachPolicy },
+  pro: { barcode: "unlimited", foodScan: resolveProductCapabilities({ plan: "pro" }).foodScanPolicy, coach: resolveProductCapabilities({ plan: "pro" }).coachPolicy },
+  ultra: { barcode: "unlimited", foodScan: resolveProductCapabilities({ plan: "ultra" }).foodScanPolicy, coach: resolveProductCapabilities({ plan: "ultra" }).coachPolicy },
 }
 
 export function canUseBarcode(plan: PlanTier, wallet: RewardWallet) {
   return resolveProductCapabilities({ plan, barcodeCredits: planLimits[plan].barcode === "unlimited" ? 1 : wallet.barcodeScanCredits }).barcodeScan
 }
+
 export function canUseAiFood(plan: PlanTier, wallet: RewardWallet) {
   return resolveProductCapabilities({ plan, aiScanCredits: wallet.aiScanCredits }).aiFoodScan
 }
-export function walletSummary(wallet: RewardWallet) { return { barcode: wallet.barcodeScanCredits, ai: wallet.aiScanCredits, trial: wallet.premiumTrialDays, level: wallet.level, streak: wallet.streakDays } }
+
+export function walletSummary(wallet: RewardWallet) {
+  return { barcode: wallet.barcodeScanCredits, ai: wallet.aiScanCredits, trial: wallet.premiumTrialDays, level: wallet.level, streak: wallet.streakDays }
+}
 
 export function challengeStatus(challenge: Challenge) {
   const target = Math.max(1, challenge.target ?? 1)
@@ -32,8 +36,8 @@ export function rewardText(challenge: Challenge) {
 export function dailyProgressFromState(state: AppState) {
   return {
     firstMeal: state.foods.length > 0,
-    threeMeals: new Set(state.foods.map((f) => f.meal)).size >= 3,
-    workout: state.workouts.some((w) => w.completed),
-    device: state.providers.some((p) => p.connected),
+    threeMeals: new Set(state.foods.map((food) => food.meal)).size >= 3,
+    workout: state.workouts.some((workout) => workout.completed),
+    device: state.providers.some((provider) => provider.connected),
   }
 }

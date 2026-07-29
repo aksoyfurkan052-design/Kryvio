@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const admin = getSupabaseAdmin()
   const database = admin ? await Promise.all([
     admin.from("coach_action_proposals").select("id", { head: true, count: "exact" }).limit(1),
-    admin.from("ai_usage_events").select("id", { head: true, count: "exact" }).limit(1),
+    admin.from("ai_usage_events").select("id,environment_key", { head: true, count: "exact" }).limit(1),
     admin.from("body_weight_entries").select("id", { head: true, count: "exact" }).limit(1),
   ]) : []
   const gatewayState = await inspectGatewayModels()

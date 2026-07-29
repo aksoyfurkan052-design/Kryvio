@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     p_decision: input.decision,
   })
   if (result.error) {
-    console.error("[onboarding.complete] database failure", { traceId: guard.context.traceId, code: result.error.code, message: result.error.message })
+    console.error("[onboarding.complete] database failure", { traceId: guard.context.traceId, code: result.error.code })
     return nativeJson(request, { error: "calibration_save_failed", traceId: guard.context.traceId }, { status: 500 })
   }
   return nativeJson(request, { ...result.data, traceId: guard.context.traceId })

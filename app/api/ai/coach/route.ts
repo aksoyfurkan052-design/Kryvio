@@ -2,7 +2,7 @@ import { generateText, gateway, Output } from "ai"
 import { z } from "zod"
 import { coachOutputSchema, type CoachAction, type CoachGeneratedAction, type CoachResponse } from "@/lib/ai/contracts"
 import { gatewayFallbackModels, gatewayModelProviderOptions } from "@/lib/ai/gatewayPolicy"
-import { authenticateAiRequest, checkAiAllowance, gatewayFailureReason } from "@/lib/ai/server"
+import { authenticateAiRequest, checkAiAllowance, gatewayFailureReason, getAiAccessPolicy } from "@/lib/ai/server"
 import { validateApiRequest } from "@/lib/apiSecurity"
 import { loadServerCoachContext, type ServerCoachContext } from "@/lib/coachServer"
 import { normalizeLocale } from "@/lib/i18n"
@@ -29,6 +29,12 @@ export async function POST(request: Request) {
   if (!guard.ok) return nativeJson(request, { error: guard.error }, { status: guard.status })
   const auth = await authenticateAiRequest(request)
   if (!auth) return nativeJson(request, { error: "authentication_required", traceId: guard.context.traceId }, { status: 401 })
+  const access = await getAiAccessPolicy(auth, "coach")
+  if (access.policy.mode === "unavailable") return nativeJson(request, {
+    error: "coach_upgrade_required",
+    requiredPlan: "ultra",
+    traceId: guard.context.traceId,
+  }, { status: 403 })
   if (!(await getHealthConsentState(auth)).granted) return nativeJson(request, { error: "health_consent_required", traceId: guard.context.traceId }, { status: 403 })
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return nativeJson(request, { error: "invalid_coach_request", traceId: guard.context.traceId }, { status: 400 })
@@ -57,7 +63,7 @@ export async function POST(request: Request) {
     dailyUsed: allowance.dailyUsed,
     dailyLimit: allowance.dailyLimit,
     traceId: guard.context.traceId,
-  }, { status: allowance.duplicate ? 409 : allowance.reason ? 503 : 429 })
+  }, { status: allowance.duplicate ? 409 : allowance.reason === "quota_unavailable" ? 503 : 429 })
 
   const fallbackModels = gatewayFallbackModels(process.env.AI_GATEWAY_COACH_FALLBACK_MODELS, model)
 
@@ -94,11 +100,22 @@ async function respondWithProposals(request: Request, userId: string, output: Re
     ? output.actions
     : output.actions.filter((action) => action.actionType === "recovery_checkin")
   const selectedActions = safetyStop ? [] : relevantActions.length ? relevantActions : localOutput(context, locale, "general").actions
-  const actions = selectedActions.slice(0, 2).map((action) => ({
-    ...buildServerAction(action, context),
-    proposalId: `coach-${crypto.randomUUID()}`,
-    requiresConfirmation: true as const,
-  }))
+  const actions = selectedActions.slice(0, 2).map((action) => {
+    const serverAction = buildServerAction(action, context)
+    return {
+      ...serverAction,
+      payload: {
+        ...serverAction.payload,
+        ...(context.recommendation ? {
+          recommendationId: context.recommendation.id,
+          recommendationVersion: context.recommendation.version,
+          recommendationDateKey: context.recommendation.dateKey,
+        } : {}),
+      },
+      proposalId: `coach-${crypto.randomUUID()}`,
+      requiresConfirmation: true as const,
+    }
+  })
   if (actions.length) {
     const admin = getSupabaseAdmin()
     if (!admin) return nativeJson(request, { error: "coach_storage_unavailable", traceId }, { status: 503 })

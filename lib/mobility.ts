@@ -1,4 +1,5 @@
 import type { Locale, PlanTier, RecoveryState } from "@/lib/types"
+import { resolveProductCapabilities } from "@kryvio/core"
 
 export type MobilityMove = {
   id: string
@@ -29,7 +30,7 @@ const moves = {
 }
 
 export function buildMobilitySession(recovery: RecoveryState, plan: PlanTier): MobilitySession {
-  const adaptive = plan === "pro" || plan === "ultra"
+  const adaptive = resolveProductCapabilities({ plan }).adaptiveMobility
   if (!adaptive) {
     return {
       id: "free-warmup",

@@ -6,7 +6,8 @@ export type AnalyticsRangeAccess =
 
 export function resolveAnalyticsRangeAccess(entitlement: CapabilityInput, requested: AnalyticsRange): AnalyticsRangeAccess {
   const capabilities = resolveProductCapabilities(entitlement)
-  if (!capabilities.basicTrends) return { allowed: false, error: "upgrade_required" }
-  if (requested === "90d" && entitlement.plan !== "ultra") return { allowed: false, error: "range_upgrade_required" }
+  if (capabilities.analyticsMaxDays === 0) return { allowed: false, error: "upgrade_required" }
+  const requestedDays = requested === "7d" ? 7 : requested === "30d" ? 30 : 90
+  if (requestedDays > capabilities.analyticsMaxDays) return { allowed: false, error: "range_upgrade_required" }
   return { allowed: true, range: requested }
 }

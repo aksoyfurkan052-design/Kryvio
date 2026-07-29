@@ -1,5 +1,5 @@
 import type { PlanTier } from "@/lib/types"
-import { AI_PLAN_QUOTAS } from "@kryvio/core"
+import { resolveProductCapabilities, type UsagePolicy } from "@kryvio/core"
 
 export type FeatureKey =
   | "mealLogging"
@@ -18,32 +18,42 @@ export type FeatureKey =
 export type PlanDefinition = {
   id: PlanTier
   name: string
-  // Display-only fallback. Subscription rows remain authoritative for quotas.
+  // Compatibility fields for the local demo. Server snapshots remain authoritative.
   aiDailyLimit: number
   scanMonthlyLimit: number
+  foodScanPolicy: UsagePolicy
   features: FeatureKey[]
+}
+
+const access = {
+  free: resolveProductCapabilities({ plan: "free" }),
+  pro: resolveProductCapabilities({ plan: "pro" }),
+  ultra: resolveProductCapabilities({ plan: "ultra" }),
 }
 
 export const planDefinitions: Record<PlanTier, PlanDefinition> = {
   free: {
     id: "free",
     name: "Free",
-    aiDailyLimit: AI_PLAN_QUOTAS.free.coachDaily,
-    scanMonthlyLimit: AI_PLAN_QUOTAS.free.foodScanMonthly,
-    features: ["mealLogging", "workoutLogging", "aiCoach"],
+    aiDailyLimit: 0,
+    scanMonthlyLimit: 0,
+    foodScanPolicy: access.free.foodScanPolicy,
+    features: ["mealLogging", "workoutLogging", "aiFoodScan"],
   },
   pro: {
     id: "pro",
     name: "Kryvio Pro",
-    aiDailyLimit: AI_PLAN_QUOTAS.pro.coachDaily,
-    scanMonthlyLimit: AI_PLAN_QUOTAS.pro.foodScanMonthly,
-    features: ["mealLogging", "workoutLogging", "barcodeScan", "aiCoach", "aiFoodScan", "communityChallenges", "trainingMemory"],
+    aiDailyLimit: 0,
+    scanMonthlyLimit: access.pro.foodScanPolicy.mode === "monthly_limit" ? access.pro.foodScanPolicy.limit : 0,
+    foodScanPolicy: access.pro.foodScanPolicy,
+    features: ["mealLogging", "workoutLogging", "barcodeScan", "aiFoodScan", "communityChallenges", "trainingMemory"],
   },
   ultra: {
     id: "ultra",
     name: "Kryvio Ultra",
-    aiDailyLimit: AI_PLAN_QUOTAS.ultra.coachDaily,
-    scanMonthlyLimit: AI_PLAN_QUOTAS.ultra.foodScanMonthly,
+    aiDailyLimit: access.ultra.coachPolicy.mode === "daily_and_monthly_limit" ? access.ultra.coachPolicy.dailyLimit : 0,
+    scanMonthlyLimit: 0,
+    foodScanPolicy: access.ultra.foodScanPolicy,
     features: ["mealLogging", "workoutLogging", "barcodeScan", "aiCoach", "aiFoodScan", "wearableAdaptiveNutrition", "advancedCharts", "pdfExport", "communityChallenges", "trainingMemory", "priorityCoach"],
   },
 }
@@ -57,7 +67,7 @@ export function hasFeature(plan: PlanTier, feature: FeatureKey) {
 }
 
 export function aiUsageToday(messages: { role: "user" | "assistant" }[]) {
-  return messages.filter((m) => m.role === "user").length
+  return messages.filter((message) => message.role === "user").length
 }
 
 export function aiRemaining(plan: PlanTier, messages: { role: "user" | "assistant" }[]) {
@@ -70,8 +80,8 @@ export function featureLabel(feature: FeatureKey) {
     mealLogging: "Meal Logging",
     workoutLogging: "Workout Logging",
     barcodeScan: "Barcode Scanner",
-    aiCoach: "AI Coach",
-    aiFoodScan: "AI Food Scan",
+    aiCoach: "Kryvio Coach",
+    aiFoodScan: "Food Scan",
     wearableAdaptiveNutrition: "Wearable Adaptive Nutrition",
     advancedCharts: "Advanced Charts",
     pdfExport: "PDF Export",

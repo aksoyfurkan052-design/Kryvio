@@ -1,4 +1,5 @@
 import type { BetaAccess, BodyConcern, BodyRegion, FoodAssumption as SharedFoodAssumption, FoodComponent as SharedFoodComponent, FoodComponentEvidence as SharedFoodComponentEvidence, FoodComponentRole as SharedFoodComponentRole, FoodVisual as SharedFoodVisual, MealCompositionInsight as SharedMealCompositionInsight, NutrientProfile, RecoverySafetyAssessment, SupportedLocale, UrgentRecoverySignal } from "@kryvio/core";
+import type { VerifiedFoodDisplayAlias } from "./foodDisplayPolicy";
 
 export type FoodVisual = SharedFoodVisual;
 export type FoodComponentEvidence = SharedFoodComponentEvidence;
@@ -69,6 +70,7 @@ export interface FoodSearchResult {
   nutrientProfile?: NutrientProfile;
   referenceToken?: string;
   visual?: FoodVisual;
+  verifiedDisplayAlias?: VerifiedFoodDisplayAlias;
 }
 
 export type ScanFlowState =

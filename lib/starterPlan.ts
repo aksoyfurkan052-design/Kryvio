@@ -1,13 +1,20 @@
-import type { ProductLocale } from "@kryvio/core"
+import { KRYVIO_FULL_BODY_STARTER_KEY, type ProductLocale } from "@kryvio/core"
+
+export const starterPlanMetadata = {
+  systemTemplateKey: KRYVIO_FULL_BODY_STARTER_KEY,
+  storedName: "Kryvio Full Body Starter",
+  idPrefix: "starter-",
+  source: "onboarding",
+} as const
 
 export function buildStarterTemplateRow(userId: string, profile: Record<string, unknown>) {
   const locale = normalizeLocale(profile.locale)
   const equipment = String(profile.equipment_access || "Gym")
   const names = locale === "de"
-    ? { title: "Kryvio Ganzkörper Einstieg", squat: "Kniebeuge", push: "Brustdrücken", pull: "Rudern" }
+    ? { squat: "Kniebeuge", push: "Brustdrücken", pull: "Rudern" }
     : locale === "tr"
-      ? { title: "Kryvio Tüm Vücut Başlangıç", squat: "Squat", push: "Göğüs press", pull: "Kürek çekiş" }
-      : { title: "Kryvio Full Body Start", squat: "Squat", push: "Chest press", pull: "Row" }
+      ? { squat: "Squat", push: "Göğüs press", pull: "Kürek çekiş" }
+      : { squat: "Squat", push: "Chest press", pull: "Row" }
   const bodyweight = /home|bodyweight/i.test(equipment)
   const exercises = [
     exercise("starter-squat", names.squat, "legs", bodyweight ? "Bodyweight" : "Gym", bodyweight ? 0 : 30, 10),
@@ -16,15 +23,15 @@ export function buildStarterTemplateRow(userId: string, profile: Record<string, 
   ]
   const now = new Date().toISOString()
   return {
-    id: `starter-${userId}`,
+    id: `${starterPlanMetadata.idPrefix}${userId}`,
     user_id: userId,
-    name: names.title,
+    name: starterPlanMetadata.storedName,
     activity_type: "strength",
     type: "Full Body",
     duration_min: 40,
     exercises,
     favorite: true,
-    source: "onboarding",
+    source: starterPlanMetadata.source,
     created_at: now,
     updated_at: now,
   }
