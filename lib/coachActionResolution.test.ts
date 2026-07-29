@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   proposalRecommendationState,
+  productiveCoachActionResultFromRow,
   recommendationRefFromProposal,
   recommendationRefFromRow,
   replayCoachResolution,
@@ -69,5 +70,41 @@ describe("coach action durability", () => {
       payload: {},
       status: "dismissed",
     }, "accepted")).toBeNull()
+  })
+
+  it("reconstructs the server-confirmed productive action state for reload", () => {
+    expect(productiveCoachActionResultFromRow({
+      id: "coach-7fb5e7c8-681c-4d65-bc41-01307324379e",
+      action_type: "adjust_calorie_target",
+      route: "/nutrition",
+      payload: {},
+      status: "applied",
+      before_snapshot: { caloriesTarget: 2_200 },
+      proposed_after_snapshot: { caloriesTarget: 2_250 },
+      applied_at: "2026-07-27T08:00:00.000Z",
+      result_version: 1,
+    }, true)).toEqual({
+      actionId: "coach-7fb5e7c8-681c-4d65-bc41-01307324379e",
+      proposalId: "coach-7fb5e7c8-681c-4d65-bc41-01307324379e",
+      status: "applied",
+      actionType: "adjust_calorie_target",
+      route: "/nutrition",
+      beforeSnapshot: { caloriesTarget: 2_200 },
+      afterSnapshot: { caloriesTarget: 2_250 },
+      appliedAt: "2026-07-27T08:00:00.000Z",
+      undoneAt: null,
+      resultVersion: 1,
+      replayed: true,
+    })
+  })
+
+  it("does not treat navigation as a productive mutation", () => {
+    expect(productiveCoachActionResultFromRow({
+      id: "coach-e18adba9-f8f1-48ec-92a9-ff049f6aa55c",
+      action_type: "open_nutrition",
+      route: "/nutrition",
+      payload: {},
+      status: "accepted",
+    }, true)).toBeNull()
   })
 })
