@@ -2,7 +2,7 @@ import "server-only"
 
 import type { SupabaseClient, User } from "@supabase/supabase-js"
 
-const userTables = [
+export const PRIVACY_USER_TABLES = [
   ["profiles", "id"], ["settings", "user_id"], ["onboarding_calibrations", "user_id"],
   ["meals", "user_id"], ["meal_entries", "user_id"], ["food_scan_sessions", "user_id"], ["food_scan_items", "user_id"], ["food_scan_corrections", "user_id"],
   ["workouts", "user_id"], ["workout_templates", "user_id"], ["workout_memory_notes", "user_id"], ["exercise_prs", "user_id"],
@@ -22,7 +22,7 @@ export type PrivacyExport = {
 }
 
 export async function buildPrivacyExport(admin: SupabaseClient, user: User): Promise<PrivacyExport> {
-  const entries = await Promise.all(userTables.map(async ([table, column]) => {
+  const entries = await Promise.all(PRIVACY_USER_TABLES.map(async ([table, column]) => {
     const result = await admin.from(table).select("*").eq(column, user.id).limit(10_000)
     if (result.error) throw new Error(`privacy_export_failed:${table}`)
     return [table, (result.data ?? []).map((row) => redactSecrets(table, row as Record<string, unknown>))] as const

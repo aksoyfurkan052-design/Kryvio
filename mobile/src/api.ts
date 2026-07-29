@@ -1,13 +1,21 @@
 import type { Session } from "@supabase/supabase-js"
-import { buildAnalyticsPayload, buildProductTruth, createAiQuotaSnapshot, createDayContext, createFoodReviewDraft, createNutritionToday, createNutritionTodayV4, dayKeyAt, deniedAccess, KryvioApiError, mealConfirmationItems, MobileBootstrapError, resolveProductCapabilities, runtimeTimeZone, unavailableBillingCatalog, type AnalyticsPayload, type AnalyticsRange, type BillingPurchaseResult, type BodyConcern, type BodyWeightEntry, type BootstrapPayload, type BootstrapPayloadV7, type DailyLoopEvent, type DashboardViewModel, type EnergyExpenditureState, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalGateState, type MealLogResult, type NutritionTodayV4, type OnboardingCalibrationSnapshot, type OnboardingCompletion, type OnboardingDraft, type ProductTruthSnapshot, type SupplementLogStatus, type SupplementRoutine, type SupplementToday, type UrgentRecoverySignal } from "@kryvio/core"
+import { buildAnalyticsPayload, buildProductTruth, createAiQuotaSnapshot, createDayContext, createFoodReviewDraft, createNutritionToday, createNutritionTodayV4, dayKeyAt, deniedAccess, KryvioApiError, mealConfirmationItems, MobileBootstrapError, normalizeAiQuotaSnapshot, normalizeProductCapabilities, resolveProductCapabilities, runtimeTimeZone, unavailableBillingCatalog, type AnalyticsPayload, type AnalyticsRange, type BillingPurchaseResult, type BodyConcern, type BodyWeightEntry, type BootstrapPayload, type BootstrapPayloadV7, type DailyLoopEvent, type DashboardViewModel, type EnergyExpenditureState, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalGateState, type MealLogResult, type NutritionTodayV4, type OnboardingCalibrationSnapshot, type OnboardingCompletion, type OnboardingDraft, type ProductTruthSnapshot, type SupplementLogStatus, type SupplementRoutine, type SupplementToday, type UrgentRecoverySignal } from "@kryvio/core"
 import type { FoodSearchResult, MealCoachReview, MealType, WorkoutSession, WorkoutTemplate } from "../../lib/types"
+import { orderedWorkoutMutationTimestamp } from "../../lib/training"
 import { persistOrQueue } from "./offline"
 import { supabase } from "./supabase"
 import { apiBase, apiPlatform } from "./runtime"
 import type { NativeGooglePurchase } from "./billing"
+import { isDeviceOffline } from "./network"
+import { qaNowForUser, qaRequestHeadersForUser } from "./qaTestClock"
 
-function nativeDayHeaders(session: Session, extra: Record<string, string> = {}) {
-  return { Authorization: `Bearer ${session.access_token}`, "X-Kryvio-Timezone": runtimeTimeZone(), ...extra }
+function nativeDayHeaders(session: Session, extra: Record<string, string> = {}, qaHeaders: Record<string, string> = {}) {
+  return {
+    Authorization: `Bearer ${session.access_token}`,
+    "X-Kryvio-Timezone": runtimeTimeZone(),
+    ...qaHeaders,
+    ...extra,
+  }
 }
 
 export type MobileData = {
@@ -63,17 +71,20 @@ export type MobileData = {
 }
 
 export async function loadMobileData(session: Session): Promise<MobileData> {
+  if (await isDeviceOffline()) throw new MobileBootstrapError("offline", { retryable: true })
+  const qaHeaders = await qaRequestHeadersForUser(session.user.id)
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort("bootstrap_timeout"), 12_000)
   let response: Response
   try {
     response = await fetch(`${apiBase()}/api/app/bootstrap`, {
-      headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform() }),
+      headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform() }, qaHeaders),
       signal: controller.signal,
     })
   } catch (error) {
+    if (await isDeviceOffline()) throw new MobileBootstrapError("offline", { retryable: true, cause: error })
     if (controller.signal.aborted) throw new MobileBootstrapError("timeout", { retryable: true, cause: error })
-    throw new MobileBootstrapError(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "server_error", { retryable: true, cause: error })
+    throw new MobileBootstrapError("server_error", { retryable: true, cause: error })
   } finally {
     window.clearTimeout(timer)
   }
@@ -92,10 +103,11 @@ export async function loadMobileData(session: Session): Promise<MobileData> {
     const nutritionToday = "nutritionToday" in payload && "version" in payload.nutritionToday ? payload.nutritionToday : fallbackNutritionToday(payload.profile, meals)
     const dashboard = "dashboard" in payload ? payload.dashboard : fallbackDashboard(payload.profile, meals)
     const healthSignals = "healthSignals" in payload ? payload.healthSignals : []
-    const capabilities = "capabilities" in payload ? payload.capabilities : resolveProductCapabilities(payload.entitlement)
+    const capabilities = normalizeProductCapabilities(payload.entitlement, "capabilities" in payload ? payload.capabilities : null)
+    const aiQuota = normalizeAiQuotaSnapshot(payload.entitlement.plan, "aiQuota" in payload ? payload.aiQuota : null, payload.generatedAt)
     const recommendations = "recommendations" in payload ? payload.recommendations : []
     const syncDiagnostics = "syncDiagnostics" in payload ? payload.syncDiagnostics : []
-    const truth = "truth" in payload ? payload.truth : buildProductTruth({
+    const truth = "truth" in payload ? { ...payload.truth, capabilities } : buildProductTruth({
       dayContext: createDayContext({ now: payload.generatedAt, timeZone: runtimeTimeZone() }),
       currentUser: { id: session.user.id, displayName: typeof payload.profile?.name === "string" ? payload.profile.name : null },
       profile: payload.profile,
@@ -156,7 +168,7 @@ export async function loadMobileData(session: Session): Promise<MobileData> {
       healthSignals,
       compactTrends: "compactTrends" in payload ? payload.compactTrends : buildAnalyticsPayload({ range: "7d", timeZone: runtimeTimeZone() }),
       capabilities,
-      aiQuota: "aiQuota" in payload ? payload.aiQuota : createAiQuotaSnapshot(payload.entitlement.plan, { coachDaily: 0, coachMonthly: 0, foodScanMonthly: 0 }),
+      aiQuota,
       recommendations,
       intelligenceActivity: "intelligenceActivity" in payload ? payload.intelligenceActivity : [],
       baselineSummary: "baselineSummary" in payload ? payload.baselineSummary : [],
@@ -205,7 +217,7 @@ function blockedMobileData(betaAccess: BootstrapPayload["betaAccess"] | undefine
     healthSignals: [],
     compactTrends: buildAnalyticsPayload({ range: "7d", timeZone: runtimeTimeZone() }),
     capabilities,
-    aiQuota: createAiQuotaSnapshot("free", { coachDaily: 0, coachMonthly: 0, foodScanMonthly: 0 }),
+    aiQuota: createAiQuotaSnapshot("free", { coachDaily: 0, coachMonthly: 0, foodScanDaily: 0, foodScanMonthly: 0 }),
     recommendations: [],
     intelligenceActivity: [],
     baselineSummary: [],
@@ -262,12 +274,9 @@ export async function acceptLegal(session: Session, locale: "de" | "en" | "tr"):
 }
 
 export async function loadAnalytics(session: Session, range: AnalyticsRange): Promise<AnalyticsPayload> {
-  const response = await fetch(`${apiBase()}/api/analytics?range=${range}`, {
+  return apiJson<AnalyticsPayload>(`${apiBase()}/api/analytics?range=${range}`, {
     headers: nativeDayHeaders(session),
-  })
-  const payload = await response.json().catch(() => null)
-  if (!response.ok || !payload?.series) throw new Error(payload?.error || "analytics_load_failed")
-  return payload as AnalyticsPayload
+  }, 12_000)
 }
 
 export async function verifyGooglePlayPurchase(session: Session, purchase: NativeGooglePurchase): Promise<BillingPurchaseResult> {
@@ -307,16 +316,13 @@ function fallbackNutritionToday(profile: Record<string, any> | null, meals: Arra
 
 export async function searchFoods(session: Session, query: string, locale: string) {
   const country = locale === "de" ? "germany" : locale === "tr" ? "turkey" : "global"
-  const response = await fetch(`${apiBase()}/api/foods/search?q=${encodeURIComponent(query)}&locale=${locale}&country=${country}`, { headers: { Authorization: `Bearer ${session.access_token}` } })
-  const payload = await response.json()
-  if (!response.ok) throw new Error(payload?.error || "search_failed")
+  const payload = await apiJson<{ groups?: { staples?: FoodSearchResult[]; brands?: FoodSearchResult[] } }>(`${apiBase()}/api/foods/search?q=${encodeURIComponent(query)}&locale=${locale}&country=${country}`, { headers: { Authorization: `Bearer ${session.access_token}` } }, 12_000)
   return [...(payload.groups?.staples || []), ...(payload.groups?.brands || [])] as FoodSearchResult[]
 }
 
 export async function lookupBarcode(session: Session, code: string, locale: "en" | "de" | "tr") {
-  const response = await fetch(`${apiBase()}/api/barcode/${encodeURIComponent(code)}?locale=${locale}`, { headers: { Authorization: `Bearer ${session.access_token}`, "X-Request-ID": crypto.randomUUID() } })
-  const payload = await response.json()
-  if (!response.ok || !payload?.found || !payload.product) throw new Error(payload?.error || "not_found")
+  const payload = await apiJson<{ found?: boolean; product?: FoodSearchResult }>(`${apiBase()}/api/barcode/${encodeURIComponent(code)}?locale=${locale}`, { headers: { Authorization: `Bearer ${session.access_token}`, "X-Request-ID": crypto.randomUUID() } }, 12_000)
+  if (!payload?.found || !payload.product) throw new KryvioApiError("request_failed", { status: 404, serverCode: "not_found" })
   return payload.product as FoodSearchResult
 }
 
@@ -370,18 +376,20 @@ export async function startWorkout(session: Session, template: WorkoutTemplate) 
 export async function updateWorkout(session: Session, workout: WorkoutSession) {
   const timezone = runtimeTimeZone()
   const idempotencyKey = crypto.randomUUID()
+  const mutationCreatedAt = orderedWorkoutMutationTimestamp()
   const body = {
     status: workout.status,
     progress: workout.progress,
     exercises: workout.exercises,
     elapsedSeconds: workout.elapsedSeconds || 0,
     metrics: workout.metrics || {},
+    mutationCreatedAt,
     pausedAt: workout.pausedAt || null,
     endedAt: workout.endedAt || null,
     completedDayKey: workout.status === "completed" ? dayKeyAt(workout.endedAt || new Date(), timezone) : undefined,
     timezone,
   }
-  const result = await persistOrQueue({ id: `workout:${workout.id}`, operationType: "workout_update", payload: { id: workout.id, body, idempotencyKey }, idempotencyKey, createdAt: new Date().toISOString() }, session)
+  const result = await persistOrQueue({ id: `workout:${workout.id}`, operationType: "workout_update", payload: { id: workout.id, body, idempotencyKey }, idempotencyKey, createdAt: mutationCreatedAt }, session)
   if (result.queued) return { queued: true as const }
   const payload = result.value as { workout?: unknown }
   return { queued: false as const, workout: payload?.workout ? rowToWorkout(payload.workout) : workout }
@@ -419,8 +427,8 @@ export async function deleteWorkoutTemplate(session: Session, id: string) {
   return true
 }
 
-export async function scanFood(session: Session, image: string, locale: string) {
-  return apiJson<FoodScanResultV3>(`${apiBase()}/api/ai/food-scan`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ image, locale }) }, 45_000)
+export async function scanFood(session: Session, image: string, locale: string, requestId: string = crypto.randomUUID()) {
+  return apiJson<FoodScanResultV3>(`${apiBase()}/api/ai/food-scan`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": requestId }, body: JSON.stringify({ image, locale }) }, 45_000)
 }
 
 export async function reconcileFoodScan(session: Session, locale: string, result: FoodScanResultV3, clarification: { type: "portion_size" | "total_weight" | "hidden_ingredients"; answer: string | number; optionId?: string; customGrams?: number } | null) {
@@ -446,28 +454,33 @@ export async function recalculateRecovery(session: Session, sourceEvent: "bootst
 }
 
 export async function saveMobileCheckIn(session: Session, input: { sleepHours: number; energy: number; stress: number; soreness: number; notes: string; locale: "de" | "en" | "tr"; sleepQuality?: number; sleepRegularity?: number; bodyConcerns?: BodyConcern[]; urgentSignals?: UrgentRecoverySignal[]; eveningOutcome?: "followed" | "adjusted" | "missed" }) {
-  const response = await fetch(`${apiBase()}/api/daily-loop/check-in`, {
-    method: "POST",
-    headers: nativeDayHeaders(session, { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }),
-    body: JSON.stringify({
-      dateKey: dayKeyAt(new Date(), runtimeTimeZone()),
-      sleepHours: Math.max(0, Math.min(16, input.sleepHours)),
-      energy: Math.max(1, Math.min(5, Math.round(input.energy))),
-      stress: Math.max(1, Math.min(5, Math.round(input.stress))),
-      soreness: Math.max(1, Math.min(5, Math.round(input.soreness))),
-      sleepQuality: input.sleepQuality == null ? undefined : Math.max(1, Math.min(5, Math.round(input.sleepQuality))),
-      sleepRegularity: input.sleepRegularity == null ? undefined : Math.max(1, Math.min(5, Math.round(input.sleepRegularity))),
-      bodyConcerns: input.bodyConcerns,
-      urgentSignals: input.urgentSignals,
-      notes: input.notes.slice(0, 1000),
-      eveningOutcome: input.eveningOutcome,
-      platform: "android",
-      locale: input.locale,
-    }),
-  })
-  const payload = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(payload?.error || "check_in_failed")
-  return payload
+  const timezone = runtimeTimeZone()
+  const mutationNow = await qaNowForUser(session.user.id)
+  const dateKey = dayKeyAt(mutationNow, timezone)
+  const idempotencyKey = crypto.randomUUID()
+  const body = {
+    dateKey,
+    sleepHours: Math.max(0, Math.min(16, input.sleepHours)),
+    energy: Math.max(1, Math.min(5, Math.round(input.energy))),
+    stress: Math.max(1, Math.min(5, Math.round(input.stress))),
+    soreness: Math.max(1, Math.min(5, Math.round(input.soreness))),
+    sleepQuality: input.sleepQuality == null ? undefined : Math.max(1, Math.min(5, Math.round(input.sleepQuality))),
+    sleepRegularity: input.sleepRegularity == null ? undefined : Math.max(1, Math.min(5, Math.round(input.sleepRegularity))),
+    bodyConcerns: input.bodyConcerns,
+    urgentSignals: input.urgentSignals,
+    notes: input.notes.slice(0, 1000),
+    eveningOutcome: input.eveningOutcome,
+    platform: "android" as const,
+    locale: input.locale,
+  }
+  const result = await persistOrQueue({
+    id: `checkin:${dateKey}`,
+    operationType: "check_in_upsert",
+    payload: { body, idempotencyKey, timezone },
+    idempotencyKey,
+    createdAt: mutationNow.toISOString(),
+  }, session)
+  return result.queued ? { queued: true as const, dateKey } : result.value
 }
 
 export async function recordMobileDailyEvent(session: Session, input: { event: DailyLoopEvent; locale: "de" | "en" | "tr"; action?: "nutrition" | "training" | "recovery"; day?: number }) {
@@ -661,7 +674,7 @@ export async function addCommunityFriend(session: Session, name: string) {
 }
 
 export async function askCoach(session: Session, message: string, locale: string) {
-  return apiJson<{ output: string; basis: string[]; confidence: number; safety: { disposition: "clear" | "stop"; trainingAllowed: boolean }; actions: Array<{ proposalId: string; title: string; summary: string; route: string; requiresConfirmation: true }>; dailyUsed?: number; dailyLimit?: number }>(`${apiBase()}/api/ai/coach`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ message, locale }) }, 24_000)
+  return apiJson<{ output: string; basis: string[]; confidence: number; safety: { disposition: "clear" | "stop"; trainingAllowed: boolean }; actions: Array<{ proposalId: string; title: string; summary: string; route: string; payload: Record<string, string | number | boolean>; requiresConfirmation: true }>; dailyUsed?: number; dailyLimit?: number }>(`${apiBase()}/api/ai/coach`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ message, locale }) }, 24_000)
 }
 
 export async function reviewMealWithCoach(session: Session, image: string, locale: string, mealType: MealType) {
@@ -746,6 +759,7 @@ export async function resolveCoachAction(session: Session, proposalId: string, s
 }
 
 async function apiJson<T>(url: string, init: RequestInit, timeout = 20_000): Promise<T> {
+  if (await isDeviceOffline()) throw new KryvioApiError("offline", { retryable: true })
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort("api_timeout"), timeout)
   let response: Response
@@ -754,8 +768,9 @@ async function apiJson<T>(url: string, init: RequestInit, timeout = 20_000): Pro
     if (!headers.has("X-Kryvio-Timezone")) headers.set("X-Kryvio-Timezone", runtimeTimeZone())
     response = await fetch(url, { ...init, headers, signal: controller.signal })
   } catch (error) {
+    if (await isDeviceOffline()) throw new KryvioApiError("offline", { retryable: true, cause: error })
     if (controller.signal.aborted) throw new KryvioApiError("timeout", { retryable: true, cause: error })
-    throw new KryvioApiError(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "request_failed", { retryable: true, cause: error })
+    throw new KryvioApiError("request_failed", { retryable: true, cause: error })
   } finally { window.clearTimeout(timer) }
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
@@ -769,7 +784,7 @@ async function apiJson<T>(url: string, init: RequestInit, timeout = 20_000): Pro
     const code = response.status === 401 ? "unauthorized"
       : serverCode === "health_consent_required" ? "health_consent_required"
         : serverCode === "upgrade_required" ? "upgrade_required"
-          : response.status === 429 || /limit|quota/.test(serverCode) ? "limit_reached"
+          : response.status === 429 || /limit|quota|throttled/.test(serverCode) ? "limit_reached"
             : /unavailable|configuration|missing|not_configured|storage/.test(serverCode) ? "configuration_missing"
               : "request_failed"
     throw new KryvioApiError(code, { status: response.status, serverCode, retryable: response.status >= 500 || response.status === 429 })

@@ -1,10 +1,11 @@
 import "server-only"
 
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js"
-import { deniedAccess, normalizeBetaAccess, type BetaAccess } from "@kryvio/core"
+import { deniedAccess, normalizeBetaAccess, resolveProductCapabilities, type BetaAccess } from "@kryvio/core"
 import type { Entitlement, PlanTier } from "@/lib/types"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 import { requestTimeZone } from "@/lib/requestDayContext"
+import { resolveSubscriptionAccess } from "@/lib/billing/subscriptionAccess"
 
 export type AuthenticatedRequest = {
   user: User
@@ -95,13 +96,14 @@ export async function getEntitlement(context: AuthenticatedRequest, betaAccess?:
   const access = betaAccess ?? await getBetaAccess(context)
   if (access.granted) {
     const plan: PlanTier = access.plan === "pro" ? "pro" : "ultra"
+    const capabilities = resolveProductCapabilities({ plan })
     return {
       plan,
       status: "trialing",
-      cookbook: true,
-      deviceSync: true,
-      adaptiveMobility: plan === "ultra",
-      aiRecipes: plan === "ultra",
+      cookbook: capabilities.cookbook,
+      deviceSync: capabilities.deviceSync,
+      adaptiveMobility: capabilities.adaptiveMobility,
+      aiRecipes: capabilities.aiRecipes,
       currentPeriodEnd: access.expiresAt,
     }
   }
@@ -112,27 +114,16 @@ export async function getEntitlement(context: AuthenticatedRequest, betaAccess?:
     .eq("user_id", context.user.id)
     .maybeSingle()
 
-  const status = normalizeStatus(data?.status)
-  const requestedPlan = normalizePlan(data?.plan)
-  const periodEnd = typeof data?.current_period_end === "string" ? data.current_period_end : undefined
-  const canceledStillEntitled = status === "canceled" && Boolean(periodEnd && Date.parse(periodEnd) > Date.now())
-  const plan: PlanTier = status === "active" || status === "trialing" || status === "grace_period" || canceledStillEntitled ? requestedPlan : "free"
+  const accessState = resolveSubscriptionAccess({ plan: data?.plan, status: data?.status, currentPeriodEnd: data?.current_period_end })
+  const plan = accessState.plan
+  const capabilities = resolveProductCapabilities({ plan })
   return {
     plan,
-    status,
-    cookbook: plan === "pro" || plan === "ultra",
-    deviceSync: plan === "pro" || plan === "ultra",
-    adaptiveMobility: plan === "ultra",
-    aiRecipes: plan === "ultra",
-    currentPeriodEnd: periodEnd,
+    status: accessState.status,
+    cookbook: capabilities.cookbook,
+    deviceSync: capabilities.deviceSync,
+    adaptiveMobility: capabilities.adaptiveMobility,
+    aiRecipes: capabilities.aiRecipes,
+    currentPeriodEnd: accessState.currentPeriodEnd,
   }
-}
-
-function normalizePlan(value: unknown): PlanTier {
-  return value === "pro" || value === "ultra" ? value : "free"
-}
-
-function normalizeStatus(value: unknown): Entitlement["status"] {
-  if (value === "pending" || value === "trialing" || value === "active" || value === "grace_period" || value === "past_due" || value === "on_hold" || value === "canceled" || value === "expired") return value
-  return "inactive"
 }

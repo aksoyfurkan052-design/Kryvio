@@ -33,6 +33,17 @@ const repository: KryvioRepository = {
       if (!response.ok) throw new Error(value?.error || "supplement_log_failed")
       return value
     }
+    if (operation.operationType === "check_in_upsert") {
+      const payload = operation.payload as { body: Record<string, unknown>; idempotencyKey: string; timezone: string }
+      const response = await fetch(`${apiBase()}/api/daily-loop/check-in`, {
+        method: "POST",
+        headers: operationHeaders(accessToken, operation.idempotencyKey, { timezone: payload.timezone }),
+        body: JSON.stringify(payload.body),
+      })
+      const value = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(value?.error || "check_in_failed")
+      return value
+    }
     throw new Error("unsupported_operation")
   },
 }
@@ -82,6 +93,33 @@ export async function pendingOfflineOperations(userId: string) {
   return (await queueFor(userId).list()).length
 }
 
+export async function offlineOperationDiagnostics(userId: string) {
+  const scope = currentAccountStorageScope(userId)
+  const operations = await queueFor(userId).list()
+  return {
+    count: operations.length,
+    operations: operations.map((operation) => {
+      const payload = recordValue(operation.payload)
+      const body = recordValue(payload.body)
+      const dayKey = typeof body.dateKey === "string"
+        ? body.dateKey
+        : typeof body.completedDayKey === "string"
+          ? body.completedDayKey
+          : null
+      return {
+        operationType: operation.operationType,
+        ownerScopeMatches: operation.userId === scope.userId,
+        environmentScopeMatches: operation.environment === scope.environment,
+        projectScopeMatches: operation.projectId === scope.projectId,
+        idempotencyKeyPresent: Boolean(operation.idempotencyKey),
+        dayKey,
+        retryCount: operation.retryCount,
+        terminal: operation.lastError === null && operation.nextRetryAt === null ? "pending" as const : "retry_pending" as const,
+      }
+    }),
+  }
+}
+
 export async function clearOfflineOperations(userId: string) {
   await queueFor(userId).clear()
 }
@@ -90,4 +128,8 @@ function isRetryable(error: unknown) {
   if (typeof navigator !== "undefined" && !navigator.onLine) return true
   const message = error instanceof Error ? error.message : String(error)
   return /fetch|network|timeout|offline|failed to send/i.test(message)
+}
+
+function recordValue(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }

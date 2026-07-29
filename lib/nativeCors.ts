@@ -7,7 +7,7 @@ function headersFor(request: Request, methods: string) {
   if (!nativeOrigins.has(origin)) return null
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Headers": "Authorization, Content-Type, Idempotency-Key, X-Request-ID, X-Kryvio-Platform, X-Kryvio-Timezone",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, Idempotency-Key, X-Request-ID, X-Kryvio-Platform, X-Kryvio-Timezone, X-Kryvio-Test-Now",
     "Access-Control-Allow-Methods": methods,
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",

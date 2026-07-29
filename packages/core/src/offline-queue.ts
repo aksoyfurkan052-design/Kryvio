@@ -63,6 +63,7 @@ export class OfflineQueue {
       const current = await this.readCurrent()
       const timestamp = this.now().toISOString()
       const existing = current.find((item) => item.id === operation.id || item.idempotencyKey === operation.idempotencyKey)
+      if (existing && staleWorkoutDraft(existing, operation)) return current.length
       const nextItem: OfflineOperation = {
         id: operation.id,
         userId: this.scope.userId,
@@ -166,7 +167,7 @@ function validOperation(value: unknown): value is OfflineOperation {
     && typeof item.createdAt === "string"
     && typeof item.updatedAt === "string"
     && typeof item.idempotencyKey === "string"
-    && ["meal_upsert", "workout_update", "health_summary_upsert", "supplement_log"].includes(String(item.operationType))
+    && ["meal_upsert", "workout_update", "health_summary_upsert", "supplement_log", "check_in_upsert"].includes(String(item.operationType))
     && typeof item.retryCount === "number"
     && (item.lastError === null || item.lastError === "retry_failed")
     && (item.nextRetryAt === null || typeof item.nextRetryAt === "string")
@@ -174,6 +175,22 @@ function validOperation(value: unknown): value is OfflineOperation {
 
 function belongsTo(operation: OfflineOperation, scope: OfflineQueueScope) {
   return operation.userId === scope.userId && operation.environment === scope.environment && operation.projectId === scope.projectId
+}
+
+function staleWorkoutDraft(existing: OfflineOperation, incoming: OfflineOperationDraft) {
+  if (existing.operationType !== "workout_update" || incoming.operationType !== "workout_update" || existing.id !== incoming.id) return false
+  const existingBody = recordValue(recordValue(existing.payload).body)
+  const incomingBody = recordValue(recordValue(incoming.payload).body)
+  const existingStatus = String(existingBody.status || "")
+  const incomingStatus = String(incomingBody.status || "")
+  if (existingStatus === "completed" && incomingStatus !== "completed") return true
+  const existingAt = Date.parse(String(existingBody.mutationCreatedAt || existing.createdAt))
+  const incomingAt = Date.parse(String(incomingBody.mutationCreatedAt || incoming.createdAt || ""))
+  return Number.isFinite(existingAt) && Number.isFinite(incomingAt) && incomingAt < existingAt
+}
+
+function recordValue(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
 
 function sameScope(left: OfflineQueueScope, right: OfflineQueueScope) {
