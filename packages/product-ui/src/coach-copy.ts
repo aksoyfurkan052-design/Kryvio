@@ -174,8 +174,70 @@ const copy = {
   },
 } as const
 
+const productiveActionCopy = {
+  de: {
+    effect: "Wirkung",
+    effectBody: "Ändert dein tägliches Kalorienziel. Mahlzeiten und bisherige Einträge bleiben unverändert.",
+    duration: "Dauer",
+    durationBody: "Bleibt aktiv, bis du die Änderung rückgängig machst.",
+    applied: "Vom Server angewendet",
+    appliedBody: "Dein Kalorienziel wurde aktualisiert.",
+    undone: "Rückgängig gemacht",
+    undoneBody: "Dein vorheriges Kalorienziel ist wieder aktiv.",
+    undo: "Änderung rückgängig machen",
+    undoing: "Wird rückgängig gemacht",
+    serverConfirmed: "Der angezeigte Zustand wurde vom Server bestätigt.",
+    expired: "Dieser Vorschlag ist abgelaufen. Bitte lasse den Coach den aktuellen Stand erneut prüfen.",
+    stale: "Die zugrunde liegende Empfehlung ist nicht mehr aktuell.",
+    conflict: "Dein Ziel wurde inzwischen anderweitig geändert. Kryvio überschreibt diese Änderung nicht.",
+    alreadyResolved: "Diese Aktion wurde bereits abgeschlossen.",
+    unavailable: "Die Aktion ist gerade nicht verfügbar. Es wurde nichts verändert.",
+  },
+  en: {
+    effect: "Effect",
+    effectBody: "Changes your daily calorie target. Meals and existing entries remain unchanged.",
+    duration: "Duration",
+    durationBody: "Remains active until you undo the change.",
+    applied: "Applied by the server",
+    appliedBody: "Your calorie target was updated.",
+    undone: "Change undone",
+    undoneBody: "Your previous calorie target is active again.",
+    undo: "Undo change",
+    undoing: "Undoing change",
+    serverConfirmed: "The displayed state was confirmed by the server.",
+    expired: "This proposal has expired. Ask Coach to review the current state again.",
+    stale: "The underlying recommendation is no longer current.",
+    conflict: "Your target changed elsewhere. Kryvio will not overwrite that change.",
+    alreadyResolved: "This action has already been resolved.",
+    unavailable: "The action is currently unavailable. Nothing was changed.",
+  },
+  tr: {
+    effect: "Etkisi",
+    effectBody: "Günlük kalori hedefini değiştirir. Öğünlerin ve mevcut kayıtların değişmez.",
+    duration: "Süre",
+    durationBody: "Değişikliği geri alana kadar etkin kalır.",
+    applied: "Sunucu tarafından uygulandı",
+    appliedBody: "Kalori hedefin güncellendi.",
+    undone: "Değişiklik geri alındı",
+    undoneBody: "Önceki kalori hedefin yeniden etkin.",
+    undo: "Değişikliği geri al",
+    undoing: "Değişiklik geri alınıyor",
+    serverConfirmed: "Gösterilen durum sunucu tarafından doğrulandı.",
+    expired: "Bu önerinin süresi doldu. Koçtan güncel durumu yeniden incelemesini iste.",
+    stale: "Bu önerinin dayandığı karar artık güncel değil.",
+    conflict: "Hedefin başka bir yerde değiştirildi. Kryvio bu değişikliğin üzerine yazmaz.",
+    alreadyResolved: "Bu eylem zaten tamamlandı.",
+    unavailable: "Eylem şu anda kullanılamıyor. Hiçbir şey değiştirilmedi.",
+  },
+} as const
+
 export function coachCopy(locale: ProductLocale) {
   return copy[locale]
 }
 
+export function coachProductiveActionCopy(locale: ProductLocale) {
+  return productiveActionCopy[locale]
+}
+
 export type CoachCopy = ReturnType<typeof coachCopy>
+export type CoachProductiveActionCopy = ReturnType<typeof coachProductiveActionCopy>

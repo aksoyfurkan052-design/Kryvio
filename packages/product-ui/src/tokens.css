@@ -2841,6 +2841,23 @@ html.kui-briefing-transition-active::view-transition-new(root) { animation: kui-
 .kui-coach-proposal-actions button { min-height: var(--control-min-size); }
 .kui-coach-proposal-trust { margin: 0; display: flex; align-items: flex-start; gap: var(--space-2); color: var(--color-text-tertiary); font-size: var(--font-caption); line-height: 1.45; }
 .kui-coach-proposal-trust svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.kui-coach-action-details { margin: 0; display: grid; gap: var(--space-2); }
+.kui-coach-action-details > div { display: grid; grid-template-columns: minmax(72px, .28fr) minmax(0, 1fr); gap: var(--space-3); padding-block: var(--space-2); border-top: 1px solid var(--color-border-subtle); }
+.kui-coach-action-details dt { color: var(--color-text-tertiary); font-size: var(--font-caption); }
+.kui-coach-action-details dd { margin: 0; color: var(--color-text-secondary); font-size: var(--font-supporting); line-height: 1.5; overflow-wrap: anywhere; }
+.kui-coach-action-result { display: grid; gap: var(--space-3); border-left: 2px solid var(--color-accent-primary); padding: var(--space-3) 0 var(--space-3) var(--space-3); }
+.kui-coach-action-result.is-undone { border-left-color: var(--color-border-focus); }
+.kui-coach-action-result > header { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+.kui-coach-action-result > header > svg { width: 20px; height: 20px; color: var(--color-accent-primary); }
+.kui-coach-action-result > header > span { min-width: 0; display: grid; gap: var(--space-1); }
+.kui-coach-action-result > header strong { color: var(--color-text-primary); font-size: var(--font-body); }
+.kui-coach-action-result > header p,
+.kui-coach-action-confirmation { margin: 0; color: var(--color-text-secondary); font-size: var(--font-supporting); line-height: 1.5; }
+.kui-coach-action-confirmation { color: var(--color-text-tertiary); }
+.kui-coach-undo-action { min-height: var(--control-min-size); width: fit-content; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid var(--color-border-standard); border-radius: var(--radius-control); padding: 0 var(--space-3); background: var(--color-surface-interactive); color: var(--color-text-primary); font: inherit; font-weight: 650; }
+.kui-coach-undo-action:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.kui-coach-undo-action:disabled { opacity: .5; }
+.kui-coach-undo-action svg { width: 18px; height: 18px; }
 
 @media (max-width: 420px) {
   .kui-coach-evidence dl > div,

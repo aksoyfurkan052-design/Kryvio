@@ -1,3 +1,5 @@
+import type { ProductiveCoachActionResult, ProductiveCoachActionStatus } from "@kryvio/core"
+
 export type CanonicalRecommendationRef = {
   id: string
   version: string
@@ -11,6 +13,11 @@ export type StoredCoachProposal = {
   payload: unknown
   status: string
   resolved_at?: string | null
+  before_snapshot?: unknown
+  proposed_after_snapshot?: unknown
+  applied_at?: string | null
+  undone_at?: string | null
+  result_version?: number | null
 }
 
 export function recommendationRefFromRow(row: Record<string, unknown> | null | undefined): CanonicalRecommendationRef | null {
@@ -50,6 +57,28 @@ export function replayCoachResolution(proposal: StoredCoachProposal, requestedSt
     before: mutatesTarget ? { caloriesTarget: numberValue(payload.before) } : null,
     after: mutatesTarget ? { caloriesTarget: numberValue(payload.after) } : null,
     replayed: true,
+  }
+}
+
+export function productiveCoachActionResultFromRow(proposal: StoredCoachProposal, replayed: boolean): ProductiveCoachActionResult | null {
+  if (proposal.action_type !== "adjust_calorie_target" || proposal.route !== "/nutrition") return null
+  const beforeSnapshot = recordValue(proposal.before_snapshot)
+  const afterSnapshot = recordValue(proposal.proposed_after_snapshot)
+  const before = numberValue(beforeSnapshot.caloriesTarget)
+  const after = numberValue(afterSnapshot.caloriesTarget)
+  if (!before || !after) return null
+  return {
+    actionId: proposal.id,
+    proposalId: proposal.id,
+    status: proposal.status as ProductiveCoachActionStatus,
+    actionType: "adjust_calorie_target",
+    route: "/nutrition",
+    beforeSnapshot: { caloriesTarget: before },
+    afterSnapshot: { caloriesTarget: after },
+    appliedAt: proposal.applied_at ?? null,
+    undoneAt: proposal.undone_at ?? null,
+    resultVersion: Number(proposal.result_version || 0),
+    replayed,
   }
 }
 

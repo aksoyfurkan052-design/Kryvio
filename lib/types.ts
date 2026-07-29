@@ -527,6 +527,7 @@ export interface MealCoachReview {
 }
 
 export interface CoachActionV2 {
+  actionId: string;
   proposalId: string;
   title: string;
   summary: string;
@@ -534,6 +535,9 @@ export interface CoachActionV2 {
   route: string;
   payload: Record<string, string | number | boolean>;
   requiresConfirmation: true;
+  status?: "pending" | "proposed";
+  expiresAt?: string;
+  resultVersion?: number;
 }
 
 export interface AdaptiveEnergyPlan {
@@ -663,12 +667,15 @@ export interface CoachActionProposal {
   title: string;
   summary: string;
   actionType:
-    "open_nutrition" | "start_workout" | "adjust_targets" | "recovery_checkin";
+    "open_nutrition" | "start_workout" | "adjust_targets" | "adjust_calorie_target" | "recovery_checkin";
   route: string;
   payload: Record<string, string | number | boolean>;
-  status: "pending" | "accepted" | "dismissed";
+  status: "pending" | "accepted" | "dismissed" | "proposed" | "confirmed" | "applied" | "undone" | "rejected" | "stale" | "failed";
   createdAt: string;
   resolvedAt?: string;
+  appliedAt?: string;
+  undoneAt?: string;
+  resultVersion?: number;
 }
 
 export interface AppState {

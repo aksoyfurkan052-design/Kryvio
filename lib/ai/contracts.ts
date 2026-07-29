@@ -18,6 +18,7 @@ export const coachActionSchema = z.object({
     "open_nutrition",
     "start_workout",
     "adjust_targets",
+    "adjust_calorie_target",
     "recovery_checkin",
   ]),
   route: z.enum(["/nutrition", "/workouts", "/dashboard?checkin=1"]),
@@ -79,7 +80,14 @@ export type FoodScanOutput = z.infer<typeof foodScanOutputSchema>;
 export type AiRecipeOutput = z.infer<typeof aiRecipeOutputSchema>;
 
 export type CoachResponse = Omit<CoachOutput, "actions"> & {
-  actions: Array<CoachAction & { proposalId: string; requiresConfirmation: true }>;
+  actions: Array<CoachAction & {
+    actionId: string;
+    proposalId: string;
+    requiresConfirmation: true;
+    status?: "pending" | "proposed";
+    expiresAt?: string;
+    resultVersion?: number;
+  }>;
   source: "ai" | "fallback";
   generatedAt: string;
   fallbackReason?: string;

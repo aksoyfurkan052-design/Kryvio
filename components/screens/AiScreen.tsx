@@ -1,13 +1,16 @@
 "use client"
 
 import { type FormEvent, useMemo, useRef, useState } from "react"
-import { ArrowRight, Bot, Check, Send, ShieldCheck, X } from "lucide-react"
-import { resolveProductCapabilities } from "@kryvio/core"
+import { Bot, Check, Send, ShieldCheck, X } from "lucide-react"
+import { resolveProductCapabilities, type ProductiveCoachActionResult } from "@kryvio/core"
 import {
   ActionRow,
   AiSafetyNotice,
   CoachProcessingState,
   CoachProductHeader,
+  CoachProductiveActionDetails,
+  CoachProductiveActionResult,
+  CoachProposalDiff,
   CoachQuickQuestions,
   CoachStructuredResponse,
   ContextualEntitlementGate,
@@ -17,6 +20,7 @@ import {
   classifyProductState,
   coachActionMatchesDecision,
   coachCopy,
+  coachProductiveActionCopy,
   type CoachCopy,
 } from "@kryvio/product-ui"
 import { MealCoachSheet } from "@/components/coach/MealCoachSheet"
@@ -92,6 +96,7 @@ export function AiScreen() {
   const [mealReviewOpen, setMealReviewOpen] = useState(false)
   const [actionBusy, setActionBusy] = useState("")
   const [actionError, setActionError] = useState("")
+  const [actionResult, setActionResult] = useState<ProductiveCoachActionResult | null>(null)
   const [requestError, setRequestError] = useState("")
   const [lastMeta, setLastMeta] = useState<CoachResponseMeta | null>(null)
   const [usage, setUsage] = useState<{ used: number; limit: number } | null>(null)
@@ -99,8 +104,13 @@ export function AiScreen() {
   const lastAttemptRef = useRef("")
   const plan = getPlan(state.user.plan)
   const capabilities = resolveProductCapabilities({ plan: state.user.plan, barcodeCredits: state.rewardWallet.barcodeScanCredits, aiScanCredits: state.rewardWallet.aiScanCredits })
-  const pending = state.coachActionProposals.filter((proposal) => proposal.status === "pending").slice(0, 3)
+  const pending = state.coachActionProposals.filter((proposal) => proposal.status === "pending" || proposal.status === "proposed").slice(0, 3)
   const currentPending = coachView ? pending.filter((proposal) => coachActionMatchesDecision(proposal.route, coachView.decision)) : []
+  const persistedActionResult = useMemo(() => {
+    const proposal = state.coachActionProposals.find((item) => item.actionType === "adjust_calorie_target" && (item.status === "applied" || item.status === "undone"))
+    return proposal ? productiveResultFromProposal(proposal) : null
+  }, [state.coachActionProposals])
+  const displayedActionResult = actionResult ?? persistedActionResult
   const latestAssistantId = useMemo(() => [...state.aiMessages].reverse().find((message) => message.role === "assistant")?.id ?? null, [state.aiMessages])
 
   if (!coachView) return <AppShell title={t(locale, "coach")}>
@@ -168,8 +178,9 @@ export function AiScreen() {
           actionType: action.actionType,
           route: action.route,
           payload: { ...action.payload, confidence: action.payload.confidence ?? live.confidence },
-          status: "pending",
+          status: action.status ?? (action.actionType === "adjust_calorie_target" ? "proposed" : "pending"),
           createdAt: live.generatedAt,
+          resultVersion: action.resultVersion,
         }
         dispatch({ type: "addCoachProposal", proposal })
         captureProductEvent("coach_proposal_created", { action_type: proposal.actionType, source: live.source })
@@ -194,12 +205,60 @@ export function AiScreen() {
         },
         body: JSON.stringify({ status }),
       })
-      if (!response.ok) throw new Error("resolve_failed")
-      dispatch({ type: "resolveCoachProposal", id: proposal.id, status })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(typeof payload?.error === "string" ? payload.error : "resolve_failed")
+      if (proposal.actionType === "adjust_calorie_target" && payload?.status) {
+        const result = payload as ProductiveCoachActionResult
+        setActionResult(result.status === "applied" || result.status === "undone" ? result : null)
+        dispatch({
+          type: "resolveCoachProposal",
+          id: proposal.id,
+          status: result.status,
+          resolvedAt: result.appliedAt ?? undefined,
+          appliedAt: result.appliedAt ?? undefined,
+          undoneAt: result.undoneAt ?? undefined,
+          resultVersion: result.resultVersion,
+        })
+      } else {
+        dispatch({ type: "resolveCoachProposal", id: proposal.id, status })
+      }
       captureProductEvent(status === "accepted" ? "coach_proposal_confirmed" : "coach_proposal_dismissed", { action_type: proposal.actionType })
-      if (status === "accepted" && proposal.route) window.setTimeout(() => openRoute(proposal.route), 180)
-    } catch {
-      setActionError(c.actionError)
+      if (status === "accepted" && proposal.actionType !== "adjust_calorie_target" && proposal.route) window.setTimeout(() => openRoute(proposal.route), 180)
+    } catch (error) {
+      setActionError(productiveActionErrorCopy(error, locale, c))
+    } finally {
+      setActionBusy("")
+    }
+  }
+
+  async function undo(result: ProductiveCoachActionResult) {
+    if (!session?.access_token || actionBusy) return
+    setActionBusy(result.proposalId)
+    setActionError("")
+    try {
+      const response = await fetch(`/api/coach/actions/${encodeURIComponent(result.proposalId)}/undo`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: "{}",
+      })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(typeof payload?.error === "string" ? payload.error : "undo_failed")
+      const undone = payload as ProductiveCoachActionResult
+      setActionResult(undone)
+      dispatch({
+        type: "resolveCoachProposal",
+        id: result.proposalId,
+        status: undone.status,
+        appliedAt: undone.appliedAt ?? undefined,
+        undoneAt: undone.undoneAt ?? undefined,
+        resultVersion: undone.resultVersion,
+      })
+    } catch (error) {
+      setActionError(productiveActionErrorCopy(error, locale, c))
     } finally {
       setActionBusy("")
     }
@@ -226,10 +285,16 @@ export function AiScreen() {
 
         <section className="kui-coach-conversation" aria-labelledby="coach-conversation-title">
           <h2 id="coach-conversation-title">{c.conversation}</h2>
+          {displayedActionResult && <CoachProductiveActionResult
+            locale={locale}
+            result={displayedActionResult}
+            busy={actionBusy === displayedActionResult.proposalId}
+            onUndo={displayedActionResult.status === "applied" ? () => void undo(displayedActionResult) : undefined}
+          />}
           <div className="kui-coach-message-list" aria-live="polite">
             {state.aiMessages.map((message) => message.role === "assistant" && message.id === latestAssistantId && lastMeta
               ? <div key={message.id}><CoachStructuredResponse locale={locale} answer={message.content} view={coachView} source={lastMeta.source} fallbackReason={lastMeta.fallbackReason} safetyStop={lastMeta.safety.disposition === "stop"}>
-                  {currentPending.length > 0 ? currentPending.map((proposal) => <ProposalCard key={proposal.id} proposal={proposal} copy={c} busy={actionBusy === proposal.id} onResolve={resolve} />) : undefined}
+                  {currentPending.length > 0 ? currentPending.map((proposal) => <ProposalCard key={proposal.id} proposal={proposal} copy={c} locale={locale} busy={actionBusy === proposal.id} onResolve={resolve} />) : undefined}
                 </CoachStructuredResponse><AiSafetyNotice locale={locale} compact /></div>
               : <div key={message.id} className={`kui-coach-message is-${message.role}`}><p>{message.content}</p>{message.role === "assistant" && <AiSafetyNotice locale={locale} compact />}</div>)}
             {loading && <CoachProcessingState locale={locale} />}
@@ -269,24 +334,53 @@ function coachErrorCopy(error: string, copy: CoachCopy) {
   return copy.unavailable
 }
 
-function ProposalCard({ proposal, copy: c, busy, onResolve }: {
+function ProposalCard({ proposal, copy: c, locale, busy, onResolve }: {
   proposal: CoachActionProposal
   copy: CoachCopy
+  locale: "de" | "en" | "tr"
   busy: boolean
   onResolve: (proposal: CoachActionProposal, status: "accepted" | "dismissed") => void
 }) {
-  const before = proposal.payload.before
-  const after = proposal.payload.after
   return <article className="kui-coach-proposal">
     <div className="kui-coach-proposal-heading"><Bot aria-hidden="true" /><span><small>{c.change}</small><strong>{proposal.title}</strong><p>{proposal.summary}</p></span></div>
-    {before !== undefined && after !== undefined
-      ? <div className="kui-coach-proposal-diff"><DiffValue label={c.before} value={String(before)} /><ArrowRight aria-hidden="true" /><DiffValue label={c.after} value={String(after)} /></div>
-      : <p className="kui-coach-proposal-note">{c.noChange}</p>}
+    <CoachProposalDiff locale={locale} payload={proposal.payload} />
+    {proposal.actionType === "adjust_calorie_target" && <CoachProductiveActionDetails locale={locale} />}
     <div className="kui-coach-proposal-actions"><Button size="sm" disabled={busy} onClick={() => onResolve(proposal, "accepted")}><Check className="h-4 w-4" />{c.accept}</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => onResolve(proposal, "dismissed")}><X className="h-4 w-4" />{c.dismiss}</Button></div>
     <p className="kui-coach-proposal-trust"><ShieldCheck aria-hidden="true" />{c.reviewBeforeApply}</p>
   </article>
 }
 
-function DiffValue({ label, value }: { label: string; value: string }) {
-  return <div><small>{label}</small><strong>{value}</strong></div>
+function productiveResultFromProposal(proposal: CoachActionProposal): ProductiveCoachActionResult | null {
+  const before = Number(proposal.payload.before)
+  const after = Number(proposal.payload.after)
+  if (
+    proposal.actionType !== "adjust_calorie_target"
+    || (proposal.status !== "applied" && proposal.status !== "undone")
+    || !Number.isFinite(before)
+    || !Number.isFinite(after)
+  ) return null
+  return {
+    actionId: proposal.id,
+    proposalId: proposal.id,
+    status: proposal.status,
+    actionType: "adjust_calorie_target",
+    route: "/nutrition",
+    beforeSnapshot: { caloriesTarget: before },
+    afterSnapshot: { caloriesTarget: after },
+    appliedAt: proposal.appliedAt ?? proposal.resolvedAt ?? null,
+    undoneAt: proposal.undoneAt ?? null,
+    resultVersion: proposal.resultVersion ?? 1,
+    replayed: true,
+  }
+}
+
+function productiveActionErrorCopy(error: unknown, locale: "de" | "en" | "tr", fallback: CoachCopy) {
+  const code = error instanceof Error ? error.message : ""
+  const c = coachProductiveActionCopy(locale)
+  if (code === "action_expired") return c.expired
+  if (code === "stale_recommendation" || code === "stale_product_truth") return c.stale
+  if (code === "action_conflict" || code === "undo_conflict") return c.conflict
+  if (code === "proposal_already_resolved" || code === "action_not_applied") return c.alreadyResolved
+  if (code === "coach_action_unavailable" || code === "undo_failed" || code === "resolve_failed") return c.unavailable
+  return fallback.actionError
 }

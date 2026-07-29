@@ -1,5 +1,5 @@
 import type { Session } from "@supabase/supabase-js"
-import { buildAnalyticsPayload, buildProductTruth, createAiQuotaSnapshot, createDayContext, createFoodReviewDraft, createNutritionToday, createNutritionTodayV4, dayKeyAt, deniedAccess, KryvioApiError, mealConfirmationItems, MobileBootstrapError, normalizeAiQuotaSnapshot, normalizeProductCapabilities, resolveProductCapabilities, runtimeTimeZone, unavailableBillingCatalog, type AnalyticsPayload, type AnalyticsRange, type BillingPurchaseResult, type BodyConcern, type BodyWeightEntry, type BootstrapPayload, type BootstrapPayloadV7, type DailyLoopEvent, type DashboardViewModel, type EnergyExpenditureState, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalGateState, type MealLogResult, type NutritionTodayV4, type OnboardingCalibrationSnapshot, type OnboardingCompletion, type OnboardingDraft, type ProductTruthSnapshot, type SupplementLogStatus, type SupplementRoutine, type SupplementToday, type UrgentRecoverySignal } from "@kryvio/core"
+import { buildAnalyticsPayload, buildProductTruth, createAiQuotaSnapshot, createDayContext, createFoodReviewDraft, createNutritionToday, createNutritionTodayV4, dayKeyAt, deniedAccess, KryvioApiError, mealConfirmationItems, MobileBootstrapError, normalizeAiQuotaSnapshot, normalizeProductCapabilities, resolveProductCapabilities, runtimeTimeZone, unavailableBillingCatalog, type AnalyticsPayload, type AnalyticsRange, type BillingPurchaseResult, type BodyConcern, type BodyWeightEntry, type BootstrapPayload, type BootstrapPayloadV7, type DailyLoopEvent, type DashboardViewModel, type EnergyExpenditureState, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalGateState, type MealLogResult, type NutritionTodayV4, type OnboardingCalibrationSnapshot, type OnboardingCompletion, type OnboardingDraft, type ProductiveCoachActionResult, type ProductTruthSnapshot, type SupplementLogStatus, type SupplementRoutine, type SupplementToday, type UrgentRecoverySignal } from "@kryvio/core"
 import type { FoodSearchResult, MealCoachReview, MealType, WorkoutSession, WorkoutTemplate } from "../../lib/types"
 import { orderedWorkoutMutationTimestamp } from "../../lib/training"
 import { persistOrQueue } from "./offline"
@@ -674,7 +674,7 @@ export async function addCommunityFriend(session: Session, name: string) {
 }
 
 export async function askCoach(session: Session, message: string, locale: string) {
-  return apiJson<{ output: string; basis: string[]; confidence: number; safety: { disposition: "clear" | "stop"; trainingAllowed: boolean }; actions: Array<{ proposalId: string; title: string; summary: string; route: string; payload: Record<string, string | number | boolean>; requiresConfirmation: true }>; dailyUsed?: number; dailyLimit?: number }>(`${apiBase()}/api/ai/coach`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ message, locale }) }, 24_000)
+  return apiJson<{ output: string; basis: string[]; confidence: number; safety: { disposition: "clear" | "stop"; trainingAllowed: boolean }; actions: Array<{ actionId: string; proposalId: string; title: string; summary: string; actionType: "open_nutrition" | "start_workout" | "adjust_targets" | "adjust_calorie_target" | "recovery_checkin"; route: string; payload: Record<string, string | number | boolean>; requiresConfirmation: true; status?: "pending" | "proposed"; expiresAt?: string; resultVersion?: number }>; dailyUsed?: number; dailyLimit?: number }>(`${apiBase()}/api/ai/coach`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ message, locale }) }, 24_000)
 }
 
 export async function reviewMealWithCoach(session: Session, image: string, locale: string, mealType: MealType) {
@@ -747,7 +747,7 @@ export async function confirmMealCoachReview(session: Session, review: MealCoach
 }
 
 export async function resolveCoachAction(session: Session, proposalId: string, status: "accepted" | "dismissed") {
-  return apiJson<{ proposalId: string; status: "accepted" | "dismissed"; route: string; applied: boolean; before: Record<string, number> | null; after: Record<string, number> | null }>(`${apiBase()}/api/coach/actions/${encodeURIComponent(proposalId)}/resolve`, {
+  return apiJson<ProductiveCoachActionResult | { proposalId: string; status: "accepted" | "dismissed"; route: string; applied: boolean; before: Record<string, number> | null; after: Record<string, number> | null }>(`${apiBase()}/api/coach/actions/${encodeURIComponent(proposalId)}/resolve`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${session.access_token}`,
@@ -755,6 +755,18 @@ export async function resolveCoachAction(session: Session, proposalId: string, s
       "Idempotency-Key": crypto.randomUUID(),
     },
     body: JSON.stringify({ status }),
+  }, 15_000)
+}
+
+export async function undoCoachAction(session: Session, proposalId: string) {
+  return apiJson<ProductiveCoachActionResult>(`${apiBase()}/api/coach/actions/${encodeURIComponent(proposalId)}/undo`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: "{}",
   }, 15_000)
 }
 

@@ -53,12 +53,12 @@ import {
 } from "lucide-react"
 import type { Session } from "@supabase/supabase-js"
 import { Plus as TabPlus, UserCircle as TabUser } from "@phosphor-icons/react"
-import { analyticsRangesForMaxDays, buildLegalDocument, createFoodReviewDraft, createReadinessView, dayKeyAt, formatMetric, formatNumber, hasCompleteCalibration, isKryvioApiError, isMobileBootstrapError, isOperationTimeout, isSupportedLocale, localizedExerciseName, localizedWorkoutName, MobileBootstrapError, normalizeWorkoutExerciseDraft, nutrientProfileFromServing, parseKryvioDeepLink, runtimeTimeZone, scaleFoodScanReference, scoreRangeLabel, sessionFromMfaVerification, withOperationDeadline, workoutDraftsFromExercises, workoutExerciseDraftErrors, workoutExercisesFromDrafts, workoutNameForPersistence, type AnalyticsPayload, type AnalyticsRange, type AuthOperationState, type ExerciseMedia, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalDocumentKind, type LegalProviderDetails, type MealCoachFeedback, type NutrientKey, type NutrientProfile, type RecoveryCheckInValues, type SupportedLocale, type WorkoutExerciseDraft } from "@kryvio/core"
+import { analyticsRangesForMaxDays, buildLegalDocument, createFoodReviewDraft, createReadinessView, dayKeyAt, formatMetric, formatNumber, hasCompleteCalibration, isKryvioApiError, isMobileBootstrapError, isOperationTimeout, isSupportedLocale, localizedExerciseName, localizedWorkoutName, MobileBootstrapError, normalizeWorkoutExerciseDraft, nutrientProfileFromServing, parseKryvioDeepLink, runtimeTimeZone, scaleFoodScanReference, scoreRangeLabel, sessionFromMfaVerification, withOperationDeadline, workoutDraftsFromExercises, workoutExerciseDraftErrors, workoutExercisesFromDrafts, workoutNameForPersistence, type AnalyticsPayload, type AnalyticsRange, type AuthOperationState, type ExerciseMedia, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalDocumentKind, type LegalProviderDetails, type MealCoachFeedback, type NutrientKey, type NutrientProfile, type ProductiveCoachActionResult, type RecoveryCheckInValues, type SupportedLocale, type WorkoutExerciseDraft } from "@kryvio/core"
 import { foodSearchDisplay, persistedMealDisplay } from "../../lib/foodDisplay"
-import { AiProcessingState, AiSafetyNotice, AnalyticsHub, AppSheet, BottomNavigation, CalibrationRail, CoachProcessingState, CoachProductHeader, CoachProposalDiff, CoachQuickQuestions, CoachStructuredResponse, CompactAction, CompactTrendSummary, ContextualEntitlementGate, DailyDecisionHero, DailyPlanGroup, DetailTopBar, DevicesTrustPanel, EvidenceSheet, ExerciseMediaGuide, FoodClarificationControl, FoodReviewSheet, FoodVisualThumb, HealthConsentGate, IconButton, KryvioGlyph, LegalAcceptanceGate, LegalDocument, MealCompositionPanel, MealFeedbackPanel, MorningBriefing, NutritionIntelligence, NutritionProductHeader, PlanUpdatedNotice, PreparedByKryvio, ProductState, ProductStateNotice, ReadinessSummary, RecoveryCheckInFlow, RecoveryDriverList, RecoveryEvidenceSheet, RecoveryHero, RootContent, RootTopBar, ScreenTransition, TimeAwareGreeting, TitaniumLogo, TodaySecondaryDetails, TrainingProductHeader, WearableConsentGate, WorkoutPlanBuilder, buildCoachExperienceView, buildDailyIntelligenceView, classifyProductState, coachActionMatchesDecision, coachCopy, confidenceLabel, createBriefingReceipt, dailyCopy, formatProductStateFreshness, getFoundationCopy, getProductStatePresentation, getSubscriptionCopy, hasUnseenBriefingPreparation, resolveBriefingPresentationMode, shouldPresentBriefing, type BriefingLaunchReason, type BriefingPresentationMode, type BriefingReceipt, type ProductStateContext, type ProductStateKind } from "@kryvio/product-ui"
+import { AiProcessingState, AiSafetyNotice, AnalyticsHub, AppSheet, BottomNavigation, CalibrationRail, CoachProcessingState, CoachProductHeader, CoachProductiveActionDetails, CoachProductiveActionResult, CoachProposalDiff, CoachQuickQuestions, CoachStructuredResponse, CompactAction, CompactTrendSummary, ContextualEntitlementGate, DailyDecisionHero, DailyPlanGroup, DetailTopBar, DevicesTrustPanel, EvidenceSheet, ExerciseMediaGuide, FoodClarificationControl, FoodReviewSheet, FoodVisualThumb, HealthConsentGate, IconButton, KryvioGlyph, LegalAcceptanceGate, LegalDocument, MealCompositionPanel, MealFeedbackPanel, MorningBriefing, NutritionIntelligence, NutritionProductHeader, PlanUpdatedNotice, PreparedByKryvio, ProductState, ProductStateNotice, ReadinessSummary, RecoveryCheckInFlow, RecoveryDriverList, RecoveryEvidenceSheet, RecoveryHero, RootContent, RootTopBar, ScreenTransition, TimeAwareGreeting, TitaniumLogo, TodaySecondaryDetails, TrainingProductHeader, WearableConsentGate, WorkoutPlanBuilder, buildCoachExperienceView, buildDailyIntelligenceView, classifyProductState, coachActionMatchesDecision, coachCopy, coachProductiveActionCopy, confidenceLabel, createBriefingReceipt, dailyCopy, formatProductStateFreshness, getFoundationCopy, getProductStatePresentation, getSubscriptionCopy, hasUnseenBriefingPreparation, resolveBriefingPresentationMode, shouldPresentBriefing, type BriefingLaunchReason, type BriefingPresentationMode, type BriefingReceipt, type ProductStateContext, type ProductStateKind } from "@kryvio/product-ui"
 import type { ActivityType, FoodScanItemV2, FoodSearchResult, MealCoachReview, MealType, RecipeDetail, RecipePreview, WorkoutSession, WorkoutTemplate } from "../../lib/types"
 import { shouldAutosaveWorkout, workoutAutosaveSnapshot } from "../../lib/training"
-import { acceptLegal, addMeal, askCoach, confirmMealCoachReview, createWorkoutTemplate, deleteMeal, deleteWorkoutTemplate, loadAnalytics, loadFoodReference, loadMobileData, loadRecipeDetail, loadRecipeFavorites, loadRecipes, lookupBarcode, reconcileFoodScan, reconcileMealCoachReview, recordMobileDailyEvent, resolveCoachAction, reviewMealWithCoach, saveMobileCheckIn, saveWorkoutTemplate, scanFood, searchFoods, setMobileHealthConsent, setMobileWearableConsent, setRecipeFavorite, startWorkout, updateMeal, updateWorkout, type MobileData } from "./api"
+import { acceptLegal, addMeal, askCoach, confirmMealCoachReview, createWorkoutTemplate, deleteMeal, deleteWorkoutTemplate, loadAnalytics, loadFoodReference, loadMobileData, loadRecipeDetail, loadRecipeFavorites, loadRecipes, lookupBarcode, reconcileFoodScan, reconcileMealCoachReview, recordMobileDailyEvent, resolveCoachAction, reviewMealWithCoach, saveMobileCheckIn, saveWorkoutTemplate, scanFood, searchFoods, setMobileHealthConsent, setMobileWearableConsent, setRecipeFavorite, startWorkout, undoCoachAction, updateMeal, updateWorkout, type MobileData } from "./api"
 import { cancelNativeBarcodeScan, nativeBarcodeTorchAvailable, scanNativeBarcode, toggleNativeBarcodeTorch } from "./barcode"
 import { buildNativeHealthData, checkHealthAccess, clearHealthRetryData, countAvailableCurrentHealthSignals, healthAvailability, readNativeHealthSnapshot, requestHealthAccess, resolveCurrentHealthMetrics, syncSummaries, type NativeHealthReadState } from "./health"
 import { getFreshMobileSession, mobileConfigured, supabase } from "./supabase"
@@ -2021,7 +2021,8 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, on
     tr: { photo: "Öğünü Koç ile incele", analyzing: "Görünen yiyecekler inceleniyor", confirm: "Onayla ve kaydet", retry: "Yeniden analiz et", retake: "Yeni fotoğraf", private: "Kryvio fotoğrafı saklamaz. Meta veriler kaldırılarak AI hizmetine bir kez gönderilir.", ingredients: "Algılanan yiyecekler", reference: "Besin verisi kapsamı", error: "Öğün güvenli biçimde analiz edilemedi.", actionError: "Eylem güvenli şekilde onaylanamadı.", meal: "Öğün", fit: "Günlük hedefe uyum", accept: "Öneriyi uygula", dismiss: "Öneriyi reddet", photoAlt: "Çekilen öğün fotoğrafı", breakfast: "Kahvaltı", lunch: "Öğle yemeği", dinner: "Akşam yemeği", snacks: "Atıştırmalıklar", sourceTitle: "Koç fotoğrafı", sourceBody: "Öğünün tamamını çek veya galeriden bir görsel seç.", camera: "Fotoğraf çek", gallery: "Galeriyi aç", protein: "Protein", carbs: "Karbonhidrat", fat: "Yağ", matchRequired: "Besin kaynağı gerekli", reviewChanged: "Miktarlar veya yiyecekler değişti. Son puan kaydederken yeniden hesaplanır." },
   }[locale]
   const [message, setMessage] = useState("")
-  const [response, setResponse] = useState<{ output: string; basis: string[]; confidence: number; safety: { disposition: "clear" | "stop"; trainingAllowed: boolean }; actions: Array<{ proposalId: string; title: string; summary: string; route: string; payload: Record<string, string | number | boolean>; requiresConfirmation: true }> } | null>(null)
+  const [response, setResponse] = useState<{ output: string; basis: string[]; confidence: number; safety: { disposition: "clear" | "stop"; trainingAllowed: boolean }; actions: Array<{ actionId: string; proposalId: string; title: string; summary: string; actionType: "open_nutrition" | "start_workout" | "adjust_targets" | "adjust_calorie_target" | "recovery_checkin"; route: string; payload: Record<string, string | number | boolean>; requiresConfirmation: true; status?: "pending" | "proposed"; expiresAt?: string; resultVersion?: number }> } | null>(null)
+  const [actionResult, setActionResult] = useState<ProductiveCoachActionResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [coachRequestPending, setCoachRequestPending] = useState(false)
   const [coachError, setCoachError] = useState("")
@@ -2058,6 +2059,8 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, on
   }) : null, [data, locale])
   const coachView = useMemo(() => dailyView ? buildCoachExperienceView(dailyView) : null, [dailyView])
   const responseActions = coachView && response ? response.actions.filter((action) => coachActionMatchesDecision(action.route, coachView.decision)) : []
+  const persistedActionResult = useMemo(() => productiveResultFromMobileRows(data?.coachProposals ?? []), [data?.coachProposals])
+  const displayedActionResult = actionResult ?? persistedActionResult
 
   function runCoachAction(actionId: string, operation: () => Promise<void>) {
     if (coachFlightRef.current) return coachFlightRef.current
@@ -2214,20 +2217,40 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, on
     })
   }
 
-  async function resolveAction(action: { proposalId: string; route: string }, status: "accepted" | "dismissed") {
+  async function resolveAction(action: { proposalId: string; route: string; actionType: string }, status: "accepted" | "dismissed") {
     return runCoachAction(`coach:proposal:${status}:${action.proposalId}`, async () => {
       setBusy(true)
       setCoachError("")
       try {
-        await resolveCoachAction(session, action.proposalId, status)
+        const resolved = await resolveCoachAction(session, action.proposalId, status)
+        if (action.actionType === "adjust_calorie_target" && "actionType" in resolved) {
+          setActionResult(resolved.status === "applied" || resolved.status === "undone" ? resolved : null)
+        }
         setResponse((current) => current ? { ...current, actions: current.actions.filter((item) => item.proposalId !== action.proposalId) } : current)
         onRefresh()
-        if (status === "accepted") onNavigate(action.route)
+        if (status === "accepted" && action.actionType !== "adjust_calorie_target") onNavigate(action.route)
       } catch (error) {
-        setCoachError(mealCopy.actionError)
+        setCoachError(coachProductiveErrorMessage(error, locale, mealCopy.actionError))
         throw error
       }
       finally { setBusy(false) }
+    })
+  }
+
+  async function undoAction(result: ProductiveCoachActionResult) {
+    return runCoachAction(`coach:proposal:undo:${result.proposalId}`, async () => {
+      setBusy(true)
+      setCoachError("")
+      try {
+        const undone = await undoCoachAction(session, result.proposalId)
+        setActionResult(undone)
+        onRefresh()
+      } catch (error) {
+        setCoachError(coachProductiveErrorMessage(error, locale, mealCopy.actionError))
+        throw error
+      } finally {
+        setBusy(false)
+      }
     })
   }
 
@@ -2238,8 +2261,9 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, on
     <CoachQuickQuestions locale={locale} prompts={coachUi.prompts} busy={coachRequestPending} onQuestion={(prompt) => void sendCoachMessage(prompt)} />
     <section className="kui-coach-conversation" aria-labelledby="native-coach-conversation-title">
       <h2 id="native-coach-conversation-title">{coachUi.conversation}</h2>
+      {displayedActionResult && <CoachProductiveActionResult locale={locale} result={displayedActionResult} busy={busy} onUndo={displayedActionResult.status === "applied" ? () => void undoAction(displayedActionResult) : undefined} />}
       {response && <><CoachStructuredResponse locale={locale} answer={response.output} view={coachView} safetyStop={response.safety.disposition === "stop"}>
-        {responseActions.length ? responseActions.map((action) => <article className="kui-coach-proposal" key={action.proposalId}><div className="kui-coach-proposal-heading"><Bot aria-hidden="true" /><span><small>{coachUi.action}</small><strong>{action.title}</strong><p>{action.summary}</p></span></div><CoachProposalDiff locale={locale} payload={action.payload} /><div className="kui-coach-proposal-actions"><button className="primary" aria-label={coachUi.accept} title={coachUi.accept} disabled={busy} onClick={() => void resolveAction(action, "accepted")}><Check />{coachUi.accept}</button><button className="secondary" aria-label={coachUi.dismiss} title={coachUi.dismiss} disabled={busy} onClick={() => void resolveAction(action, "dismissed")}><X />{coachUi.dismiss}</button></div><p className="kui-coach-proposal-trust"><ShieldCheck aria-hidden="true" />{coachUi.reviewBeforeApply}</p></article>) : undefined}
+        {responseActions.length ? responseActions.map((action) => <article className="kui-coach-proposal" key={action.proposalId}><div className="kui-coach-proposal-heading"><Bot aria-hidden="true" /><span><small>{coachUi.action}</small><strong>{action.title}</strong><p>{action.summary}</p></span></div><CoachProposalDiff locale={locale} payload={action.payload} />{action.actionType === "adjust_calorie_target" && <CoachProductiveActionDetails locale={locale} />}<div className="kui-coach-proposal-actions"><button className="primary" aria-label={coachUi.accept} title={coachUi.accept} disabled={busy} onClick={() => void resolveAction(action, "accepted")}><Check />{coachUi.accept}</button><button className="secondary" aria-label={coachUi.dismiss} title={coachUi.dismiss} disabled={busy} onClick={() => void resolveAction(action, "dismissed")}><X />{coachUi.dismiss}</button></div><p className="kui-coach-proposal-trust"><ShieldCheck aria-hidden="true" />{coachUi.reviewBeforeApply}</p></article>) : undefined}
       </CoachStructuredResponse><AiSafetyNotice locale={locale} compact /></>}
       {coachRequestPending && <CoachProcessingState locale={locale} />}
       {coachFailureKind && <ProductStateNotice locale={locale} context="coach" compact kind={coachFailureKind} body={coachError || undefined} actionLabel={lastCoachPromptRef.current ? coachUi.retry : null} onAction={lastCoachPromptRef.current ? () => void sendCoachMessage(lastCoachPromptRef.current) : undefined} onSecondaryAction={() => onNavigate("/")} actionBusy={coachRequestPending} />}
@@ -2250,6 +2274,38 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, on
     {photoSourceOpen && <PhotoSourceSheet title={mealCopy.sourceTitle} body={mealCopy.sourceBody} cameraLabel={mealCopy.camera} galleryLabel={mealCopy.gallery} closeLabel={c.cancel} onClose={() => setPhotoSourceOpen(false)} onSelect={(source) => void captureMeal(source)} />}
     {capturedImage && <AppSheet open title={mealReview?.dishName || mealCopy.photo} closeLabel={c.cancel} onClose={() => { setCapturedImage(""); setMealReview(null); setMealError(""); setMealFailureKind(null) }} className="native-sheet coach-meal-sheet"><div className="captured-food"><img src={capturedImage} alt={mealCopy.photoAlt} />{busy && <AiProcessingState locale={locale} />}</div>{!busy && !mealReview && mealFailureKind && <ProductStateNotice locale={locale} context="food_scan" kind={mealFailureKind} body={mealError || undefined} onAction={() => void analyzeCapturedMeal(capturedImage)} onSecondaryAction={() => onNavigate("/nutrition")} actionBusy={busy} />}{mealReview && <><MealCompositionPanel locale={locale} dishName={mealReview.dishName} insights={mealReview.compositionInsights || []} /><div className="coach-score"><div><small>{mealCopy.fit}</small><strong>{mealScore}</strong></div><span>{mealCopy.reference}<b>{formatNumber(mealReview.referenceCoverage * 100, locale, { maximumFractionDigits: 0 })}%</b></span></div><p className="coach-meal-headline">{mealReview.headline}</p><div className="coach-meal-reasons">{mealReview.reasons.slice(0, 3).map((reason) => <p key={reason}>{reason}</p>)}</div><AiSafetyNotice locale={locale} compact />{mealReview.clarification && <FoodClarificationControl locale={locale} clarification={mealReview.clarification} busy={busy} onAnswer={(answer) => void answerMealClarification(answer)} />}<div className="section-heading spaced"><span>{mealCopy.ingredients}</span></div><div className="coach-meal-items">{mealReview.items.map((item, index) => <div key={`${item.name}-${index}`}><FoodVisualThumb visual={item.visual || item.reference?.visual} name={item.name} locale={locale} /><input value={item.name} onChange={(event) => updateMealItem(index, "name", event.target.value)} /><label><input type="number" min="1" max="3000" value={Math.round(item.estimatedGrams)} onChange={(event) => updateMealItem(index, "estimatedGrams", Number(event.target.value))} /><span>g</span></label><CoachMealItemMacros item={item} locale={locale} copy={mealCopy} /></div>)}</div><label className="coach-meal-type"><span>{mealCopy.meal}</span><select value={mealType} onChange={(event) => setMealType(event.target.value as MealType)}><option value="Frühstück">{mealCopy.breakfast}</option><option value="Mittagessen">{mealCopy.lunch}</option><option value="Abendessen">{mealCopy.dinner}</option><option value="Snacks">{mealCopy.snacks}</option></select></label><button className="primary full" disabled={busy || Boolean(mealReview.clarification) || mealReview.items.some((item) => !item.name.trim() || item.estimatedGrams <= 0)} onClick={() => void confirmMeal()}>{busy ? <Loader2 className="spin" /> : <Check />}{mealCopy.confirm}</button></>}</AppSheet>}
   </section>
+}
+
+function productiveResultFromMobileRows(rows: Array<Record<string, any>>): ProductiveCoachActionResult | null {
+  const row = rows.find((item) => item.action_type === "adjust_calorie_target" && (item.status === "applied" || item.status === "undone"))
+  if (!row) return null
+  const before = Number(row.before_snapshot?.caloriesTarget ?? row.payload?.before)
+  const after = Number(row.proposed_after_snapshot?.caloriesTarget ?? row.payload?.after)
+  if (!Number.isFinite(before) || !Number.isFinite(after)) return null
+  return {
+    actionId: String(row.id),
+    proposalId: String(row.id),
+    status: row.status,
+    actionType: "adjust_calorie_target",
+    route: "/nutrition",
+    beforeSnapshot: { caloriesTarget: before },
+    afterSnapshot: { caloriesTarget: after },
+    appliedAt: row.applied_at ? String(row.applied_at) : null,
+    undoneAt: row.undone_at ? String(row.undone_at) : null,
+    resultVersion: Number(row.result_version || 0),
+    replayed: true,
+  }
+}
+
+function coachProductiveErrorMessage(error: unknown, locale: Locale, fallback: string) {
+  const code = isKryvioApiError(error) ? error.serverCode || error.code : error instanceof Error ? error.message : ""
+  const c = coachProductiveActionCopy(locale)
+  if (code === "action_expired") return c.expired
+  if (code === "stale_recommendation" || code === "stale_product_truth") return c.stale
+  if (code === "action_conflict" || code === "undo_conflict") return c.conflict
+  if (code === "proposal_already_resolved" || code === "action_not_applied") return c.alreadyResolved
+  if (code === "coach_action_unavailable" || code === "undo_failed" || code === "resolve_failed") return c.unavailable
+  return fallback
 }
 
 function updateCoachMealItem(item: FoodScanItemV2, patch: Partial<FoodScanItemV2>) {

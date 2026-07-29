@@ -1,9 +1,9 @@
 "use client"
 
-import { ArrowRight, CaretDown, SpinnerGap } from "@phosphor-icons/react"
+import { ArrowCounterClockwise, ArrowRight, CaretDown, CheckCircle, SpinnerGap } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
-import type { ProductLocale } from "@kryvio/core"
-import { coachCopy } from "./coach-copy"
+import type { ProductiveCoachActionResult, ProductLocale } from "@kryvio/core"
+import { coachCopy, coachProductiveActionCopy } from "./coach-copy"
 import type { DailyPlanRowViewModel } from "./daily-intelligence"
 import { RecommendationEvidenceSummary } from "./daily-experience"
 import type { CoachExperienceViewModel } from "./coach-view"
@@ -98,6 +98,41 @@ export function CoachProposalDiff({ locale, payload }: { locale: ProductLocale; 
     <ArrowRight aria-hidden="true" />
     <div><small>{c.after}</small><strong>{formatCoachActionValue(payload.after, payload.unit, locale)}</strong></div>
   </div>
+}
+
+export function CoachProductiveActionDetails({ locale }: { locale: ProductLocale }) {
+  const c = coachProductiveActionCopy(locale)
+  return <dl className="kui-coach-action-details">
+    <div><dt>{c.effect}</dt><dd>{c.effectBody}</dd></div>
+    <div><dt>{c.duration}</dt><dd>{c.durationBody}</dd></div>
+  </dl>
+}
+
+export function CoachProductiveActionResult({ locale, result, busy = false, onUndo }: {
+  locale: ProductLocale
+  result: ProductiveCoachActionResult
+  busy?: boolean
+  onUndo?: () => void
+}) {
+  const c = coachProductiveActionCopy(locale)
+  const undone = result.status === "undone"
+  const payload = {
+    before: result.beforeSnapshot.caloriesTarget,
+    after: result.afterSnapshot.caloriesTarget,
+    unit: "kcal",
+  }
+  return <article className={`kui-coach-action-result is-${result.status}`} role="status" aria-live="polite">
+    <header>
+      {undone ? <ArrowCounterClockwise aria-hidden="true" /> : <CheckCircle weight="fill" aria-hidden="true" />}
+      <span><strong>{undone ? c.undone : c.applied}</strong><p>{undone ? c.undoneBody : c.appliedBody}</p></span>
+    </header>
+    <CoachProposalDiff locale={locale} payload={payload} />
+    <p className="kui-coach-action-confirmation">{c.serverConfirmed}</p>
+    {!undone && onUndo && <button type="button" className="kui-coach-undo-action" disabled={busy} aria-busy={busy || undefined} onClick={onUndo}>
+      <ArrowCounterClockwise aria-hidden="true" />
+      {busy ? c.undoing : c.undo}
+    </button>}
+  </article>
 }
 
 export function CoachProcessingState({ locale }: { locale: ProductLocale }) {

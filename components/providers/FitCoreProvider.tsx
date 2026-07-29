@@ -52,7 +52,7 @@ type Action =
   | { type: "submitDailyCheckIn"; checkIn: DailyCheckIn; decision: DailyDecision }
   | { type: "refreshDailyDecision"; decision: DailyDecision }
   | { type: "addCoachProposal"; proposal: CoachActionProposal }
-  | { type: "resolveCoachProposal"; id: string; status: "accepted" | "dismissed" }
+  | { type: "resolveCoachProposal"; id: string; status: CoachActionProposal["status"]; resolvedAt?: string; appliedAt?: string; undoneAt?: string; resultVersion?: number }
   | { type: "dismissEvent"; id: string }
   | { type: "hydrate"; state: AppState }
   | { type: "reset" }
@@ -416,21 +416,18 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, dailyDecisions: [action.decision, ...state.dailyDecisions.filter((item) => item.dateKey !== action.decision.dateKey)] }
     case "addCoachProposal":
       return { ...state, coachActionProposals: [action.proposal, ...state.coachActionProposals.filter((item) => item.id !== action.proposal.id)] }
-    case "resolveCoachProposal": {
-      const proposal = state.coachActionProposals.find((item) => item.id === action.id)
-      const user = action.status === "accepted" && proposal?.actionType === "adjust_targets"
-        ? {
-            ...state.user,
-            caloriesTarget: Number(proposal.payload.caloriesTarget ?? state.user.caloriesTarget),
-            proteinTarget: Number(proposal.payload.proteinTarget ?? state.user.proteinTarget),
-          }
-        : state.user
+    case "resolveCoachProposal":
       return {
         ...state,
-        user,
-        coachActionProposals: state.coachActionProposals.map((item) => item.id === action.id ? { ...item, status: action.status, resolvedAt: new Date().toISOString() } : item),
+        coachActionProposals: state.coachActionProposals.map((item) => item.id === action.id ? {
+          ...item,
+          status: action.status,
+          resolvedAt: action.resolvedAt ?? item.resolvedAt,
+          appliedAt: action.appliedAt ?? item.appliedAt,
+          undoneAt: action.undoneAt ?? item.undoneAt,
+          resultVersion: action.resultVersion ?? item.resultVersion,
+        } : item),
       }
-    }
     case "dismissEvent":
       return { ...state, events: state.events.filter((e) => e.id !== action.id) }
     case "reset":
@@ -646,7 +643,20 @@ function rowToDecision(row: any): DailyDecision {
   return { id: row.id, dateKey: row.date_key, action: row.action, actionLabelKey: row.action_label_key, primaryAction: row.action_label_key, route: row.route, reasons: row.reasons ?? [], alternatives: row.alternatives ?? [], readiness: row.readiness === null || row.readiness === undefined ? null : Number(row.readiness), foodGap: row.food_gap ?? { calories: 0, protein: 0 }, workoutSuggestion: row.workout_suggestion ?? { name: "Full Body", intensity: "controlled", durationMin: 45 }, confidence, confidenceLevel: row.confidence_level ?? (confidence >= 0.75 ? "high" : confidence >= 0.55 ? "medium" : "low"), sourceEvent: row.source_event ?? "bootstrap", generatedAt: row.generated_at, actedAt: row.acted_at ?? undefined, completedAt: row.completed_at ?? undefined, outcome: row.outcome ?? undefined }
 }
 function rowToProposal(row: any): CoachActionProposal {
-  return { id: row.id, title: row.title, summary: row.summary, actionType: row.action_type, route: row.route, payload: row.payload ?? {}, status: row.status, createdAt: row.created_at, resolvedAt: row.resolved_at ?? undefined }
+  return {
+    id: row.id,
+    title: row.title,
+    summary: row.summary,
+    actionType: row.action_type,
+    route: row.route,
+    payload: row.payload ?? {},
+    status: row.status,
+    createdAt: row.created_at,
+    resolvedAt: row.resolved_at ?? undefined,
+    appliedAt: row.applied_at ?? undefined,
+    undoneAt: row.undone_at ?? undefined,
+    resultVersion: row.result_version === null || row.result_version === undefined ? undefined : Number(row.result_version),
+  }
 }
 function workoutToRow(userId: string, workout: WorkoutSession) {
   return { id: workout.id, user_id: userId, template_id: workout.templateId ?? null, name: workout.name, type: workout.type, activity_type: workout.activityType ?? "strength", duration_min: workout.durationMin, progress: workout.progress, exercises: workout.exercises, completed: workout.completed, status: sessionStatus(workout), started_at: workout.startedAt ?? null, paused_at: workout.pausedAt ?? null, ended_at: workout.endedAt ?? null, elapsed_seconds: workout.elapsedSeconds ?? workout.metrics?.durationSeconds ?? 0, metrics: workout.metrics ?? { durationSeconds: 0 }, recovery_snapshot: workout.recoverySnapshot ?? {}, source: workout.source ?? "manual", created_at: workout.createdAt, updated_at: new Date().toISOString() }
