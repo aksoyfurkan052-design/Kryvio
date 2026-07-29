@@ -44,3 +44,38 @@ Web- und Native-Shell verwenden diese Bausteine. Alle migrierten Controls besitz
 ## Status
 
 Die gemeinsame Foundation ist implementiert, automatisiert geprueft und auf dem Samsung fuer Root-Navigation, Overlays, Android Back, Schriftfaktor 1.3/1.5 und Reduced Motion abgenommen. Fachscreens verwenden fuer ihre noch nicht migrierten Detailbereiche weiterhin kompatible Alt-Tokens. Der komplette Border-, Icon- und Screen-Hardcode-Audit sowie eine app-weite TalkBack- und Grossschriftabnahme bleiben fuer die jeweiligen Produktphasen offen.
+
+## Premium Refinement 2026-07-21
+
+Der aktuelle Pass setzt die Foundation als sichtbare Produktregel durch:
+
+- eine ungeframte Hauptaussage statt einer Mega-Card auf Today und Recovery;
+- Zahlen und Restwerte vor dekorativen Containern;
+- kompakte Rows fuer Tagesplan, Health-Quellen, Mahlzeiten, Supplements, Account und Settings;
+- maximal eine sichtbare Hauptmetrik im Analytics-Einstieg, weitere Daten hinter Disclosure;
+- ein gemeinsames Metric-first-Header-Muster fuer Nutrition, Training, Coach und Devices;
+- Skeleton, Empty, Error und Retry ohne uebergrosse Fehler-Heroes;
+- feste responsive Typografie und keine viewportabhaengige Font-Skalierung;
+- zentrale Reduced-Motion-Regeln ohne laufende Animation im getesteten Demo-Zustand.
+
+Bestehende Alt-Tokens bleiben nur als Kompatibilitaet fuer nicht migrierte Details. Neue Screen-Regeln nutzen die semantischen Product-UI-Tokens. Hartcodierte Tailwind-Farben in der oeffentlichen Demo sind als eigener Marketing-/QA-Scope dokumentiert und nicht die Quelle fuer App-Surfaces.
+
+## Membership plan identities 2026-07-26
+
+Die gemeinsame Product-UI-Foundation besitzt jetzt semantische Membership-
+Rollen fuer Free, Pro, Ultra, Selected und Current. Konkrete Werte liegen nur
+in `packages/product-ui/src/tokens.css`.
+
+- Free: neutrales Graphit, Off-White und graublauer Marker; keine Glow-Motion.
+- Pro: kontrolliertes Violett (`#8b5cf6`) mit hellerem Sekundaerakzent
+  (`#a78bfa`), getoenter Titan-Surface und duennem Lichtsaum.
+- Ultra: Kryvio-Cyan (`#22d3ee`) mit eisigem Sekundaerakzent (`#67e8f9`),
+  praeziser Kante und kleiner verbundener Intelligence-Signatur.
+- Farbe ist nie das einzige Signal: Planname, Untertitel, Iconform, Current-Text
+  und `aria-selected` bleiben erhalten.
+- Auf Mobile sind nicht drei grosse Cards gleichzeitig sichtbar. Ein
+  Drei-Segment-Selector steuert atomar genau einen Plan-Hero.
+- Der Aufgabenvergleich verwendet Disclosure fuer Tracking, Analytics, Coach,
+  Anpassung und Vorbereitung statt einer permanenten Textwand.
+- Kontextuelle Pro- und Ultra-Gates verwenden dieselben Plan-Tokens und keine
+  separate Paywall-Designsprache.

@@ -34,7 +34,7 @@ Status: technical implementation draft for the invite-only closed beta. This dir
 - `PROCESSOR_INVENTORY.md`: repository-backed service-provider inventory.
 - `OPERATOR_INPUT_REQUIRED.md`: exact missing operator decisions and public details.
 - `IMPRESSUM_DRAFT.md`, `PRIVACY_POLICY_DRAFT.md`, `TERMS_OF_SERVICE_DRAFT.md`, `SUBSCRIPTION_TERMS_DRAFT.md`: review drafts mirrored by the shared runtime content.
-- `FAIR_USE_POLICY_DRAFT.md`: inactive until the product truly offers unlimited normal personal scanning.
+- `FAIR_USE_POLICY_DRAFT.md`: implemented Ultra runtime policy and disclosure draft; professional legal review remains required.
 - `HEALTH_AND_AI_DISCLOSURES.md`: wellness, AI, scan, and safety copy contract.
 - `PLAN_DISCLOSURE_MATRIX.md`: actual capability and quota truth.
 - `ACCOUNT_DELETION_CONTRACT.md`, `RETENTION_SCHEDULE.md`: technical lifecycle contracts and unresolved decisions.
@@ -51,4 +51,3 @@ Status: technical implementation draft for the invite-only closed beta. This dir
 - [Google Play Health Content and Services](https://support.google.com/googleplay/android-developer/answer/16679511?hl=en)
 - [Android Health Connect permissions](https://developer.android.com/health-and-fitness/health-connect/ui/permissions)
 - [Austrian Data Protection Authority: data subject rights](https://dsb.gv.at/rechte-pflichten/ihre-rechte-als-betroffene-person)
-

@@ -1,0 +1,157 @@
+# Kryvio Documentation Index
+
+Stand: 2026-07-28
+
+This index collects the product, architecture, design, trust, legal, QA and
+release documents created or maintained during the Kryvio overhaul. Status
+documents describe verified evidence only; drafts are not legal or release
+approval.
+
+Local browser view: [Open the documentation viewer](../kryvio-documentation.html)
+
+## Current release truth
+
+Canonical source:
+[Remaining Preview blocker results](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md).
+
+- Food Scan: **PASS**
+- Mutating Offline Replay: **PASS**
+- Safe Day Rollover: **PASS**
+- Regression: **143/143 test files, 699/699 tests**
+- APK: **45.2 (47)**, **54,485,512 bytes**
+- SHA-256:
+  `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`
+- Samsung installation: **PASS**
+- Root tabs: **5/5 PASS**
+- Crash / ANR / uncaught TypeError: **0 / 0 / 0**
+- Release verdict: **NOT READY - BLOCKERS REMAIN**
+
+Remaining gates are the missing productive reversible Coach action, the
+not-authorized QA account deletion, Google Play Internal Testing, and external
+legal/operator approvals. Older differing counters, APKs, or blocker lists
+below are historical evidence snapshots.
+
+## Current decision documents
+
+- [Subscription architecture](./SUBSCRIPTION_ARCHITECTURE.md)
+- [Membership presentation contract](./MEMBERSHIP_CONTRACT.md)
+- [Plans and entitlements](./PLAN_AND_ENTITLEMENTS.md)
+- [Current status](./STATUS.md)
+- [Master specification status](./MASTER_SPEC_STATUS.md)
+- [Release blockers](./RELEASE_BLOCKERS.md)
+- [Release scorecard](./RELEASE_SCORECARD.md)
+- [Test evidence](./TEST_EVIDENCE.md)
+- [Visual QA](./VISUAL_QA.md)
+- [Remaining Preview blocker results](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+
+## Product and architecture
+
+- [Current-state audit](./CURRENT_STATE_AUDIT.md)
+- [Repository audit](./REPOSITORY_AUDIT.md)
+- [Part 1 baseline audit](./PART_01_BASELINE_AUDIT.md)
+- [Product inventory](./PRODUCT_INVENTORY.md)
+- [Screen and flow inventory](./SCREEN_AND_FLOW_INVENTORY.md)
+- [Screen inventory](./SCREEN_INVENTORY.md)
+- [Flow matrix](./FLOW_MATRIX.md)
+- [Feature decision matrix](./FEATURE_DECISION_MATRIX.md)
+- [Information architecture](./INFORMATION_ARCHITECTURE.md)
+- [Execution plan](./EXECUTION_PLAN.md)
+- [V7 compatibility](./V7_COMPATIBILITY.md)
+
+## Experience and design
+
+- [Experience system](./EXPERIENCE_SYSTEM.md)
+- [Design system](./DESIGN_SYSTEM.md)
+- [Brand system](./BRAND_SYSTEM.md)
+- [Navigation contract](./NAVIGATION_CONTRACT.md)
+- [Motion system](./MOTION_SYSTEM.md)
+- [Accessibility](./ACCESSIBILITY.md)
+- [I18N terminology](./I18N_TERMINOLOGY.md)
+- [Morning Briefing](./MORNING_BRIEFING.md)
+- [Today contract](./TODAY_CONTRACT.md)
+- [Recovery contract](./RECOVERY_CONTRACT.md)
+- [Coach contract](./COACH_CONTRACT.md)
+- [Readiness meter](./READINESS_METER.md)
+- [Ultra concierge](./ULTRA_CONCIERGE.md)
+- [Premium refinement](./PREMIUM_REFINEMENT.md)
+
+## Quality and evidence
+
+- [Baseline commands](./BASELINE_COMMANDS.md)
+- [Quality baseline](./QUALITY_BASELINE.md)
+- [Initial scorecard](./INITIAL_SCORECARD.md)
+- [Release truth](./RELEASE_TRUTH.md)
+- [External blockers](./EXTERNAL_BLOCKERS.md)
+- [Evidence index](./EVIDENCE_INDEX.md)
+- [Data trust](./DATA_TRUST.md)
+- [Golden Path results](./GOLDEN_PATH_RESULTS.md)
+
+## Legal, privacy and store drafts
+
+- [Legal pack overview](../kryvio-legal/README.md)
+- [Plan disclosure matrix](../kryvio-legal/PLAN_DISCLOSURE_MATRIX.md)
+- [Fair Use draft](../kryvio-legal/FAIR_USE_POLICY_DRAFT.md)
+- [Subscription terms draft](../kryvio-legal/SUBSCRIPTION_TERMS_DRAFT.md)
+- [Terms of service draft](../kryvio-legal/TERMS_OF_SERVICE_DRAFT.md)
+- [Privacy policy draft](../kryvio-legal/PRIVACY_POLICY_DRAFT.md)
+- [Imprint draft](../kryvio-legal/IMPRESSUM_DRAFT.md)
+- [Health and AI disclosures](../kryvio-legal/HEALTH_AND_AI_DISCLOSURES.md)
+- [Legal data inventory](../kryvio-legal/LEGAL_DATA_INVENTORY.md)
+- [Processor inventory](../kryvio-legal/PROCESSOR_INVENTORY.md)
+- [Retention schedule](../kryvio-legal/RETENTION_SCHEDULE.md)
+- [Account-deletion contract](../kryvio-legal/ACCOUNT_DELETION_CONTRACT.md)
+- [App protection](../kryvio-legal/APP_PROTECTION.md)
+- [Google Play Data Safety draft](../kryvio-legal/GOOGLE_PLAY_DATA_SAFETY_DRAFT.md)
+- [Operator input required](../kryvio-legal/OPERATOR_INPUT_REQUIRED.md)
+- [Legal review checklist](../kryvio-legal/LEGAL_REVIEW_CHECKLIST.md)
+- [Legal release blockers](../kryvio-legal/RELEASE_BLOCKERS.md)
+
+## Subscription truth at this revision
+
+- Free: 3 Food Scans per account-local day; manual tracking remains available.
+- Pro: complete tracking and analytics up to 30 days; 60 Food Scans/month is a
+  safe technical policy awaiting final product approval.
+- Ultra: adaptive intelligence, analytics up to 90 days and Food Scan under
+  `fair_use_unlimited`; no hidden regular daily or monthly scan quota.
+- Billing prices are provider values. Production checkout remains disabled.
+- Professional legal review, Google Play Internal Testing, the separately
+  authorized QA account deletion and a productive reversible Coach action
+  remain release gates.
+
+## Historical device evidence
+
+- Final debug APK installed on Samsung SM-S931B.
+- Membership, Fair Use, Coach and Recovery analytics were checked with an
+  authenticated beta session.
+- Fair Use detail title and Android Back return to Membership are verified.
+- Real Google Play purchase and restore remain blocked until Internal Testing.
+
+## Historical P0 runtime evidence
+
+- [P0 Runtime Touch Audit](./P0_RUNTIME_TOUCH_AUDIT.md)
+- Android WebView root-navigation touch failure fixed and physically retested
+  on Samsung SM-S931B.
+- The audited non-mutating flows are all five root tabs, account back, Android
+  back from Recovery and Quick Add open/close. Persistent write flows remain
+  reserved for a dedicated QA account.
+
+## Historical reliability recovery
+
+- [P0 Reliability Recovery](./P0_RELIABILITY_RECOVERY.md)
+- 619/619 tests, all local build gates and final Samsung installation passed.
+- Exact physical root contract: 50/50 transitions, 0 failures.
+- Source-aware startup evidence separates cached Today content from the
+  background network bootstrap.
+- Mutating account data, scans, purchases and destructive flows remain
+  reserved for dedicated QA accounts.
+
+## Current Preview blocker closure details
+
+- Food Scan Provider, mutierendes Offline Replay und sicherer Day Rollover
+  sind gegen das isolierte Preview technisch und physisch bestanden.
+- Finale Regression: 143 Testdateien und 699 Tests; Typecheck, Lint, Web,
+  Mobile, QA-Capacitor und Android Debug gruen.
+- Finales APK: Version 45.2 (47), SHA-256
+  `6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68`.
+- Closed Beta bleibt wegen Coach Apply, nicht autorisiertem QA Delete,
+  Google Play Internal Testing und externer Legal-/Betreiberfreigabe No-Go.

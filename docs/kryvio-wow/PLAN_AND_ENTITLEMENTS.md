@@ -20,4 +20,6 @@ Ultra ist nicht `Pro plus mehr Scans`. Es ist die adaptive Interpretationsebene.
 
 ## Status
 
-V47-Capabilities und serverseitige Billing-Vertraege existieren. Play-Produkte, Service Account, RTDN, Internal-Track-Kauf und Restore sind externe Release-Blocker.
+Die zentrale Policy verwendet Free `3 Food Scans/lokaler Tag`, Pro `60/Monat` als noch freizugebende sichere Policy und Ultra `fair_use_unlimited` ohne verstecktes regulaeres Tages-/Monatslimit. Free besitzt keine interpretierte Analyse, Pro reicht bis 30 Tage und Ultra bis 90 Tage. Personalisierte Coach-Analyse, Live Replan und Prepared Activity bleiben Ultra-Capabilities.
+
+Der Server ist fuer Entitlement, Quota, Day Key, Environment und Idempotenz autoritativ. Privacy Export und Account-Loeschung bleiben planunabhaengig. Play-Produkte, Service Account, RTDN, Internal-Track-Kauf und Restore sind externe Release-Blocker; Production Billing bleibt deaktiviert.

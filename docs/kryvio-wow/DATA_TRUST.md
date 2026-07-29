@@ -1,6 +1,6 @@
 # Kryvio - Data Trust Contract
 
-Stand: 2026-07-21
+Stand: 2026-07-27
 
 ## Grundsatz
 
@@ -69,3 +69,153 @@ AI bleibt Erklaerungsschicht. Readiness, Nahrwerte, Entitlements, Health-Signals
 Die automatisierten Vertrage bestehen. Morning-Briefing-Receipts sind accountgebunden und enthalten nur Day Key, Recommendation-/Briefing-Version sowie Zeitpunkte; keine Healthwerte oder Recommendation-Texte. Today und Recovery teilen Recommendation, Evidence, Readiness und Confidence aus demselben Snapshot.
 
 Vor externer Multi-Account-Beta fehlen weiterhin ein physischer Zwei-Account-Test, Notification-Cleanup, Offline-Retry und Account-Delete mit dedizierten QA-Konten. Vor einer breiteren Produktabnahme fehlen ausserdem persistierende Live-Replan-E2E, vollstaendige Locale-Runtime-Abnahme und der physische Day-Key-Wechsel.
+
+## Coach Trust Contract 2026-07-22
+
+Coach ist keine zweite Quelle fuer Product Truth. Web und Android bauen den
+Coach aus demselben `BootstrapPayloadV8.truth` und
+`DailyIntelligenceViewModel`, die Today und Recovery verwenden.
+
+- Recommendation ID, Version, Titel und Grund bleiben zusammen.
+- Readiness wird nicht im Coach neu berechnet.
+- Eine Range wird nicht zu einem Score gemittelt.
+- Sichtbare Confidence stammt ausschliesslich aus canonical Evidence und bleibt
+  `low`, `medium` oder `high`.
+- Provider-Confidence bleibt Teil des unveraenderten Transportvertrags, wird
+  aber nicht als konkurrierender UI-Status gerendert.
+- Missing und stale Signale bleiben in Evidence sichtbar.
+- Eine bestaetigbare Action wird nur gezeigt, wenn ihre Route zur aktuellen
+  canonical Recommendation-Kategorie passt.
+- Kein Fehler-, Offline- oder Timeoutpfad veraendert Nutzerdaten.
+
+## Devices Health Trust Presentation 2026-07-22
+
+Die Devices-Praesentation trennt jetzt verbindlich:
+
+1. erteilte Berechtigungen,
+2. vorhandene Signalwerte,
+3. aktuelle Signalwerte,
+4. in der aktuellen canonical Recommendation verwendete Evidence,
+5. letzten Sync,
+6. Freshness je Signal.
+
+Permission Coverage wird nicht als Data Coverage bezeichnet. Ein null-Wert bleibt null und wird nicht zu `0`. Stale und Missing bleiben pro Signal sichtbar; ein globaler Sync-Erfolg kann diese Zustaende nicht ueberschreiben. `used by Kryvio` wird nicht aus Availability abgeleitet, sondern ausschliesslich aus `ProductTruthSnapshot.recommendation.evidence`. Unbekannte technische Source IDs werden nicht angezeigt. Repair Actions verwenden vorhandene `HealthSignalState.repairAction`-Werte; es wurde keine neue Health- oder Permission-Logik eingefuehrt.
+
+## Decision-scoped Confidence Contract 2026-07-23
+
+Sichtbare Confidence beschreibt ausschliesslich die Sicherheit der konkreten
+canonical Recommendation. Sie ist keine globale Aussage ueber Health,
+Recovery, Signalabdeckung oder den gesamten Accountzustand.
+
+- Recommendation-Titel, ID, Version und Confidence stammen aus demselben
+  `ProductTruthSnapshot.recommendation`.
+- `Fuer diese Empfehlung verwendet` bildet ausschliesslich
+  `recommendation.evidence` ab.
+- `Fehlende Daten fuer diese Empfehlung` bildet ausschliesslich
+  `recommendation.missingSignals` ab.
+- Verfuegbare, aber nicht verwendete Daten duerfen nur aus den vorhandenen
+  Product-Truth-Signalen stammen. Die Presentation begrenzt diese ruhige
+  Zusatzgruppe auf aktuelle oder veraltete Signale, die weder verwendet noch
+  als fehlend markiert sind.
+- Eine fehlende HRV wird bei einer Proteinempfehlung nicht als relevante
+  Recommendation-Luecke dargestellt, wenn sie nicht Teil der canonical
+  Evidence oder Missing Signals ist.
+- Die UI berechnet weder aus Signalanzahl noch aus Availability eine neue
+  Confidence. Erlaubt bleiben ausschliesslich `low`, `medium` und `high`; ein
+  Prozentwert ist ausgeschlossen.
+- Ein Readiness-only-Recovery-Fallback ohne passende canonical Recommendation
+  zeigt keine Recommendation-Confidence.
+
+Today, Recovery und Coach verwenden dieselbe gemeinsame
+`RecommendationEvidenceSummary`. Globale Permission-, Availability- und
+Coverage-Diagnostik bleibt im Devices- beziehungsweise Data-Basis-Kontext und
+wird nicht als Recommendation-Confidence umgedeutet.
+
+## Golden-Path-Durability-Ergaenzung
+
+### Workout
+
+- Eine Session besitzt eine stabile Client-/Server-ID und eine
+  Idempotency-/Request-ID.
+- Jede Draft-, Pause- und Finish-Mutation traegt einen geordneten
+  `mutationCreatedAt`-Zeitpunkt.
+- Gleiche Mutationen werden als Replay gelesen; aeltere Mutationen duerfen
+  neuere Daten nicht ueberschreiben.
+- Completion ist terminal. Double Finish erzeugt weder eine zweite Session
+  noch einen zweiten Live Replan.
+- Eine queued Completion darf nicht durch einen spaeter eintreffenden alten
+  Active-Draft ersetzt werden.
+- Der partielle Unique Index in
+  `20260727102000_workout_session_durability.sql` begrenzt aktive/pausierte
+  Sessions auf eine pro User.
+
+Die Migration ist auf dem isolierten Preview-Projekt angewendet. One-Live-
+Session-Guard und A/B-Isolation sind remote bestanden. Start, Pause, Process
+Death, Restore, weiterer Set-Write, terminales Finish und History sind
+zusaetzlich physisch auf dem Samsung belegt.
+
+### Coach Actions
+
+- Proposal und Resolve referenzieren dieselbe canonical Recommendation-ID und
+  -Version.
+- Der Server prueft Account, Recommendation-Aktualitaet und Replay vor einer
+  Aufloesung.
+- Die UI zeigt den gespeicherten Before-/After-Diff vor der Bestaetigung.
+- Eine stale Action wird nicht lokal ueberschrieben oder auf eine neue
+  Recommendation umgedeutet.
+
+Der aktuelle produktive Coach erzeugt keine mutierende Action. Navigation und
+Check-in sind keine Persistenzmutation. Der Apply-/Reload-Golden-Path bleibt
+deshalb offen.
+
+### Onboarding
+
+- Draft und Schritt werden in einem accountgebundenen Snapshot gespeichert.
+- Ein Locale-Wechsel veraendert keine Nutzereingaben.
+- Completion verwendet den bestehenden serverseitigen, idempotenten
+  Starterplan-Vertrag.
+
+### Privacy
+
+- Export liest jede nutzerbezogene Tabelle mit expliziter User-ID.
+- Secrets und Tokenfelder werden redigiert.
+- Privacy Export und Account Delete bleiben unabhaengig vom Plan erreichbar.
+- Delete bleibt Reauth- und Bestaetigungs-geschuetzt.
+
+### Evidenzgrenze
+
+Automatisierte Isolation wurde um physische QA-A/B-Evidenz ergaenzt. Die
+ignorierte Secret-Quelle war vollstaendig, und der konfigurierte Ref stimmte
+vor Remote-Phasen mit `KRYVIO_EXPECTED_PREVIEW_PROJECT_REF`, CLI, Web, Mobile
+QA und Auth ueberein. Logout A -> Login B zeigte keinen alten Accountinhalt;
+Privacy Export A/B blieb getrennt. Mutierendes Offline Queue Replay ueber
+einen Accountwechsel ist weiterhin nur automatisiert belegt.
+
+## Preview-Mutation-Gate - 2026-07-27
+
+Eine Remote-Mutation benoetigt vor dem ersten Request vier identische
+Zielsignale: erwarteter Preview-Ref aus lokaler ignorierter QA-Konfiguration,
+App-Supabase-Ref, CLI-Link und Auth-Projekt. Fehlt der erwartete Wert oder
+weicht ein Signal ab, bleibt die Mutation geschlossen blockiert. Ein
+gleichlautender App-/CLI-Ref allein beweist keine Preview.
+
+Der erwartete Preview-Ref war vorhanden und stimmte mit allen Zielsignalen
+ueberein. Remote wurden ausschliesslich genehmigte Preview-Migrationen,
+synthetische Golden-Path-Daten und Privacy-Exporte verwendet. Production,
+private Konten, Account Delete, Billing und Store blieben unangetastet.
+
+## Golden-Path Data Trust - 2026-07-27
+
+- Nutrition und Barcode verwenden serverseitige IDs, Client Mutation IDs und
+  Idempotency Keys. Gleiche Request-Wiederholungen erzeugten keinen zweiten
+  Datensatz.
+- Food Scan speicherte nach Provider-503 keine Mahlzeit und behauptete keinen
+  lokalen Erfolg.
+- Workout-Completion blieb terminal; stale Writes wurden abgewiesen und
+  Process-Death-Restore erhielt den letzten bestaetigten Set-Wert.
+- Offline Cached Today zeigte den letzten accountgebundenen Snapshot mit
+  Freshness-/Offline-Zustand; die Session blieb bei Datenfehler gueltig.
+- A/B-Sichtbarkeit, RLS und Export-Scope sind belegt. Mutierendes Offline
+  Replay bleibt als separates Account-Isolations-Gate offen.
+- Keine E-Mail, kein Passwort, Token, Service Key, voller Project Ref oder
+  persoenliche Health-/Meal-Daten wurden protokolliert.

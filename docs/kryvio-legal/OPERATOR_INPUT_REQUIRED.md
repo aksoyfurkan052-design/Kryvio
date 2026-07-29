@@ -4,6 +4,8 @@
 
 No values in this document may be guessed. Supply only details approved for public display.
 
+Status reviewed: 2026-07-27. Public, paid and store release remain blocked.
+
 ## Public operator details
 
 | Configuration | Required input | Status |
@@ -55,7 +57,11 @@ Decide support languages, business hours, target first-response times, emergency
 
 - Final store product IDs, localized price presentation, billing periods, trial/introductory offers, renewal, downgrade behavior, refunds, grace periods, and cancellation instructions.
 - Withdrawal/right-of-cancellation wording for digital services and immediate performance: `LEGAL_REVIEW_REQUIRED`.
-- Whether Fair Use and genuinely unlimited normal personal Food Scans will be offered. Current code has finite quotas and must not advertise unlimited use.
+- Professional approval of the current Ultra
+  `fair_use_unlimited` policy for normal personal Food Scan use, including
+  warning, throttling, review and appeal wording. This is a product contract,
+  not legal approval, and must not be promoted in a paid store build before
+  review.
 
 ## Release evidence still required
 
@@ -67,4 +73,10 @@ Decide support languages, business hours, target first-response times, emergency
 - Billing purchase, pending, restore, refund, cancellation, and account-conflict tests.
 - Incident response, secret rotation, backup restore, and deletion-from-backups procedures.
 - Physical Android accessibility, offline legal access, export, and deletion QA.
-
+- QA Account A, QA Account B, and a separate deletable QA account for
+  mutating durability, isolation, export, and deletion evidence.
+- Preview application and two-account verification of
+  `20260727102000_workout_session_durability.sql`.
+- Google Play Internal Testing catalog, real localized provider prices,
+  server verification, acknowledgement, RTDN, pending, grace, expired,
+  refund, restore, upgrade, downgrade, and account-conflict evidence.

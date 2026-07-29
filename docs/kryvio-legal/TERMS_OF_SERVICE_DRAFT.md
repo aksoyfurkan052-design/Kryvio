@@ -28,5 +28,4 @@ The localized runtime terms are at `/terms` and `/agb`. Versioned acceptance is 
 
 ## No hidden product promise
 
-Current finite AI quotas are part of the technical product truth. These terms must not say “unlimited” until the capability, abuse model, store copy, and Fair Use policy are implemented and reviewed together.
-
+Current capability and usage policies are part of the technical product truth. Only Ultra Food Scan may be described as unlimited for normal personal use, together with the visible Fair Use disclosure and without a hidden regular quantity limit. This wording, the abuse model, support process, store copy, and consumer terms still require professional review. No broader "unlimited AI" promise is permitted.

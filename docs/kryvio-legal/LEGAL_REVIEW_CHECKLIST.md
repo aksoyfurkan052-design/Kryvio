@@ -26,7 +26,8 @@
 - [ ] Store price, period, tax, renewal, cancellation, downgrade, grace period, refund, restore and account-conflict disclosures match actual store behavior.
 - [ ] Withdrawal/right-of-cancellation wording reviewed for each sales channel.
 - [ ] Production billing E2E completed without dark patterns.
-- [ ] Fair Use remains hidden/inactive while finite scan quotas exist; any future activation is reviewed end to end.
+- [ ] Implemented Ultra Food Scan Fair Use wording, abuse controls, warning/review/appeal process and support ownership reviewed end to end before paid launch.
+- [ ] Pro Food Scan quota receives a final product/cost decision; current 60/month policy is not silently presented as final approval.
 
 ## Wellness, AI and safety
 
@@ -42,7 +43,7 @@
 - [ ] Health Apps declaration and permission justifications completed.
 - [ ] Privacy and account-deletion URLs stable and entered in Play Console.
 - [ ] Internal Testing billing/restore/pending/cancel/refund/RTDN/acknowledgement evidence.
-- [ ] Store listing and in-app disclosures match capabilities and finite limits.
+- [ ] Store listing and in-app disclosures match capabilities, Free/Pro limits and Ultra Fair Use exactly.
 
 ## Security and operations
 
@@ -51,4 +52,3 @@
 - [ ] Admin least privilege, MFA, access review, secret rotation, backups and incident response tested.
 - [ ] Logging/analytics reviewed to exclude sensitive payloads.
 - [ ] Physical Android delete/export/offline/legal/accessibility QA completed.
-

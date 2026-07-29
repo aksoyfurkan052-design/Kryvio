@@ -1,6 +1,6 @@
 # Kryvio - Critical Flow Matrix
 
-Stand: 2026-07-20
+Stand: 2026-07-27
 
 ## Definition of Done
 
@@ -104,3 +104,70 @@ Abkuerzungen: `L/E/C/O` = Loading/Error/Cancel/Offline. `R` = runtime beobachtet
 - Flow 20 und 21 teilen Recommendation, Readiness, Evidence und Confidence mit Today; Recovery berechnet keine parallele Produktwahrheit.
 - Prepared Activity und Plan Update werden nur aus echten Plan-/Recommendation-Ereignissen gebaut.
 - Stable Production akzeptiert den nativen Timezone-Vertrag. Die finale Reparatur-APK belegt Morning Briefing, Skip/Relaunch, Today, Recovery, Evidence und Android Back ohne Client-Wrapper. Current-Day-Sync und Briefing-Repeat sind physisch nachgeprueft. Offen bleiben Notification-Einstieg, TalkBack sowie kontrollierte no-Health-/Offline-/Live-Replan-Zustaende.
+
+## Golden-Path-Gate 2026-07-27
+
+| Flow | Code-/Contract-Status | Physischer Status | Release-Status |
+| --- | --- | --- | --- |
+| Fresh Account -> Onboarding -> Today -> Relaunch | Resume, Validation und idempotenter Completion-Vertrag gruen | lokale QA-Secrets und bestaetigter Preview-Ref fehlen | BLOCKED |
+| Search -> Review -> Meal Save -> Reload | gemeinsamer Confirm-Vertrag und Idempotenz gruen | Preview-Mutation ohne Ref-Gate unzulaessig | BLOCKED |
+| Barcode -> Review -> Save -> Reload | Scaling-/Debounce-Vertraege vorhanden | Preview-Mutation ohne Ref-Gate unzulaessig | BLOCKED |
+| Food Scan -> Review -> Save -> Reload | Quota-, Failure- und Confirm-Vertraege vorhanden | QA-Bild, lokale QA-Secrets und Ref-Gate fehlen | BLOCKED |
+| Meal Save -> Today -> History -> Day Rollover | Source Contract und Live-Replan-Idempotenz gruen | Save und kontrollierter Day Rollover offen | BLOCKED |
+| Workout Start -> Draft -> Kill -> Restore -> Finish | stabile IDs, Write Ordering, Replay, terminales Finish und Offline Completion gruen | Preview nicht bestaetigt; Migration-Historie divergent; lokale QA-Secrets fehlen | BLOCKED |
+| Coach Proposal -> Diff -> Confirm -> Apply -> Reload | canonical Stale-/Replay-Vertrag gruen | keine produktive mutierende Action | BLOCKED |
+| Account A -> Offline -> Account B -> Replay | Queue-/Cache-/Retry-Isolation gruen | QA A/B koennen ohne lokale Secret-Quelle und Ref-Gate nicht sicher verwendet werden | BLOCKED |
+| Logout Cleanup | Orchestrator und Fehlerfortsetzung gruen | Zwei-Account-Geraete-E2E offen | BLOCKED |
+| Privacy Export | Scope, Vollstaendigkeit und Redaction gruen | lokale QA-Secrets und bestaetigter Preview-Ref fehlen | BLOCKED |
+| Privacy Delete | Auth, Reauth und Vertrags-Cleanup gruen | Delete-Account kann ohne lokale Secret-Quelle nicht sicher verifiziert werden | BLOCKED |
+| Google Play | lokale Billing Contracts | kein Internal-Track | BLOCKED |
+
+Nicht-destruktiv auf dem aktuellen APK bestanden:
+
+- Today, Nutrition, Training, Recovery und Coach 5/5.
+- Account und Membership.
+- Free-, Pro- und Ultra-Preview bei unveraendertem serverseitigem Current.
+- Background/Foreground.
+- Android Back stellt den aufrufenden Root-Tab wieder her.
+- Zehn cached-first Kaltstarts.
+- Runtime-Log ohne Crash, ANR oder JavaScript-Laufzeitfehler.
+
+Aktuelles APK: 54.620.613 Bytes, SHA-256
+`24A89E007A9F8246828332EB2636D3A4B4B469E9E18EEE48BA37E90E6114A47C`.
+
+Vollstaendiger Nachweis:
+[GOLDEN_PATH_RESULTS.md](./GOLDEN_PATH_RESULTS.md).
+
+## Controlled Preview QA Flow Gate - 2026-07-27
+
+| Flowgruppe | Ergebnis |
+| --- | --- |
+| Preflight, Backup, Secret Scan | PASS |
+| Preview-Ref-Verifikation | BLOCKED - erwarteter Ref fehlt |
+| QA A/B/Delete Login | BLOCKED - lokale Secret-Quelle fehlt |
+| Preview-Migration | BLOCKED - Ref unbestaetigt und History divergent |
+| Fresh/Nutrition/Workout/Offline/Privacy | BLOCKED - keine Remote-Mutation erlaubt |
+| Coach Apply | BLOCKED - keine produktive mutierende reversible Action |
+| Tests und Builds | PASS WITH WARNINGS |
+| APK-Installation und Hash | PASS |
+
+## Mutating Preview Flow Matrix - Final 2026-07-27
+
+| Flow | Finaler Status | Aktuelle Evidenz |
+| --- | --- | --- |
+| Fresh -> Legal -> Onboarding -> Today -> Relaunch | PASS WITH WARNINGS | initial leerer QA-Zustand und Rerun-Guard; kein erneuter destruktiver Reset |
+| Search -> Review -> Meal Save -> Replay -> Reload | PASS WITH WARNINGS | 100 -> 180 g; genau ein Datensatz pro Idempotency Key |
+| Barcode -> Review -> Scale -> Save -> Reload | PASS WITH WARNINGS | synthetischer OFF-Code; Kamera/Torch/Back physisch |
+| Food Scan -> Review -> Save -> Reload | BLOCKED | Preview-Provider HTTP 503; kein Meal gespeichert |
+| Meal -> Today -> History -> Day Rollover | BLOCKED | Save/Today/History belegt; sicherer Day-Rollover fehlt |
+| Workout -> Pause -> Kill -> Restore -> Finish | PASS WITH WARNINGS | physisch auf SM-S931B; terminales Finish und History |
+| Offline Cached Start -> Retry -> Reconnect | PASS | gecachte Product Truth und Session erhalten |
+| Offline Mutation -> Kill -> A/B -> Replay | BLOCKED | automatisierter Queue-Vertrag; physischer Mutationslauf fehlt |
+| Logout A -> Login B -> eigene Daten | PASS WITH WARNINGS | Account-/Nutrition-/Workout-Isolation sichtbar |
+| Privacy Export A/B | PASS | Scope V2, keine Tokens/Fremddaten |
+| Privacy Delete | NOT RUN | gemaess Auftrag verboten |
+| Coach Proposal -> Apply -> Reload | BLOCKED | keine produktive mutierende Action im aktuellen Scope |
+| Root Navigation | PASS | finales APK 50/50 kohaerent |
+
+Finales APK: 55.957.459 Bytes; SHA-256
+`561273DEE4C4EB9B79B043D28038BDF578C270E84D070A08968DD1E198AFAED7`.

@@ -1,0 +1,62 @@
+{
+  "target": "preview_confirmed",
+  "productionUnchanged": true,
+  "foodScan": {
+    "provider": "pass",
+    "review": true,
+    "portionEdited": true,
+    "confirmed": true,
+    "reload": true,
+    "history": true,
+    "quotaDelta": 1,
+    "confirmationReplayDuplicate": true,
+    "nonFoodRejected": true,
+    "nonFoodMealSaved": false
+  },
+  "offlineReplay": {
+    "mutation": "check_in_upsert",
+    "persistedAcrossForceStop": true,
+    "ownerBound": true,
+    "environmentBound": true,
+    "projectBound": true,
+    "replayedExactlyOnce": true,
+    "queueTerminallyEmpty": true,
+    "accountARecords": 1,
+    "accountBRecords": 1
+  },
+  "dayRollover": {
+    "testOnlyClock": true,
+    "systemClockChanged": false,
+    "globalDatePatched": false,
+    "todayAdvanced": true,
+    "dayNHistoryPreserved": true,
+    "dayNMealMoved": false,
+    "queueDayKeyPreserved": true,
+    "starterDataDuplicated": false
+  },
+  "regression": {
+    "focusedTestFiles": 10,
+    "focusedTests": 54,
+    "fullTestFiles": 143,
+    "fullTests": 699,
+    "typecheck": "pass",
+    "lint": "pass",
+    "webBuild": "pass",
+    "mobileBuild": "pass",
+    "capacitorQaSync": "pass",
+    "androidDebugBuild": "pass"
+  },
+  "apk": {
+    "package": "com.kryvio.app",
+    "versionName": "45.2",
+    "versionCode": 47,
+    "bytes": 54485512,
+    "sha256": "6E38D5364A55A33402A2182BC5DC25AFF0DE9BD3ABF06AE60B99799B3FB0CB68",
+    "installed": true,
+    "rootTabTouchPasses": 5,
+    "crashMatches": 0,
+    "anrMatches": 0,
+    "uncaughtTypeErrorMatches": 0
+  },
+  "verdict": "NOT READY - BLOCKERS REMAIN"
+}

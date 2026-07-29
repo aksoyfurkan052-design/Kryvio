@@ -28,5 +28,4 @@ Runtime route: `/subscription-terms`. Production purchases remain disabled.
 
 ## Plan value
 
-Pro is the full tracking/planning layer; Ultra is the adaptive interpretation layer. Exact capability and finite AI quota truth is in `PLAN_DISCLOSURE_MATRIX.md`. Do not market unavailable monthly reports, forecasts, clips, or unlimited scans.
-
+Pro is the full tracking/planning layer; Ultra is the adaptive interpretation layer. Exact capability and usage-policy truth is in `PLAN_DISCLOSURE_MATRIX.md`. Ultra Food Scan is unlimited for normal personal use under the separately disclosed Fair Use draft; it has no hidden regular daily or monthly scan quota. Do not market unavailable monthly reports, unsupported forecasts, clips, or broader "unlimited AI" claims.

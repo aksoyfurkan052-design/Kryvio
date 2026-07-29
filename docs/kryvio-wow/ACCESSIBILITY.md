@@ -1,6 +1,6 @@
 # Kryvio - Accessibility Contract
 
-Stand: 2026-07-21
+Stand: 2026-07-26
 
 ## Verbindliche Grundlage
 
@@ -49,3 +49,48 @@ Das Token-System begrenzt keine Systemschrift. Titel duerfen umbrechen, Werte mu
 - Vollstaendige Bedienung von Body Map, Scanner, Check-in und Quick Add ohne visuelle Orientierung.
 - Grossschrift und Tastatur auf allen mutierenden Flows ausserhalb des bereits geprueften Today-/Foundation-Pfads.
 - Kontrastmessung der finalen Screens nach dem visuellen Part-4-Pass.
+
+## Devices Health Trust 2026-07-22
+
+- Der Screen besitzt eine zusammengefasste Screenreader-Beschreibung fuer Provider, Connection, Permissions, Availability, Current Data, Decision Evidence, Needs Attention und Last Sync.
+- Jede Signalzeile nennt Signal, Wert oder Missing-State, Freshness, Permission, Decision-Verwendung und lokalisierte Quelle als Text; Farbe ist nie alleiniger Status.
+- Sync-Aenderungen verwenden genau eine `polite` Live-Region. Busy-Aktionen sind gesperrt und mit `aria-busy` markiert.
+- Repair Actions enthalten den Signalnamen und besitzen ueber das zentrale Control-Token mindestens 48 dp Hoehe.
+- Responsive Reflow fuer kleine Breiten und lange DE-/EN-/TR-Texte ist automatisiert belegt. TalkBack, Font Scale 1.3/1.5 und Android Back bleiben ohne verbundenes Samsung physisch offen.
+
+## Offline- und Fehlerzustaende 2026-07-22
+
+- Cold States verwenden einen benannten Heading-Bezug und eine beschreibende `aria-describedby`-Verknuepfung.
+- Retry wird bei laufender Anfrage deaktiviert, setzt `aria-busy` und kuendigt den Busy-State einmalig in einer `polite` Live-Region an.
+- Die dominante Aktion besitzt im Cold State 56 px, auf geringer Hoehe mindestens 48 px; Accountwechsel bleibt tertiaer, aber mindestens 48 px bedienbar.
+- Der erste Cold-State-Fokus liegt auf Retry. Gecachte Inline-Hinweise uebernehmen den Fokus nicht und ersetzen den sichtbaren Inhalt nicht.
+- Offline, Timeout, Datenfehler, Auth-Fehler und Reconnect werden durch Text und Icon unterschieden; Farbe ist nie das einzige Signal.
+- 360, 390 und 412 CSS px, 360 x 568, Schriftfaktor 1.5 und Reduced Motion sind gerendert ohne horizontalen Overflow belegt.
+- TalkBack, physische Fokusreihenfolge, Rotation und echter Reconnect bleiben offen, bis das Samsung wieder verbunden ist.
+
+## Membership accessibility 2026-07-26
+
+- Der Plan Selector verwendet `tablist`, `tab`, `aria-selected`, eindeutige
+  Current-Texte und genau einen zugeordneten `tabpanel`. Roving `tabIndex`,
+  Pfeiltasten sowie Home/Ende steuern Auswahl und Fokus gemeinsam.
+- Planunterschiede werden durch Planname, Nutzenversprechen, Iconform,
+  Statuscopy und Capability-Text vermittelt; Farbe ist zusaetzlich.
+- Der gesamte Selector ist bei normaler Schrift rund 74 CSS px hoch; die
+  einzelnen Tabs sind rund 66 CSS px hoch und damit deutlich groesser als das
+  verbindliche 48-dp-Touchziel. Alle Account-, Fair-Use-, Legal- und
+  Gate-Aktionen behalten ebenfalls mindestens 48 dp.
+- Zentrale Vorteile verwenden `overflow-wrap` und keine Ellipsis. Font Scale
+  1.3 und 1.5 blieben bei 360, 390 und 412 CSS px ohne horizontalen Overflow.
+- Providerpreis, Subscription-Status, Selected und Current sind als Text
+  vorhanden. Restore-Status verwendet eine polite Live-Region.
+- CDP-`elementsFromPoint` bestaetigte echte Controls ueber allen sichtbaren
+  dekorativen Membership-Layern.
+- Auf dem Samsung SM-S931B blieben Planwahl, Fair Use, Manage Subscription,
+  Restore Purchases und Android Back bedienbar. Font Scale 1.3/1.5 sowie
+  deaktivierte Systemanimationen wurden physisch geprueft; danach wurden
+  Schriftfaktor und Animationsskalen auf 1.0 beziehungsweise 0.5
+  zurueckgesetzt.
+- Reduced Motion zeigte bereits in der 80-ms-Aufnahme nur den neuen Hero, ohne
+  leeren Zwischenzustand. Farbe, Glow und Gradient waren keine
+  Eingabevoraussetzung und blockierten keinen physischen Hit-Test.
+- Die physische TalkBack-Lesereihenfolge bleibt fuer Membership offen.

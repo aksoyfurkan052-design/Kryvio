@@ -1,31 +1,32 @@
 # DRAFT - PROFESSIONAL LEGAL REVIEW REQUIRED
 
-# Fair Use Policy Draft - Inactive
+# Fair Use Policy Draft - Runtime policy active, legal review open
 
 ## Current status
 
-**Inactive and not marketable.** Current server capability truth uses finite Food Scan quotas:
+The runtime capability and server policy now use:
 
-- Free: 5 Food Scans/month.
-- Pro: 60 Food Scans/month.
-- Ultra: 250 Food Scans/month.
+- Free: 3 Food Scans per account-local day.
+- Pro: 60 Food Scans/month as the current safe policy; final commercial approval is still required.
+- Ultra: unlimited Food Scans for normal personal use under Fair Use.
 
-Therefore the product must not show “Unlimited Food Scans”, “unlimited for personal use”, or Fair-Use-only quantity claims. A Fair Use page exists to disclose this inactive status, not to convert finite quotas into hidden limits.
+Ultra has no regular hidden daily or monthly Food Scan quota. A separate high-frequency abuse guard protects the service from automation and infrastructure misuse; it must not be presented or operated as a normal personal-use product limit.
 
-## Conditions before activation
+This document remains a review draft. Runtime implementation does not replace professional legal review or paid-launch approval.
 
-1. Product, cost, abuse, and support owners approve genuinely unlimited normal personal use.
-2. Server quotas and store/runtime disclosures are changed together.
+## Conditions before paid/public launch
+
+1. Product, cost, abuse, and support owners approve the implemented unlimited normal personal-use policy.
+2. Store, runtime, support, and contractual disclosures remain aligned with the server policy.
 3. No secret normal-use daily/monthly quantity limit remains.
 4. Technical rate limiting is separated from normal product allowance.
 5. Proportional detection, warning, temporary throttling, human review, appeal, and confirmed-abuse enforcement exist.
 6. Terms, store listing, membership screen, billing catalog, support copy, tests, and professional legal review agree.
 
-## Proposed scope if later activated
+## Implemented policy scope requiring review
 
 Allowed: normal personal nutrition tracking and repeated genuine meal capture.
 
 Not allowed: bots, scripts, automated mass scans, account sharing, resale, operating a service for third parties, systematic database extraction, bypassing controls, infrastructure abuse, or parallel automated request floods.
 
 Proposed response: detection, user warning, temporary technical throttle, review, appeal opportunity, and proportionate restriction for confirmed abuse. Security rate limiting may always protect service availability, but it must not be presented as unlimited while acting as an undisclosed normal-use quota.
-
