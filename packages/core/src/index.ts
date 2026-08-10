@@ -23,3 +23,31 @@ export * from "./day-key"
 export * from "./legal"
 export * from "./onboarding-resume"
 export * from "./coach-action"
+export * from "./nutrition-phase"
+export * from "./intelligence-contracts"
+export * from "./intelligence-offline"
+export * from "./knowledge-intelligence"
+export * from "./personal-memory"
+export * from "./exercise-intelligence"
+export {
+  EXERCISE_RESPONSE_PROFILE_VERSION,
+  PROGRESSION_POLICY_VERSION,
+  buildExerciseResponseProfile,
+  generateProgressionDecision,
+} from "./progression-engine"
+export type {
+  ExercisePrescription as ProgressionExercisePrescription,
+  ExerciseResponseProfile,
+  GenerateProgressionDecisionInput,
+  ProgressionCandidateType,
+  ProgressionDecision as IntelligenceProgressionDecision,
+  ProgressionOutcomeObservation,
+} from "./progression-engine"
+export * from "./intelligence-v1"
+export * from "./decision-engine"
+export * from "./model-policy-registry"
+export * from "./training-contracts"
+export * from "./adaptive-plan-contract"
+export * from "./training-adaptation-event"
+export * from "./outcome-learning"
+export * from "./intelligence-materialization"

@@ -1,0 +1,36 @@
+export type TrainingExperience = "new" | "beginner" | "intermediate" | "advanced"
+
+export type TrainingEquipment =
+  | "full_gym"
+  | "home_gym"
+  | "dumbbells"
+  | "bands"
+  | "bodyweight"
+  | "outdoor"
+  | "sport_specific"
+
+export type TrainingMusclePriority =
+  | "chest"
+  | "back"
+  | "shoulders"
+  | "arms"
+  | "quads"
+  | "hamstrings"
+  | "glutes"
+  | "calves"
+  | "core"
+  | "balanced"
+
+export type TrainingMovementPattern =
+  | "horizontal_push"
+  | "horizontal_pull"
+  | "vertical_push"
+  | "vertical_pull"
+  | "squat"
+  | "hinge"
+  | "unilateral"
+  | "knee_flexion"
+  | "calf_raise"
+  | "core"
+  | "running"
+  | "cycling"

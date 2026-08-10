@@ -556,7 +556,9 @@ export interface StoragePort {
   remove(key: string): Promise<void>
 }
 
-export type OfflineOperationType = "meal_upsert" | "workout_update" | "health_summary_upsert" | "supplement_log" | "check_in_upsert"
+export type OfflineOperationType = "meal_upsert" | "workout_update" | "health_summary_upsert" | "supplement_log" | "check_in_upsert" | "training_adaptation_resolve" | "training_adaptation_revert" | "intelligence_confirmation"
+
+export type OfflineOperationError = "retry_failed" | "retry_exhausted" | "unauthorized" | "conflict" | "expired" | "stale" | "safety_blocked" | "invalid_request"
 
 export interface OfflineOperation<T = unknown> {
   id: string
@@ -570,7 +572,7 @@ export interface OfflineOperation<T = unknown> {
   operationType: OfflineOperationType
   payload: T
   retryCount: number
-  lastError: "retry_failed" | null
+  lastError: OfflineOperationError | null
   nextRetryAt: string | null
 }
 
