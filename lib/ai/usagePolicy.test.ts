@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { buildUsageConsumptionInput, normalizeUsageEnvironment } from "./usagePolicy"
+import {
+  buildUsageConsumptionInput,
+  normalizeUsageEnvironment,
+  resolveRuntimeUsageEnvironment,
+} from "./usagePolicy"
 
 describe("AI usage consumption input", () => {
   it("uses the account-local day instead of the UTC day for Free Food Scan", () => {
@@ -52,5 +56,13 @@ describe("AI usage consumption input", () => {
   it("normalizes environment scopes", () => {
     expect(normalizeUsageEnvironment("preview")).toBe("preview")
     expect(normalizeUsageEnvironment("anything-secret")).toBe("local")
+  })
+
+  it("binds runtime environments to trusted process state and fails closed", () => {
+    expect(resolveRuntimeUsageEnvironment({ VERCEL_ENV: "preview", NODE_ENV: "production" })).toBe("preview")
+    expect(resolveRuntimeUsageEnvironment({ VERCEL_ENV: "production", NODE_ENV: "production" })).toBe("production")
+    expect(resolveRuntimeUsageEnvironment({ VERCEL_ENV: "unknown", NODE_ENV: "production" })).toBeNull()
+    expect(resolveRuntimeUsageEnvironment({ NODE_ENV: "production" })).toBeNull()
+    expect(resolveRuntimeUsageEnvironment({ NODE_ENV: "test" })).toBe("test")
   })
 })

@@ -1,8 +1,11 @@
 import { dayKeyAt, resolveAiUsagePolicy, type AiUsageKind, type ProductPlan, type UsagePolicy } from "@kryvio/core"
+import {
+  isUsageEnvironment,
+  resolveRuntimeUsageEnvironment,
+  type UsageEnvironment,
+} from "@/lib/environment/runtimeEnvironment"
 
-export type UsageEnvironment = "production" | "preview" | "development" | "test" | "local"
-
-const allowedEnvironments = new Set<UsageEnvironment>(["production", "preview", "development", "test", "local"])
+export { resolveRuntimeUsageEnvironment, type UsageEnvironment } from "@/lib/environment/runtimeEnvironment"
 
 const abuseGuard: Record<AiUsageKind, { windowSeconds: number; requestLimit: number }> = {
   food_scan: { windowSeconds: 600, requestLimit: 120 },
@@ -12,12 +15,14 @@ const abuseGuard: Record<AiUsageKind, { windowSeconds: number; requestLimit: num
 }
 
 export function normalizeUsageEnvironment(value: unknown): UsageEnvironment {
-  const candidate = typeof value === "string" ? value.trim().toLowerCase() as UsageEnvironment : "local"
-  return allowedEnvironments.has(candidate) ? candidate : "local"
+  const candidate = typeof value === "string" ? value.trim().toLowerCase() : "local"
+  return isUsageEnvironment(candidate) ? candidate : "local"
 }
 
 export function runtimeUsageEnvironment(): UsageEnvironment {
-  return normalizeUsageEnvironment(process.env.VERCEL_ENV || process.env.NODE_ENV || "local")
+  const environment = resolveRuntimeUsageEnvironment()
+  if (!environment) throw new Error("runtime_usage_environment_unavailable")
+  return environment
 }
 
 export function buildUsageConsumptionInput(input: {
