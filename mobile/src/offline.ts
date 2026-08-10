@@ -1,9 +1,10 @@
-import { OfflineQueue, runtimeTimeZone, type KryvioRepository, type OfflineOperation, type OfflineOperationDraft } from "@kryvio/core"
+import { OfflineExecutionError, OfflineQueue, runtimeTimeZone, type KryvioRepository, type OfflineOperation, type OfflineOperationDraft } from "@kryvio/core"
 import type { Session } from "@supabase/supabase-js"
 import { platformCapabilities } from "./platform"
 import { apiBase } from "./runtime"
 import { currentAccountStorageScope } from "./accountScope"
 import { normalizeWorkoutOperationPayload } from "./workoutOffline"
+import { assertQueuedIntelligenceConfirmationIntegrity } from "./intelligenceConfirmationIntegrity"
 
 const repository: KryvioRepository = {
   async bootstrap() { throw new Error("not_supported") },
@@ -42,6 +43,17 @@ const repository: KryvioRepository = {
       })
       const value = await response.json().catch(() => null)
       if (!response.ok) throw new Error(value?.error || "check_in_failed")
+      return value
+    }
+    if (operation.operationType === "intelligence_confirmation") {
+      const payload = await assertQueuedIntelligenceConfirmationIntegrity(operation)
+      const response = await fetch(`${apiBase()}/api/intelligence/v1/decisions/${encodeURIComponent(payload.decisionId)}/confirm`, {
+        method: "POST",
+        headers: operationHeaders(accessToken, operation.idempotencyKey, { timezone: payload.timezone }),
+        body: JSON.stringify(payload.body),
+      })
+      const value = await response.json().catch(() => null) as { error?: string } | null
+      if (!response.ok) throw offlineExecutionFailure(response.status, value?.error)
       return value
     }
     throw new Error("unsupported_operation")
@@ -93,6 +105,21 @@ export async function pendingOfflineOperations(userId: string) {
   return (await queueFor(userId).list()).length
 }
 
+export async function pendingIntelligenceConfirmations(userId: string) {
+  const operations = await queueFor(userId).list()
+  return operations.flatMap((operation) => {
+    if (operation.operationType !== "intelligence_confirmation") return []
+    const payload = recordValue(operation.payload)
+    const decisionId = typeof payload.decisionId === "string" ? payload.decisionId : ""
+    if (!decisionId) return []
+    return [{
+      decisionId,
+      state: operation.lastError && operation.nextRetryAt === null ? "terminal" as const : operation.lastError ? "retry_pending" as const : "pending" as const,
+      error: operation.lastError,
+    }]
+  })
+}
+
 export async function offlineOperationDiagnostics(userId: string) {
   const scope = currentAccountStorageScope(userId)
   const operations = await queueFor(userId).list()
@@ -125,9 +152,21 @@ export async function clearOfflineOperations(userId: string) {
 }
 
 function isRetryable(error: unknown) {
+  if (error instanceof OfflineExecutionError) return error.retryable
   if (typeof navigator !== "undefined" && !navigator.onLine) return true
   const message = error instanceof Error ? error.message : String(error)
   return /fetch|network|timeout|offline|failed to send/i.test(message)
+}
+
+function offlineExecutionFailure(status: number, serverCode?: string) {
+  if (status === 401 || (status === 403 && serverCode !== "safety_blocked")) return new OfflineExecutionError("unauthorized", false)
+  if (serverCode === "expired") return new OfflineExecutionError("expired", false)
+  if (serverCode === "stale" || serverCode === "already_applied") return new OfflineExecutionError("stale", false)
+  if (serverCode === "safety_blocked") return new OfflineExecutionError("safety_blocked", false)
+  if (serverCode === "invalid_request" || status === 400 || status === 404) return new OfflineExecutionError("invalid_request", false)
+  if (status === 409) return new OfflineExecutionError("conflict", false)
+  if (status === 408 || status === 425 || status === 429 || status >= 500) return new OfflineExecutionError("retry_failed", true)
+  return new OfflineExecutionError("invalid_request", false)
 }
 
 function recordValue(value: unknown): Record<string, unknown> {

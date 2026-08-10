@@ -2,14 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { Session } from "@supabase/supabase-js"
 import { createDefaultOnboardingDraft, createOnboardingResumeSnapshot, isKryvioApiError, normalizeProductCapabilities, parseOnboardingResumeSnapshot, resolveProductCapabilities, unavailableBillingCatalog, type BillingCatalog, type BillingCatalogItem, type BillingPurchaseState, type LegalDocumentKind, type OnboardingDraft, type OnboardingResumeSnapshot, type ProductLocale } from "@kryvio/core"
 import { AccountHeader, AccountProfileSummary, AccountRow, AccountSection, CalibrationFlow, KryvioSystemIcon, MembershipAccountActions, MembershipCurrentPlan, MembershipLegalLinks, MembershipOfferList, MembershipPlanComparison, MembershipPlanHero, MembershipPlanSelector, MembershipPreparedToday, ProductState, SupplementsPanel, buildDailyIntelligenceView, createGoalSummary, createWeightSummary, getAccountCopy, getFoundationCopy, membershipOfferKey, type KryvioSystemIconName } from "@kryvio/product-ui"
+import { PersonalizationIntelligence, getPersonalizationCopy, type PersonalizationDecision, type PersonalizationMemoryItem, type PersonalizationPendingConfirmation, type PersonalizationTypedValue } from "@kryvio/product-ui"
 import { ArrowRight, Check, HeartPulse, ImagePlus, Loader2, Send, Trash2, User, Users } from "lucide-react"
 import { addBodyWeight, addCommunityFriend, completeMobileOnboarding, createSupplementRoutine, deleteMobileAccount, deleteSupplementRoutine, loadCommunity, loadMobilePrivacyExport, loadMobileRecoveryPrivacySummary, logSupplementRoutine, recordMobileDailyEvent, restoreGooglePlayPurchases, setMobileHealthConsent, setMobileWearableConsent, submitBetaFeedback, updateMobileProfile, updateMobileSettings, updateSupplementRoutine, verifyGooglePlayPurchase, type MobileData } from "./api"
+import { correctMobilePersonalMemory, forgetMobilePersonalMemory, loadMobilePersonalization, resetMobilePersonalization, setMobilePersonalizationEnabled, type MobilePersonalizationOverview } from "./api"
+import { confirmMobileIntelligenceDecision } from "./intelligenceConfirmationApi"
 import { platformCapabilities, requestMorningBriefing } from "./platform"
 import { sanitizeFeedbackScreenshot } from "../../lib/feedbackImage"
 import { loadNativeBillingCatalog, restoreNativePurchases, startNativePurchase } from "./billing"
 import { accountStorageKey, currentAccountStorageScope } from "./accountScope"
 import { ActionGate } from "./actionState"
 import { recordQaAction } from "./qaRuntime"
+import { pendingIntelligenceConfirmations } from "./offline"
 
 export type MoreRoute = "hub" | "devices" | "community" | "premium" | "profile" | "feedback" | "supplements" | LegalDocumentKind
 
@@ -330,12 +334,40 @@ export function ProfileSettingsScreen({ session, data, locale, onLocale, onRefre
   const [weight, setWeight] = useState(() => String(data?.weightHistory?.[0]?.weightKg ?? data?.profile?.weight_kg ?? ""))
   const [weightBusy, setWeightBusy] = useState(false)
   const [weightEditorOpen, setWeightEditorOpen] = useState(false)
+  const [personalization, setPersonalization] = useState<MobilePersonalizationOverview | null>(null)
+  const [personalizationUnavailable, setPersonalizationUnavailable] = useState(false)
+  const [personalizationError, setPersonalizationError] = useState("")
+  const [personalizationStatus, setPersonalizationStatus] = useState("")
+  const [personalizationBusy, setPersonalizationBusy] = useState(false)
+  const [pendingConfirmations, setPendingConfirmations] = useState<PersonalizationPendingConfirmation[]>([])
   const consentGranted = Boolean(data?.healthConsent?.granted)
   const wearableGranted = Boolean(data?.wearableConsent?.granted)
   const plan = data?.truth.currentPlan ?? data?.entitlement?.plan ?? data?.plan ?? "free"
   const planLabel = `Kryvio ${plan === "ultra" ? "Ultra" : plan === "pro" ? "Pro" : "Free"}`
   const weightSummary = useMemo(() => createWeightSummary({ locale, currentWeightKg: Number(data?.profile?.weight_kg), entries: data?.weightHistory }), [data?.profile?.weight_kg, data?.weightHistory, locale])
   const goalSummary = useMemo(() => createGoalSummary({ locale, goal: data?.profile?.goal, targetWeightKg: Number(data?.profile?.target_weight_kg), userDetail: data?.profile?.goal_detail }), [data?.profile?.goal, data?.profile?.goal_detail, data?.profile?.target_weight_kg, locale])
+  const personalizationCopy = getPersonalizationCopy(locale)
+  const reloadPersonalization = useCallback(async () => {
+    try {
+      const [overview, pending] = await Promise.all([
+        loadMobilePersonalization(session),
+        pendingIntelligenceConfirmations(session.user.id),
+      ])
+      setPersonalization(overview)
+      setPendingConfirmations(pending)
+      setPersonalizationUnavailable(false)
+      setPersonalizationError("")
+    } catch (error) {
+      if (isKryvioApiError(error) && error.status === 503 && (error.serverCode === "intelligence_v1_unavailable" || error.serverCode === "intelligence_schema_unavailable")) {
+        setPersonalization(null)
+        setPersonalizationUnavailable(true)
+        setPersonalizationError("")
+        return
+      }
+      setPersonalizationError(personalizationCopy.failed)
+    }
+  }, [personalizationCopy.failed, session])
+  useEffect(() => { void reloadPersonalization() }, [data?.truth.lastUpdatedAt, reloadPersonalization])
   const consentCopy = {
     de: { title: "Personalisierte Analysen", exact: "Ich willige ausdrücklich ein, dass Kryvio meine Fitness-, Ernährungs- und Körperdaten verarbeitet, um personalisierte Analysen und Ziele zu berechnen. Diese Einwilligung kann ich jederzeit in den Einstellungen widerrufen.", grant: "Einwilligung erteilen", granted: "Einwilligung aktiv", withdraw: "Einwilligung widerrufen", withdrawn: "Einwilligung wurde widerrufen. Health-Sync und personalisierte Analysen sind gestoppt.", failed: "Einwilligung konnte nicht aktualisiert werden.", legal: ["Impressum", "Datenschutz", "Nutzungsbedingungen (AGB)"] },
     en: { title: "Personalized analysis", exact: "I expressly consent to Kryvio processing my fitness, nutrition, and body data to calculate personalized analyses and goals. I can withdraw this consent at any time in Settings.", grant: "Grant consent", granted: "Consent active", withdraw: "Withdraw consent", withdrawn: "Consent was withdrawn. Health sync and personalized analysis are stopped.", failed: "Consent could not be updated.", legal: ["Imprint", "Privacy", "Terms of Use"] },
@@ -435,6 +467,32 @@ export function ProfileSettingsScreen({ session, data, locale, onLocale, onRefre
     } catch { setStatus(foundation.common.weight.failed) }
     finally { setWeightBusy(false) }
   }
+  async function runPersonalizationMutation(operation: () => Promise<unknown>) {
+    if (personalizationBusy) return
+    setPersonalizationBusy(true)
+    setPersonalizationStatus(personalizationCopy.loading)
+    try {
+      await operation()
+      await reloadPersonalization()
+      setPersonalizationStatus(personalizationCopy.saved)
+    } catch {
+      setPersonalizationStatus(personalizationCopy.failed)
+    } finally {
+      setPersonalizationBusy(false)
+    }
+  }
+  async function correctMemory(item: PersonalizationMemoryItem, value: PersonalizationTypedValue) {
+    await runPersonalizationMutation(() => correctMobilePersonalMemory(session, item.stableId, item.resultVersion, value))
+  }
+  async function forgetMemory(item: PersonalizationMemoryItem) {
+    await runPersonalizationMutation(() => forgetMobilePersonalMemory(session, item.stableId, item.resultVersion))
+  }
+  async function confirmProgression(decision: PersonalizationDecision, requestId: string) {
+    const result = await confirmMobileIntelligenceDecision(session, decision, requestId)
+    await reloadPersonalization()
+    if (!result.queued) onRefresh()
+    return { queued: result.queued, replayed: result.result?.replayed === true }
+  }
   const weightCopy = foundation.common.weight
   return <section className="screen secondary-screen account-profile-mobile">
     <AccountHeader locale={locale} name={String(data?.profile?.name || "")} plan={plan} onMembership={onMembership} />
@@ -446,6 +504,9 @@ export function ProfileSettingsScreen({ session, data, locale, onLocale, onRefre
       <button type="button" className="secondary full" disabled={!consentGranted || weightBusy} onClick={() => void saveWeight()}>{weightBusy ? <Loader2 className="spin" /> : <KryvioSystemIcon name="weight" size={20} />}{weightCopy.save}</button>
       {!consentGranted && <p>{weightCopy.consent}</p>}
     </section>}
+
+    {personalization && <PersonalizationIntelligence locale={locale} data={personalization} busy={personalizationBusy} status={personalizationStatus} pendingConfirmations={pendingConfirmations} onToggle={(next) => runPersonalizationMutation(() => setMobilePersonalizationEnabled(session, next))} onCorrect={correctMemory} onForget={forgetMemory} onReset={() => runPersonalizationMutation(() => resetMobilePersonalization(session))} onExport={exportData} onConfirmDecision={confirmProgression} />}
+    {!personalizationUnavailable && personalizationError && !personalization && <ProductState kind="data_error" title={personalizationCopy.title} body={personalizationError} actionLabel={foundation.actions.retry} onAction={() => void reloadPersonalization()} compact layout="inline" />}
 
     <AccountSection title={account.sections.profile}>
       <div className="account-control-row"><span><KryvioSystemIcon name="language" size={23} /><strong>{account.rows.unitsLanguage}</strong></span><select aria-label={c.language} value={locale} onChange={(event) => void changeLocale(event.target.value as ProductLocale)}><option value="en">English</option><option value="de">Deutsch</option><option value="tr">Türkçe</option></select></div>

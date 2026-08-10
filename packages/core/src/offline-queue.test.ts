@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { OfflineQueue, OFFLINE_QUEUE_LEGACY_KEY, OFFLINE_QUEUE_MIGRATION_EVENTS_KEY, type OfflineQueueScope } from "./offline-queue"
+import { OfflineExecutionError, OfflineQueue, OFFLINE_QUEUE_LEGACY_KEY, OFFLINE_QUEUE_MIGRATION_EVENTS_KEY, type OfflineQueueScope } from "./offline-queue"
 import type { KryvioRepository, StoragePort } from "./contracts"
 
 type MemoryStorage = StoragePort & { values: Map<string, string> }
@@ -180,5 +180,69 @@ describe("OfflineQueue reliability", () => {
       idempotencyKey: "finish-request",
       payload: { body: { status: "completed", mutationCreatedAt: "2026-07-19T08:00:02.000Z" } },
     })
+  })
+
+  it("persists an intelligence confirmation and replays it exactly once after restart", async () => {
+    const storage = memoryStorage()
+    const draft = {
+      id: "intelligence-confirmation:decision-1",
+      operationType: "intelligence_confirmation" as const,
+      idempotencyKey: "confirmation-request-1",
+      createdAt: "2026-08-08T08:00:00.000Z",
+      payload: { decisionId: "decision-1", body: { requestId: "confirmation-request-1", expectedDecisionVersion: 2, mode: "confirm" } },
+    }
+    await new OfflineQueue(storage, ownerA).enqueue(draft)
+    const restarted = new OfflineQueue(storage, ownerA)
+    const execute = vi.fn(async () => ({ result: { status: "applied", replayed: false } }))
+    const repository = { execute } as unknown as KryvioRepository
+
+    const [first, second] = await Promise.all([
+      restarted.flush(repository, "token", ownerA),
+      restarted.flush(repository, "token", ownerA),
+    ])
+
+    expect(first.completed + second.completed).toBe(1)
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(await restarted.list()).toEqual([])
+    expect(await new OfflineQueue(storage, ownerB).list()).toEqual([])
+  })
+
+  it("keeps terminal confirmation failures bounded and does not retry them", async () => {
+    const queue = new OfflineQueue(memoryStorage(), ownerA)
+    await queue.enqueue({
+      id: "intelligence-confirmation:decision-1",
+      operationType: "intelligence_confirmation",
+      idempotencyKey: "confirmation-request-1",
+      payload: { decisionId: "decision-1" },
+    })
+    const execute = vi.fn(async () => { throw new OfflineExecutionError("safety_blocked", false) })
+    const repository = { execute } as unknown as KryvioRepository
+
+    expect(await queue.flush(repository, "token", ownerA)).toMatchObject({ completed: 0, pending: 1, terminal: 1 })
+    expect(await queue.flush(repository, "token", ownerA)).toMatchObject({ completed: 0, pending: 1, terminal: 1 })
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect((await queue.list())[0]).toMatchObject({ lastError: "safety_blocked", nextRetryAt: null })
+  })
+
+  it("stops retryable confirmation delivery after five attempts", async () => {
+    let now = new Date("2026-08-08T08:00:00.000Z")
+    const queue = new OfflineQueue(memoryStorage(), ownerA, { now: () => now })
+    await queue.enqueue({
+      id: "intelligence-confirmation:decision-1",
+      operationType: "intelligence_confirmation",
+      idempotencyKey: "confirmation-request-1",
+      payload: { decisionId: "decision-1" },
+    })
+    const execute = vi.fn(async () => { throw new OfflineExecutionError("retry_failed", true) })
+    const repository = { execute } as unknown as KryvioRepository
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await queue.flush(repository, "token", ownerA)
+      now = new Date(now.getTime() + 2 * 60 * 60 * 1000)
+    }
+
+    expect(execute).toHaveBeenCalledTimes(5)
+    expect((await queue.list())[0]).toMatchObject({ retryCount: 5, lastError: "retry_exhausted", nextRetryAt: null })
+    await queue.flush(repository, "token", ownerA)
+    expect(execute).toHaveBeenCalledTimes(5)
   })
 })

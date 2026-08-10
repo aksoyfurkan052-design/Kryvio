@@ -70,6 +70,26 @@ export type MobileData = {
   truth: ProductTruthSnapshot
 }
 
+export type MobilePersonalizationValue =
+  | { kind: "boolean"; value: boolean }
+  | { kind: "number"; value: number; unit?: string | null }
+  | { kind: "enum"; value: string }
+  | { kind: "string_list"; value: string[] }
+
+export type MobilePersonalizationOverview = {
+  schemaVersion: 1
+  environment: "preview" | "development" | "test" | "local"
+  personalizationEnabled: boolean
+  memory: Array<{ id: string; stableId: string; memoryClass: string; category: string; key: string; value: unknown; sourceKind: string; evidenceIds: string[]; confidence: "low" | "medium" | "high"; status: string; updatedAt: string; expiresAt: string | null; reviewAt: string | null; userEditable: boolean; policyVersion: string; resultVersion: number }>
+  exerciseProfiles: Array<{ id: string; exerciseIdentityKey: string; exerciseIdentity: Record<string, unknown>; profile: Record<string, unknown>; confidence: "low" | "medium" | "high"; evidenceSessionIds: string[]; evidenceOutcomeIds: string[]; updatedAt: string; expiresAt: string; policyVersion: string; resultVersion: number }>
+  currentDecisions: Array<{ id: string; decisionKey: string; subjectKey: string | null; domain: string; candidateType: string; titleKey: string | null; nextActionKey: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null; confidence: "low" | "medium" | "high"; usedInputs: Array<{ id: string; kind: string }>; evidence: Array<{ code: string; sourceIds: string[] }>; missingEvidence: Array<{ code: string }>; safetyConstraints: Array<{ code: string }>; userConfirmationRequired: boolean; reversible: boolean; recommendationId: string | null; recommendationVersion: string | null; policyVersion: string; modelVersion: string | null; resultVersion: number; generatedAt: string; expiresAt: string }>
+  progressionHistory: Array<{ id: string; eventType: string; status: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; reversible: boolean; parentEventId: string | null; createdAt: string; appliedAt: string | null; revertedAt: string | null }>
+  currentDecisionCount: number
+  lastSnapshotAt: string | null
+  canReset: boolean
+  globalLearningEnabled: false
+}
+
 export async function loadMobileData(session: Session): Promise<MobileData> {
   if (await isDeviceOffline()) throw new MobileBootstrapError("offline", { retryable: true })
   const qaHeaders = await qaRequestHeadersForUser(session.user.id)
@@ -602,6 +622,46 @@ export async function loadMobilePrivacyExport(session: Session) {
   return apiJson<Record<string, unknown>>(`${apiBase()}/api/privacy/export`, {
     headers: { Authorization: `Bearer ${session.access_token}` },
   }, 30_000)
+}
+
+export async function loadMobilePersonalization(session: Session) {
+  const payload = await apiJson<{ overview: MobilePersonalizationOverview }>(`${apiBase()}/api/intelligence/v1/personalization`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+    cache: "no-store",
+  }, 10_000)
+  return payload.overview
+}
+
+export async function correctMobilePersonalMemory(session: Session, stableId: string, expectedResultVersion: number, value: MobilePersonalizationValue) {
+  return apiJson<{ result: { memoryId: string; status: "corrected"; resultVersion: number; replayed: boolean } }>(`${apiBase()}/api/intelligence/v1/personalization/${encodeURIComponent(stableId)}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ expectedResultVersion, value }),
+  }, 10_000)
+}
+
+export async function forgetMobilePersonalMemory(session: Session, stableId: string, expectedResultVersion: number) {
+  return apiJson<{ result: { memoryId: string; status: "forgotten"; resultVersion: number; replayed: boolean } }>(`${apiBase()}/api/intelligence/v1/personalization/${encodeURIComponent(stableId)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ expectedResultVersion }),
+  }, 10_000)
+}
+
+export async function setMobilePersonalizationEnabled(session: Session, enabled: boolean) {
+  return apiJson<{ result: { enabled: boolean; resultVersion: number; replayed: boolean } }>(`${apiBase()}/api/intelligence/v1/personalization/state`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ enabled }),
+  }, 10_000)
+}
+
+export async function resetMobilePersonalization(session: Session) {
+  return apiJson<{ result: { status: "reset"; affected: number; replayed: boolean } }>(`${apiBase()}/api/intelligence/v1/personalization/reset`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ confirmation: "RESET PERSONALIZATION" }),
+  }, 10_000)
 }
 
 export async function loadMobileRecoveryPrivacySummary(session: Session) {

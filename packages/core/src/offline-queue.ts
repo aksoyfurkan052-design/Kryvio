@@ -1,10 +1,11 @@
-import type { KryvioRepository, OfflineOperation, OfflineOperationType, StoragePort } from "./contracts"
+import type { KryvioRepository, OfflineOperation, OfflineOperationError, OfflineOperationType, StoragePort } from "./contracts"
 
 export const OFFLINE_QUEUE_LEGACY_KEY = "kryvio-offline-operations-v1"
 export const OFFLINE_QUEUE_MIGRATION_EVENTS_KEY = "kryvio-offline-migration-events-v1"
 const OFFLINE_QUEUE_SCHEMA_VERSION = 2 as const
 const MAX_QUEUE_ITEMS = 100
 const MAX_MIGRATION_EVENTS = 20
+const MAX_RETRY_ATTEMPTS = 5
 
 export interface OfflineQueueScope {
   userId: string
@@ -27,7 +28,15 @@ export interface OfflineQueueOptions {
 export interface OfflineFlushResult {
   completed: number
   pending: number
+  terminal?: number
   blocked?: "owner_mismatch"
+}
+
+export class OfflineExecutionError extends Error {
+  constructor(public readonly code: OfflineOperationError, public readonly retryable: boolean) {
+    super(code)
+    this.name = "OfflineExecutionError"
+  }
 }
 
 type MigrationEvent = {
@@ -94,9 +103,17 @@ export class OfflineQueue {
       const current = await this.readCurrent()
       const pending: OfflineOperation[] = []
       let completed = 0
+      let terminal = 0
       const now = this.now()
       for (const operation of current) {
         if (!belongsTo(operation, activeScope)) continue
+        if (isTerminalError(operation.lastError) || operation.retryCount >= MAX_RETRY_ATTEMPTS) {
+          pending.push(operation.retryCount >= MAX_RETRY_ATTEMPTS && operation.lastError === "retry_failed"
+            ? { ...operation, lastError: "retry_exhausted", nextRetryAt: null }
+            : operation)
+          terminal += 1
+          continue
+        }
         if (operation.nextRetryAt && new Date(operation.nextRetryAt) > now) {
           pending.push(operation)
           continue
@@ -104,19 +121,32 @@ export class OfflineQueue {
         try {
           await repository.execute(operation, accessToken)
           completed += 1
-        } catch {
+        } catch (error) {
           const retryCount = operation.retryCount + 1
+          const classified = error instanceof OfflineExecutionError ? error : new OfflineExecutionError("retry_failed", true)
+          const exhausted = classified.retryable && retryCount >= MAX_RETRY_ATTEMPTS
+          if (!classified.retryable || exhausted) {
+            terminal += 1
+            pending.push({
+              ...operation,
+              retryCount,
+              lastError: exhausted ? "retry_exhausted" : classified.code,
+              updatedAt: now.toISOString(),
+              nextRetryAt: null,
+            })
+            continue
+          }
           pending.push({
             ...operation,
             retryCount,
-            lastError: "retry_failed",
+            lastError: classified.code,
             updatedAt: now.toISOString(),
             nextRetryAt: new Date(now.getTime() + retryDelayMs(retryCount)).toISOString(),
           })
         }
       }
       await this.storage.set(this.key, JSON.stringify(pending))
-      return { completed, pending: pending.length }
+      return { completed, pending: pending.length, terminal }
     })
   }
 
@@ -167,9 +197,9 @@ function validOperation(value: unknown): value is OfflineOperation {
     && typeof item.createdAt === "string"
     && typeof item.updatedAt === "string"
     && typeof item.idempotencyKey === "string"
-    && ["meal_upsert", "workout_update", "health_summary_upsert", "supplement_log", "check_in_upsert"].includes(String(item.operationType))
+    && ["meal_upsert", "workout_update", "health_summary_upsert", "supplement_log", "check_in_upsert", "intelligence_confirmation"].includes(String(item.operationType))
     && typeof item.retryCount === "number"
-    && (item.lastError === null || item.lastError === "retry_failed")
+    && (item.lastError === null || ["retry_failed", "retry_exhausted", "unauthorized", "conflict", "expired", "stale", "safety_blocked", "invalid_request"].includes(String(item.lastError)))
     && (item.nextRetryAt === null || typeof item.nextRetryAt === "string")
 }
 
@@ -218,6 +248,10 @@ function namespaceHash(value: string) {
 
 function retryDelayMs(retryCount: number) {
   return Math.min(60 * 60 * 1000, 30_000 * (2 ** Math.max(0, retryCount - 1)))
+}
+
+function isTerminalError(value: OfflineOperationError | null) {
+  return value !== null && value !== "retry_failed"
 }
 
 async function readMigrationEvents(storage: StoragePort): Promise<MigrationEvent[]> {
