@@ -14,10 +14,13 @@ import { ensureIntelligenceSnapshot } from "@/lib/intelligence/server"
 import { getAiQuotaSnapshot } from "@/lib/ai/server"
 import { billingProviderFromRequest, getBillingCatalog } from "@/lib/billing/catalog"
 import { resolveQaRequestClock } from "@/lib/qa/testClock"
+import { performanceNow, serverTiming, timedOperation } from "@/lib/bootstrapPerformance"
 
 export async function GET(request: Request) {
+  const bootstrapStartedAt = performanceNow()
   const guard = validateApiRequest(request, { methods: "GET" })
   if (!guard.ok) return nativeJson(request, { error: guard.error }, { status: guard.status })
+  const authStartedAt = performanceNow()
   const context = await authenticateRequest(request, { allowOwnerAal1: true })
   if (!context) return nativeJson(request, { error: "unauthorized" }, { status: 401 })
 
@@ -26,6 +29,7 @@ export async function GET(request: Request) {
   if (betaAccess.source === "owner" && context.security.currentLevel !== "aal2") {
     return nativeJson(request, { error: "mfa_required", betaAccess: { ...betaAccess, mfaRequired: true, assuranceLevel: context.security.currentLevel } }, { status: 403 })
   }
+  const authDuration = performanceNow() - authStartedAt
 
   const userId = context.user.id
   const qaClock = resolveQaRequestClock(request)
@@ -38,20 +42,25 @@ export async function GET(request: Request) {
   let healthConsent
   let wearableConsent
   let legal
+  const contractStartedAt = performanceNow()
   try {
     [healthConsent, wearableConsent, legal] = await Promise.all([getHealthConsentState(context), getWearableConsentState(context), getLegalGateState(context)])
   } catch {
     return nativeJson(request, { error: "bootstrap_contract_unavailable" }, { status: 503 })
   }
+  const contractDuration = performanceNow() - contractStartedAt
 
   // Bootstrap is the shared repair path for Web and Native. A failed refresh must
-  // never hide the last valid state, so the history queries below remain usable.
-  if (healthConsent.granted) await Promise.all([
-    recalculateDailyLoop(context, dateKey, "bootstrap").catch(() => null),
-    recalculateEnergyExpenditure(context, dateKey).catch(() => null),
-  ])
-
-  const [profile, settings, entitlement, mealHistory, mealReviews, templates, workouts, healthHistory, recoveryHistory, checkIns, decisions, devices, coachProposals, betaReviewEvent, onboarding, supplements, supplementLogs, weightHistory, energyExpenditure, expenditureHistory] = await Promise.all([
+  // never hide the last valid state. Independent reads begin while current-day
+  // derived state is repaired; current-day derived reads wait for that repair.
+  const domainRefreshTask = timedOperation(async () => {
+    if (!healthConsent.granted) return
+    await Promise.all([
+      recalculateDailyLoop(context, dateKey, "bootstrap").catch(() => null),
+      recalculateEnergyExpenditure(context, dateKey).catch(() => null),
+    ])
+  })
+  const independentReadsTask = timedOperation(() => Promise.all([
     context.supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     context.supabase.from("settings").select("*").eq("user_id", userId).maybeSingle(),
     getEntitlement(context, betaAccess),
@@ -60,9 +69,7 @@ export async function GET(request: Request) {
     context.supabase.from("workout_templates").select("*").eq("user_id", userId).order("favorite", { ascending: false }).order("updated_at", { ascending: false }).limit(50),
     context.supabase.from("workouts").select("*").eq("user_id", userId).gte("created_at", historyIso).order("created_at", { ascending: false }).limit(100),
     context.supabase.from("health_daily_summaries").select("*").eq("user_id", userId).gte("date_key", historyDate).order("date_key", { ascending: false }).limit(100),
-    context.supabase.from("recovery_daily_states").select("*").eq("user_id", userId).gte("date_key", historyDate).order("date_key", { ascending: false }).limit(31),
     context.supabase.from("daily_checkins").select("*").eq("user_id", userId).gte("date_key", historyDate).order("created_at", { ascending: false }).limit(31),
-    context.supabase.from("daily_decisions").select("*").eq("user_id", userId).gte("date_key", historyDate).order("generated_at", { ascending: false }).limit(31),
     context.supabase.from("device_connections").select("*").eq("user_id", userId).in("provider", ["health_connect", "healthkit"]).order("updated_at", { ascending: false }),
     context.supabase.from("coach_action_proposals").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(30),
     context.supabase.from("user_events").select("created_at").eq("user_id", userId).eq("event_type", "beta_review_submitted").order("created_at", { ascending: false }).limit(1).maybeSingle(),
@@ -70,9 +77,17 @@ export async function GET(request: Request) {
     context.supabase.from("supplement_routines").select("*").eq("user_id", userId).order("sort_order").order("created_at"),
     context.supabase.from("supplement_logs").select("*").eq("user_id", userId).eq("date_key", dateKey),
     context.supabase.from("body_weight_entries").select("id,date_key,measured_at,weight_kg,source,source_record_id").eq("user_id", userId).gte("date_key", historyDate).order("measured_at", { ascending: false }).limit(60),
-    context.supabase.from("energy_expenditure_states").select("*").eq("user_id", userId).eq("date_key", dateKey).maybeSingle(),
     context.supabase.from("energy_expenditure_states").select("date_key,estimated_tdee,status,confidence,coverage").eq("user_id", userId).gte("date_key", historyDate).order("date_key"),
-  ])
+  ]))
+  const domainRefresh = await domainRefreshTask
+  const currentReadsTask = timedOperation(() => Promise.all([
+    context.supabase.from("recovery_daily_states").select("*").eq("user_id", userId).gte("date_key", historyDate).order("date_key", { ascending: false }).limit(31),
+    context.supabase.from("daily_decisions").select("*").eq("user_id", userId).gte("date_key", historyDate).order("generated_at", { ascending: false }).limit(31),
+    context.supabase.from("energy_expenditure_states").select("*").eq("user_id", userId).eq("date_key", dateKey).maybeSingle(),
+  ]))
+  const [independentReads, currentReads] = await Promise.all([independentReadsTask, currentReadsTask])
+  const [profile, settings, entitlement, mealHistory, mealReviews, templates, workouts, healthHistory, checkIns, devices, coachProposals, betaReviewEvent, onboarding, supplements, supplementLogs, weightHistory, expenditureHistory] = independentReads.value
+  const [recoveryHistory, decisions, energyExpenditure] = currentReads.value
 
   const queryResults = [profile, settings, mealHistory, mealReviews, templates, workouts, healthHistory, recoveryHistory, checkIns, decisions, devices, coachProposals, betaReviewEvent, onboarding, supplements, supplementLogs, weightHistory, energyExpenditure, expenditureHistory]
   const failure = queryResults.find((result) => result.error)?.error
@@ -145,16 +160,18 @@ export async function GET(request: Request) {
     timeZone: context.timeZone,
   })
 
-  let intelligence
+  let intelligenceResult
   try {
-    intelligence = await ensureIntelligenceSnapshot(context, dateKey)
+    intelligenceResult = await timedOperation(() => ensureIntelligenceSnapshot(context, dateKey))
   } catch {
     return nativeJson(request, { error: "intelligence_contract_unavailable" }, { status: 503 })
   }
-  const [aiQuota, billingCatalog] = await Promise.all([
+  const intelligence = intelligenceResult.value
+  const commercial = await timedOperation(() => Promise.all([
     getAiQuotaSnapshot(context, now),
     getBillingCatalog(billingProviderFromRequest(request)),
-  ])
+  ]))
+  const [aiQuota, billingCatalog] = commercial.value
   const capabilities = resolveProductCapabilities(entitlement)
   const syncDiagnostics = buildSyncDiagnostics(deviceRows)
   const truth = buildProductTruth({
@@ -257,9 +274,25 @@ export async function GET(request: Request) {
     syncDiagnostics,
     truth,
   }
-  return nativeJson(request, payload, {
+  const serializationStartedAt = performanceNow()
+  const response = nativeJson(request, payload, {
     headers: qaClock.active ? { "X-Kryvio-Test-Clock": "active" } : undefined,
   })
+  const serializationDuration = performanceNow() - serializationStartedAt
+  response.headers.set("Server-Timing", [
+    serverTiming("auth", authDuration),
+    serverTiming("contracts", contractDuration),
+    serverTiming("domain_refresh", domainRefresh.durationMs),
+    serverTiming("independent_reads", independentReads.durationMs),
+    serverTiming("current_reads", currentReads.durationMs),
+    serverTiming("intelligence", intelligenceResult.durationMs),
+    serverTiming("commercial", commercial.durationMs),
+    serverTiming("serialization", serializationDuration),
+    serverTiming("total", performanceNow() - bootstrapStartedAt),
+  ].join(", "))
+  response.headers.set("X-Kryvio-Base-Read-Count", "19")
+  response.headers.set("Access-Control-Expose-Headers", "Server-Timing, X-Kryvio-Base-Read-Count, X-Kryvio-Test-Clock")
+  return response
 }
 
 function buildSyncDiagnostics(rows: Record<string, unknown>[]): SyncStatus[] {
