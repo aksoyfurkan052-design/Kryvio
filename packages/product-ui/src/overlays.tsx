@@ -13,6 +13,9 @@ type OverlayBaseProps = {
   description?: string
   footer?: ReactNode
   className?: string
+  kind?: "modal" | "confirmation" | "destructive"
+  dismissOnBackdrop?: boolean
+  dismissOnEscape?: boolean
 }
 
 export function AppSheet({ open, title, closeLabel, children, onClose, description, footer, className = "" }: OverlayBaseProps) {
@@ -32,14 +35,14 @@ export function AppSheet({ open, title, closeLabel, children, onClose, descripti
   </div>
 }
 
-export function AppModal({ open, title, closeLabel, children, onClose, description, footer, className = "" }: OverlayBaseProps) {
+export function AppModal({ open, title, closeLabel, children, onClose, description, footer, className = "", kind = "modal", dismissOnBackdrop = true, dismissOnEscape = true }: OverlayBaseProps) {
   const titleId = useId()
   const descriptionId = useId()
   const dialogRef = useRef<HTMLElement>(null)
-  useOverlayFocus(open, dialogRef, onClose)
+  useOverlayFocus(open, dialogRef, onClose, { dismissOnEscape })
   if (!open) return null
 
-  return <div className="kui-overlay kui-modal-overlay" role="presentation" data-kryvio-overlay="modal" data-overlay-open="true" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+  return <div className="kui-overlay kui-modal-overlay" role="presentation" data-kryvio-overlay={kind} data-overlay-open="true" onPointerDown={(event) => { if (dismissOnBackdrop && event.target === event.currentTarget) onClose() }}>
     <section ref={dialogRef} className={`kui-app-modal ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} tabIndex={-1}>
       <header className="kui-overlay-header"><div><h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div><IconButton label={closeLabel} onClick={onClose}><X /></IconButton></header>
       <div className="kui-overlay-content">{children}</div>
@@ -73,7 +76,7 @@ export function ErrorDialog({ open, title, body, retryLabel, closeLabel, onRetry
   return <AppModal open={open} title={title} closeLabel={closeLabel} onClose={onClose} description={body} footer={<PrimaryButton onClick={onRetry}>{retryLabel}</PrimaryButton>}><span className="kui-sr-only">{body}</span></AppModal>
 }
 
-function useOverlayFocus(open: boolean, dialogRef: RefObject<HTMLElement | null>, onClose: () => void) {
+function useOverlayFocus(open: boolean, dialogRef: RefObject<HTMLElement | null>, onClose: () => void, options: { dismissOnEscape?: boolean } = {}) {
   const closeRef = useRef(onClose)
   closeRef.current = onClose
 
@@ -83,7 +86,7 @@ function useOverlayFocus(open: boolean, dialogRef: RefObject<HTMLElement | null>
     window.requestAnimationFrame(() => dialogRef.current?.focus())
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && options.dismissOnEscape !== false) {
         event.preventDefault()
         closeRef.current()
         return
@@ -101,5 +104,5 @@ function useOverlayFocus(open: boolean, dialogRef: RefObject<HTMLElement | null>
       document.removeEventListener("keydown", onKeyDown)
       previous?.focus()
     }
-  }, [dialogRef, open])
+  }, [dialogRef, open, options.dismissOnEscape])
 }

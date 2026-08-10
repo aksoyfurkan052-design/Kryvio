@@ -37,3 +37,14 @@ export * from "./coach-action"
 export * from "./account"
 export * from "./devices"
 export * from "./state-presentation"
+export { PersonalizationIntelligence, getPersonalizationCopy } from "./personalization-intelligence"
+export type {
+  PersonalizationConfirmationResult,
+  PersonalizationDecision,
+  PersonalizationExerciseProfile,
+  PersonalizationExperienceData,
+  PersonalizationMemoryItem,
+  PersonalizationPendingConfirmation,
+  PersonalizationProgressionHistory,
+  PersonalizationTypedValue,
+} from "./personalization-intelligence"

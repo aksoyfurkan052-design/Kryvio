@@ -707,6 +707,112 @@
   .kui-supplement-today > b { grid-column: 2; white-space: normal; }
 }
 
+/* Explainable personalization controls */
+.kui-personalization { display: grid; gap: var(--space-6); padding-block: var(--space-8); border-block: 1px solid var(--color-border-subtle); }
+.kui-personalization-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-5); align-items: start; }
+.kui-personalization-header small { color: var(--color-accent-primary); font-size: var(--font-caption); font-weight: 750; }
+.kui-personalization-header h2 { margin: var(--space-2) 0 0; color: var(--color-text-primary); font-size: var(--font-section-title); }
+.kui-personalization-header p { max-width: 60ch; margin: var(--space-2) 0 0; color: var(--color-text-secondary); font-size: var(--font-supporting); line-height: 1.5; }
+.kui-personalization-switch { display: inline-flex; min-height: var(--control-min-size); align-items: center; gap: var(--space-2); border: 1px solid var(--color-border-standard); border-radius: var(--radius-control); padding: 0 var(--space-3); background: var(--color-surface-interactive); color: var(--color-text-secondary); font: inherit; font-size: var(--font-label); font-weight: 700; }
+.kui-personalization-switch > span { width: 28px; height: 16px; border-radius: var(--radius-full); background: var(--color-text-disabled); position: relative; }
+.kui-personalization-switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-text-primary); transform: translateX(0); transition: transform var(--motion-fast) ease; }
+.kui-personalization-switch.is-active { color: var(--color-text-primary); border-color: color-mix(in srgb, var(--color-accent-primary) 38%, transparent); }
+.kui-personalization-switch.is-active > span { background: var(--color-accent-primary); }
+.kui-personalization-switch.is-active > span::after { background: var(--color-text-inverse); transform: translateX(12px); }
+.kui-personalization-state { display: grid; gap: var(--space-1); margin: 0; padding-left: var(--space-4); border-left: 2px solid var(--color-accent-primary); }
+.kui-personalization-state strong { color: var(--color-text-primary); font-size: var(--font-body); }
+.kui-personalization-state span { color: var(--color-text-secondary); font-size: var(--font-supporting); line-height: 1.45; }
+.kui-personalization-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--color-border-subtle); }
+.kui-personalization-summary > div { min-width: 0; padding: var(--space-4) var(--space-4) var(--space-4) 0; }
+.kui-personalization-summary > div + div { border-left: 1px solid var(--color-border-subtle); padding-left: var(--space-4); }
+.kui-personalization-summary dt { color: var(--color-text-tertiary); font-size: var(--font-caption); }
+.kui-personalization-summary dd { margin: var(--space-2) 0 0; overflow-wrap: anywhere; color: var(--color-text-primary); font-size: var(--font-body-large); font-weight: 720; font-variant-numeric: tabular-nums; }
+.kui-personalization-memory { display: grid; }
+.kui-personalization-memory > h3 { margin: 0 0 var(--space-2); color: var(--color-text-primary); font-size: var(--font-body-large); }
+.kui-personalization-row { display: grid; gap: var(--space-3); padding-block: var(--space-5); border-top: 1px solid var(--color-border-subtle); }
+.kui-personalization-row-main { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.kui-personalization-row-main > div { display: grid; gap: var(--space-1); min-width: 0; }
+.kui-personalization-row-main small { color: var(--color-text-tertiary); font-size: var(--font-caption); }
+.kui-personalization-row-main strong { color: var(--color-text-primary); font-size: var(--font-body-large); overflow-wrap: anywhere; }
+.kui-personalization-row-main div > span { color: var(--color-text-secondary); font-size: var(--font-body); overflow-wrap: anywhere; }
+.kui-confidence { flex: 0 0 auto; color: var(--color-text-secondary); font-size: var(--font-caption); }
+.kui-confidence.is-high { color: var(--color-status-success); }
+.kui-confidence.is-low { color: var(--color-status-warning); }
+.kui-personalization-row details > summary,
+.kui-personalization-how > summary { display: flex; min-height: var(--control-min-size); align-items: center; gap: var(--space-2); color: var(--color-text-secondary); cursor: pointer; font-size: var(--font-label); font-weight: 700; list-style: none; }
+.kui-personalization-row details > summary svg,
+.kui-personalization-how > summary svg { width: 18px; height: 18px; }
+.kui-personalization-row details > summary svg:last-child,
+.kui-personalization-how > summary svg { margin-left: auto; }
+.kui-personalization-row details[open] > summary svg:last-child,
+.kui-personalization-how[open] > summary svg { transform: rotate(180deg); }
+.kui-personalization-row details dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-3); padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface-secondary); }
+.kui-personalization-row details dl div { min-width: 0; }
+.kui-personalization-row details dt { color: var(--color-text-tertiary); font-size: var(--font-caption); }
+.kui-personalization-row details dd { margin: var(--space-1) 0 0; overflow-wrap: anywhere; color: var(--color-text-primary); font-size: var(--font-supporting); }
+.kui-personalization-actions,
+.kui-personalization-controls,
+.kui-personalization-editor > div,
+.kui-personalization-reset > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.kui-personalization-actions button,
+.kui-personalization-controls > button,
+.kui-personalization-editor button,
+.kui-personalization-reset button { display: inline-flex; min-height: var(--control-min-size); align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid var(--color-border-standard); border-radius: var(--radius-control); padding: 0 var(--space-3); background: transparent; color: var(--color-text-primary); font: inherit; font-size: var(--font-label); font-weight: 700; }
+.kui-personalization-actions button svg,
+.kui-personalization-controls button svg,
+.kui-personalization-editor button svg { width: 18px; height: 18px; color: var(--color-accent-primary); }
+.kui-personalization-actions > span { color: var(--color-text-secondary); font-size: var(--font-supporting); }
+.kui-personalization-editor { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface-secondary); }
+.kui-personalization-editor label { display: grid; gap: var(--space-2); color: var(--color-text-secondary); font-size: var(--font-supporting); }
+.kui-personalization-editor input[type="number"],
+.kui-personalization-editor select { width: 100%; min-height: var(--control-min-size); border: 1px solid var(--color-border-standard); border-radius: var(--radius-control); padding-inline: var(--space-3); background: var(--color-surface-interactive); color: var(--color-text-primary); font: inherit; }
+.kui-personalization-editor fieldset { display: flex; flex-wrap: wrap; gap: var(--space-2); border: 0; padding: 0; }
+.kui-personalization-editor legend { width: 100%; margin-bottom: var(--space-2); color: var(--color-text-secondary); font-size: var(--font-supporting); }
+.kui-personalization-editor fieldset label { display: flex; min-height: var(--control-min-size); flex-direction: row; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); border: 1px solid var(--color-border-standard); border-radius: var(--radius-control); }
+.kui-personalization-empty { padding-block: var(--space-5); border-top: 1px solid var(--color-border-subtle); }
+.kui-personalization-empty strong { color: var(--color-text-primary); }
+.kui-personalization-empty p,
+.kui-personalization-how p,
+.kui-personalization-reset p { margin: var(--space-2) 0 0; color: var(--color-text-secondary); font-size: var(--font-supporting); line-height: 1.5; }
+.kui-personalization-reset { width: 100%; padding: var(--space-4); border-left: 2px solid var(--color-status-warning); background: var(--color-surface-secondary); }
+.kui-personalization-how { border-top: 1px solid var(--color-border-subtle); }
+.kui-personalization-how > strong { display: block; margin-top: var(--space-3); color: var(--color-status-success); font-size: var(--font-supporting); }
+.kui-personalization-feedback { margin: 0; color: var(--color-text-secondary); font-size: var(--font-supporting); }
+.kui-personalization-pending { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--color-status-warning); color: var(--color-text-secondary); font-size: var(--font-supporting); line-height: 1.5; }
+.kui-personalization-pending.is-error { border-left-color: var(--color-status-error); color: var(--color-status-error); }
+.kui-personalization-confirmation { width: min(100%, 640px); }
+.kui-personalization-confirmation-content { display: grid; gap: var(--space-5); }
+.kui-personalization-confirmation-content > strong { color: var(--color-text-primary); font-size: var(--font-body-large); }
+.kui-personalization-evidence-list { display: grid; gap: var(--space-2); }
+.kui-personalization-evidence-list h3 { margin: 0; color: var(--color-text-primary); font-size: var(--font-supporting); }
+.kui-personalization-evidence-list ul { display: grid; gap: var(--space-2); margin: 0; padding-left: var(--space-5); color: var(--color-text-secondary); font-size: var(--font-supporting); }
+.kui-personalization-evidence-list p { margin: 0; color: var(--color-text-tertiary); font-size: var(--font-supporting); }
+.kui-personalization-confirmation-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--color-border-subtle); }
+.kui-personalization-confirmation-meta dt { color: var(--color-text-tertiary); font-size: var(--font-caption); }
+.kui-personalization-confirmation-meta dd { margin: var(--space-1) 0 0; color: var(--color-text-primary); font-size: var(--font-supporting); overflow-wrap: anywhere; }
+.kui-personalization button:focus-visible,
+.kui-personalization summary:focus-visible,
+.kui-personalization input:focus-visible,
+.kui-personalization select:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.kui-personalization button:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
+
+@media (max-width: 520px) {
+  .kui-personalization-header { grid-template-columns: minmax(0, 1fr); }
+  .kui-personalization-switch { justify-self: start; }
+  .kui-personalization-summary { grid-template-columns: minmax(0, 1fr); }
+  .kui-personalization-summary > div { padding: var(--space-3) 0; }
+  .kui-personalization-summary > div + div { border-top: 1px solid var(--color-border-subtle); border-left: 0; padding-left: 0; }
+  .kui-personalization-row-main { align-items: flex-start; flex-direction: column; }
+  .kui-personalization-row details dl { grid-template-columns: minmax(0, 1fr); }
+  .kui-personalization-confirmation-meta { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kui-personalization-switch > span::after,
+  .kui-personalization-row details > summary svg:last-child,
+  .kui-personalization-how > summary svg { transition: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kui-screen-transition, .kui-ai-processing::before, .kui-supplement-editor-backdrop, .kui-supplement-editor { animation: none; }
   .kui-screen button, .kui-screen a, .kui-calibration-shell button, .kui-supplements button, .kui-food-review button { transition: none; }
