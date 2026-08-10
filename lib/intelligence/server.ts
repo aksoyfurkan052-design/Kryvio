@@ -27,6 +27,8 @@ import type { AuthenticatedRequest } from "@/lib/serverAuth"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 import { recalculateDailyLoop } from "@/lib/recoveryServer"
 import { recalculateEnergyExpenditure } from "@/lib/expenditureServer"
+import { materializeProductTruthRefreshV1 } from "@/lib/intelligenceCanonicalEventsServer"
+import { resolveIntelligenceV1Runtime } from "@/lib/intelligenceRuntime"
 
 type Snapshot = {
   recommendations: RankedRecommendation[]
@@ -36,12 +38,51 @@ type Snapshot = {
   planAdjustments: PlanAdjustment[]
 }
 
-export async function ensureIntelligenceSnapshot(context: AuthenticatedRequest, dateKey: string): Promise<Snapshot> {
+export async function ensureIntelligenceSnapshot(
+  context: AuthenticatedRequest,
+  dateKey: string,
+  options: { domainRefreshCompleted?: boolean; materialize?: boolean } = {},
+): Promise<Snapshot> {
   const current = await loadIntelligenceSnapshot(context, dateKey)
-  if (current.recommendations.length) return current
   const requestId = deterministicUuid(`${context.user.id}:${dateKey}:bootstrap:v47.1`)
-  await refreshIntelligence(context, "bootstrap", requestId, dateKey)
-  return loadIntelligenceSnapshot(context, dateKey)
+  if (!current.recommendations.length) {
+    await refreshIntelligence(context, "bootstrap", requestId, dateKey, {
+      skipDomainRecalculation: options.domainRefreshCompleted === true,
+    })
+  }
+  const snapshot = current.recommendations.length ? current : await loadIntelligenceSnapshot(context, dateKey)
+  if (options.materialize !== false) await materializeBootstrapV1(context, dateKey, snapshot, requestId).catch(() => null)
+  return snapshot
+}
+
+async function materializeBootstrapV1(context: AuthenticatedRequest, dateKey: string, snapshot: Snapshot, fallbackRequestId: string) {
+  const environment = resolveIntelligenceV1Runtime()
+  const admin = getSupabaseAdmin()
+  if (!environment || !admin) return null
+  const primary = snapshot.recommendations[0]
+  const requestId = primary
+    ? intelligenceBootstrapMaterializationRequestId(context.user.id, dateKey, primary.id, primary.ruleVersion)
+    : fallbackRequestId
+  return materializeProductTruthRefreshV1({
+    admin,
+    userId: context.user.id,
+    environment,
+    dateKey,
+    requestId,
+    timeZone: context.timeZone,
+    trigger: "bootstrap",
+  })
+}
+
+export function intelligenceBootstrapMaterializationRequestId(
+  userId: string,
+  dateKey: string,
+  recommendationId?: string,
+  recommendationVersion?: string,
+) {
+  return recommendationId && recommendationVersion
+    ? deterministicUuid(`${userId}:${dateKey}:intelligence-v1:${recommendationId}:${recommendationVersion}`)
+    : deterministicUuid(`${userId}:${dateKey}:bootstrap:v47.1`)
 }
 
 export async function refreshIntelligence(

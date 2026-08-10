@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { validateApiRequest } from "./apiSecurityCore"
+import { hasOnlyAllowedJsonKeys, validateApiRequest } from "./apiSecurityCore"
 
 const requestId = "e33ca64f-7399-4a6e-b5bb-f991ab4e12d4"
 
@@ -26,5 +26,13 @@ describe("secure API guard", () => {
     const valid = new Request("https://kryvio.app/api/test", { method: "POST", headers: { "idempotency-key": requestId } })
     expect(validateApiRequest(missing, { methods: "POST", requireIdempotency: true })).toMatchObject({ ok: false, status: 400 })
     expect(validateApiRequest(valid, { methods: "POST", requireIdempotency: true })).toMatchObject({ ok: true, context: { requestId } })
+  })
+
+  it("rejects prototype keys before schema parsing", () => {
+    const allowed = ["requestId", "mode"]
+    expect(hasOnlyAllowedJsonKeys(JSON.parse('{"requestId":"safe","mode":"confirm"}'), allowed)).toBe(true)
+    expect(hasOnlyAllowedJsonKeys(JSON.parse('{"requestId":"safe","mode":"confirm","__proto__":{"polluted":true}}'), allowed)).toBe(false)
+    expect(hasOnlyAllowedJsonKeys(JSON.parse('{"requestId":"safe","constructor":{"prototype":{"polluted":true}}}'), allowed)).toBe(false)
+    expect(hasOnlyAllowedJsonKeys([], allowed)).toBe(false)
   })
 })

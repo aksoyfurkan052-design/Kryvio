@@ -43,6 +43,14 @@ export function sanitizedError(error: unknown) {
   return "request_failed"
 }
 
+export function hasOnlyAllowedJsonKeys(value: unknown, allowedKeys: readonly string[]) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false
+  const prototype = Object.getPrototypeOf(value)
+  if (prototype !== Object.prototype && prototype !== null) return false
+  const allowed = new Set(allowedKeys)
+  return Object.keys(value).every((key) => allowed.has(key) && !["__proto__", "constructor", "prototype"].includes(key))
+}
+
 function trustedOrigins(request: Request) {
   const origins = new Set(nativeOrigins)
   origins.add(new URL(request.url).origin)
