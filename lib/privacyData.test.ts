@@ -5,13 +5,23 @@ vi.mock("server-only", () => ({}))
 
 let redactPrivacyRow: typeof import("./privacyData").redactPrivacyRow
 let buildPrivacyExport: typeof import("./privacyData").buildPrivacyExport
+let buildPrivacyExportManifest: typeof import("./privacyData").buildPrivacyExportManifest
+let loadPrivacyRows: typeof import("./privacyData").loadPrivacyRows
+let privacyExportJsonChunks: typeof import("./privacyData").privacyExportJsonChunks
+let PRIVACY_EXPORT_PAGE_SIZE: typeof import("./privacyData").PRIVACY_EXPORT_PAGE_SIZE
 let PRIVACY_USER_TABLES: typeof import("./privacyData").PRIVACY_USER_TABLES
+let PRIVACY_RELATION_SCOPES: typeof import("./privacyData").PRIVACY_RELATION_SCOPES
 
 beforeAll(async () => {
   const privacy = await import("./privacyData")
   redactPrivacyRow = privacy.redactPrivacyRow
   buildPrivacyExport = privacy.buildPrivacyExport
+  buildPrivacyExportManifest = privacy.buildPrivacyExportManifest
+  loadPrivacyRows = privacy.loadPrivacyRows
+  privacyExportJsonChunks = privacy.privacyExportJsonChunks
+  PRIVACY_EXPORT_PAGE_SIZE = privacy.PRIVACY_EXPORT_PAGE_SIZE
   PRIVACY_USER_TABLES = privacy.PRIVACY_USER_TABLES
+  PRIVACY_RELATION_SCOPES = privacy.PRIVACY_RELATION_SCOPES
 })
 
 describe("privacy export redaction", () => {
@@ -50,6 +60,13 @@ describe("privacy export redaction", () => {
     expect(result).toEqual({ provider: "google_play", state: "active" })
   })
 
+  it("includes every account-bound Intelligence V1 object in the export contract", () => {
+    const tables = new Set<string>(PRIVACY_USER_TABLES.map(([table]) => table))
+    for (const table of ["intelligence_memory_entries", "exercise_response_profiles", "intelligence_decisions", "intelligence_outcomes", "intelligence_snapshots", "kryvio_knowledge_entries", "intelligence_audit_events"]) {
+      expect(tables.has(table)).toBe(true)
+    }
+  })
+
   it("keeps the original stored food name in privacy exports", () => {
     const result = redactPrivacyRow("meals", {
       id: "meal-1",
@@ -66,7 +83,7 @@ describe("privacy export redaction", () => {
   })
 
   it("scopes every export query to the authenticated account and redacts secrets", async () => {
-    const queryScopes: Array<{ table: string; column: string; value: string; limit: number }> = []
+    const queryScopes: Array<{ table: string; column: string; value: string; from: number; to: number }> = []
     const admin = {
       from(table: string) {
         return {
@@ -74,8 +91,8 @@ describe("privacy export redaction", () => {
             return {
               eq(column: string, value: string) {
                 return {
-                  async limit(limit: number) {
-                    queryScopes.push({ table, column, value, limit })
+                  async range(from: number, to: number) {
+                    queryScopes.push({ table, column, value, from, to })
                     return {
                       data: [{
                         id: `${table}-row`,
@@ -103,15 +120,76 @@ describe("privacy export redaction", () => {
 
     const result = await buildPrivacyExport(admin, user)
 
-    expect(queryScopes).toHaveLength(PRIVACY_USER_TABLES.length)
-    expect(queryScopes).toEqual(PRIVACY_USER_TABLES.map(([table, column]) => ({
+    expect(queryScopes).toHaveLength(PRIVACY_USER_TABLES.length + PRIVACY_RELATION_SCOPES.length)
+    expect(queryScopes).toEqual([
+      ...PRIVACY_USER_TABLES.map(([table, column]) => ({
       table,
       column,
       value: user.id,
-      limit: 10_000,
-    })))
-    expect(Object.keys(result.data)).toEqual(PRIVACY_USER_TABLES.map(([table]) => table))
+      from: 0,
+      to: 999,
+      })),
+      ...PRIVACY_RELATION_SCOPES.map(([, table, column]) => ({
+        table,
+        column,
+        value: user.id,
+        from: 0,
+        to: 999,
+      })),
+    ])
+    expect(Object.keys(result.data)).toEqual([
+      ...PRIVACY_USER_TABLES.map(([table]) => table),
+      ...PRIVACY_RELATION_SCOPES.map(([outputKey]) => outputKey),
+    ])
     expect(JSON.stringify(result)).not.toContain("-secret")
     expect(JSON.stringify(result)).not.toContain("qa-account-b")
+    expect(result.schemaVersion).toBe(3)
+    expect(result.manifest).toMatchObject({
+      format: "kryvio-account-export",
+      version: 1,
+      checksumAlgorithm: "sha256",
+      queryCount: PRIVACY_USER_TABLES.length + PRIVACY_RELATION_SCOPES.length,
+      totalRecords: PRIVACY_USER_TABLES.length + PRIVACY_RELATION_SCOPES.length,
+    })
+    expect(result.manifest.sections.intelligence_snapshots.sha256).toMatch(/^[a-f0-9]{64}$/)
+    expect(JSON.parse([...privacyExportJsonChunks(result)].join(""))).toEqual(result)
+  })
+
+  it("paginates beyond the Supabase response cap without truncating rows", async () => {
+    const calls: Array<[number, number]> = []
+    const admin = {
+      from() {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async range(from: number, to: number) {
+                    calls.push([from, to])
+                    const count = from === 0 ? PRIVACY_EXPORT_PAGE_SIZE : 17
+                    return { data: Array.from({ length: count }, (_, index) => ({ id: `row-${from + index}` })), error: null }
+                  },
+                }
+              },
+            }
+          },
+        }
+      },
+    } as unknown as SupabaseClient
+
+    const result = await loadPrivacyRows(admin, "intelligence_decisions", "user_id", "qa-account-a")
+
+    expect(result.rows).toHaveLength(PRIVACY_EXPORT_PAGE_SIZE + 17)
+    expect(result.queryCount).toBe(2)
+    expect(calls).toEqual([[0, 999], [1000, 1999]])
+  })
+
+  it("creates deterministic per-section checksums that change with exported facts", () => {
+    const first = buildPrivacyExportManifest({ meals: [{ id: "meal-a", calories: 420 }] })
+    const replay = buildPrivacyExportManifest({ meals: [{ id: "meal-a", calories: 420 }] })
+    const changed = buildPrivacyExportManifest({ meals: [{ id: "meal-a", calories: 421 }] })
+    expect(first.sections.meals).toEqual(replay.sections.meals)
+    expect(changed.sections.meals.sha256).not.toBe(first.sections.meals.sha256)
+    expect(first.sections.meals.records).toBe(1)
   })
 })

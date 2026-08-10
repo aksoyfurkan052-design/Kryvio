@@ -8,7 +8,7 @@ describe("privacy route contracts", () => {
   it("keeps exports authenticated, private, uncached, and independent of paid capabilities", () => {
     expect(exportRoute).toContain("authenticateRequest(request)")
     expect(exportRoute).toContain('"Cache-Control": "private, no-store"')
-    expect(exportRoute).toContain("buildPrivacyExport(admin, auth.user)")
+    expect(exportRoute).toMatch(/buildPrivacyExport\(admin, auth\.user(?:,|\))/)
     expect(exportRoute).not.toMatch(/getEntitlement|resolveProductCapabilities|upgrade_required/)
   })
 

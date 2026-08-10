@@ -1,8 +1,9 @@
+import { NextResponse } from "next/server"
 import { validateApiRequest } from "@/lib/apiSecurity"
-import { nativeJson, nativePreflight } from "@/lib/nativeCors"
+import { nativeJson, nativePreflight, withNativeCors } from "@/lib/nativeCors"
 import { authenticateRequest } from "@/lib/serverAuth"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
-import { buildPrivacyExport } from "@/lib/privacyData"
+import { buildPrivacyExport, privacyExportJsonStream, type PrivacyExportPerformance } from "@/lib/privacyData"
 
 export async function GET(request: Request) {
   const guard = validateApiRequest(request, { methods: "GET" })
@@ -12,9 +13,31 @@ export async function GET(request: Request) {
   const admin = getSupabaseAdmin()
   if (!admin) return nativeJson(request, { error: "service_unavailable" }, { status: 503 })
   try {
-    const payload = await buildPrivacyExport(admin, auth.user)
+    const performanceResult: PrivacyExportPerformance = { queryDurationMs: 0, manifestDurationMs: 0 }
+    const payload = await buildPrivacyExport(admin, auth.user, performanceResult)
     const date = payload.exportedAt.slice(0, 10)
-    return nativeJson(request, payload, { headers: { "Cache-Control": "private, no-store", "Content-Disposition": `attachment; filename="kryvio-data-${date}.json"` } }, "GET, OPTIONS")
+    const acceptsGzip = /(^|,)\s*gzip\s*(,|$)/i.test(request.headers.get("accept-encoding") ?? "")
+    const source = privacyExportJsonStream(payload)
+    const output = acceptsGzip
+      ? source.pipeThrough(new CompressionStream("gzip"))
+      : source
+    const response = new NextResponse(output, {
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": `attachment; filename="kryvio-data-${date}.json"`,
+        "Content-Type": "application/json; charset=utf-8",
+        ...(acceptsGzip ? { "Content-Encoding": "gzip" } : {}),
+        "Server-Timing": [
+          `privacy_queries;dur=${performanceResult.queryDurationMs.toFixed(2)}`,
+          `privacy_manifest;dur=${performanceResult.manifestDurationMs.toFixed(2)}`,
+        ].join(", "),
+        "X-Kryvio-Query-Count": String(payload.manifest.queryCount),
+        "Access-Control-Expose-Headers": "Content-Disposition, Server-Timing, X-Kryvio-Query-Count",
+      },
+    })
+    const result = withNativeCors(request, response, "GET, OPTIONS")
+    result.headers.set("Vary", acceptsGzip ? "Origin, Accept-Encoding" : "Origin")
+    return result
   } catch {
     return nativeJson(request, { error: "privacy_export_failed" }, { status: 500 })
   }
