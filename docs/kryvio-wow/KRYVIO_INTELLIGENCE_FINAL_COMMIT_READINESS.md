@@ -1,5 +1,39 @@
 # Kryvio Intelligence V1 - Final Commit Readiness
 
+## Dependency security closure - 2026-08-11
+
+**Verdict: DEPENDENCY SECURITY COMMIT PASS - LOCAL CHAIN READY FOR FINAL
+OWNER PUSH REVIEW.**
+
+The package-only security commit
+`08c9e2f2746f78955f9ada1613fc3b14e6fd56b6` is appended directly to the
+previous 17-commit chain. The previous commits remain unchanged and the chain
+is linear with no merge commit.
+
+| Gate | Current result |
+| --- | --- |
+| Full / Production dependency audit | PASS - 0 / 0 findings |
+| `npm ls --all` | PASS - no invalid or extraneous packages |
+| Lockfile reproducibility | PASS - byte-identical SHA-256 `2BCED2D9...E77C0` |
+| Focused / full tests | PASS - 18 / 953 tests |
+| Root / Mobile TypeScript | PASS / PASS |
+| ESLint quiet | PASS |
+| Next Production / Preview and graphs | PASS / PASS |
+| Mobile and Capacitor Production / QA | PASS / PASS |
+| Android Release / Debug | PASS / PASS |
+| Secret, privacy, bundle, and APK scans | PASS |
+| Production / deployment / push | UNCHANGED / NONE / NOT PERFORMED |
+
+The Dirty Worktree package files were intentionally left byte-for-byte
+unchanged. Their remaining local deltas must not be staged without a separate
+review because they may replace the verified package graph.
+
+Canonical dependency evidence:
+[KRYVIO_DEPENDENCY_SECURITY_REMEDIATION.md](./KRYVIO_DEPENDENCY_SECURITY_REMEDIATION.md).
+
+The earlier failing-audit section below is historical and superseded by this
+closure.
+
 ## Authoritative local commit-chain status - 2026-08-10
 
 **Verdict: NOT READY - CLEAN-CHAIN DEPENDENCY AUDIT FAILED.**
