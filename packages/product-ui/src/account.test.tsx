@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { createGoalSummary, createWeightSummary } from "./account-view"
+import { createGoalSummary, createWeightSummary, getAccountCopy } from "./account-view"
 
 const componentSource = readFileSync(new URL("./account.tsx", import.meta.url), "utf8")
 
@@ -47,5 +47,11 @@ describe("account presentation", () => {
     expect(componentSource).toContain('`${c.currentPlan} · Kryvio ${accountPlanName(plan)}`')
     expect(componentSource).not.toContain("ULTRA active")
     expect(componentSource).toContain("c.openMembership")
+  })
+
+  it("uses a localized German account heading", () => {
+    expect(getAccountCopy("de").account).toBe("Konto")
+    expect(getAccountCopy("en").account).toBe("Account")
+    expect(getAccountCopy("tr").account).toBe("Hesap")
   })
 })

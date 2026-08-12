@@ -21,7 +21,7 @@ export type GoalSummaryViewModel = {
 
 const copy = {
   de: {
-    account: "Account", currentPlan: "Aktueller Plan", openMembership: "Mitgliedschaft öffnen", profile: "Profil", weight: "Gewicht", goal: "Ziel", bodyAndGoals: "Gewicht und Ziele", edit: "Bearbeiten",
+    account: "Konto", currentPlan: "Aktueller Plan", openMembership: "Mitgliedschaft öffnen", profile: "Profil", weight: "Gewicht", goal: "Ziel", bodyAndGoals: "Gewicht und Ziele", edit: "Bearbeiten",
     sections: { profile: "Profil", membership: "Mitgliedschaft", healthData: "Gesundheit und Daten", privacySupport: "Datenschutz und Support", more: "Weitere Bereiche" },
     rows: {
       weightGoals: "Gewicht und Ziele", weightGoalsDetail: "Messwerte, Zielgewicht und persönliche Angaben", bodyComposition: "Körperzusammensetzung", bodyCompositionDetail: "Messwerte, Verlauf und persönliche Einordnung", unitsLanguage: "Einheiten und Sprache", unitsLanguageDetail: "Regionale Formate und App-Sprache",

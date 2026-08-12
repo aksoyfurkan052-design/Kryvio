@@ -154,7 +154,7 @@ const copy = {
     noMealsBody: "Starte mit deiner ersten Mahlzeit.",
     calories: "Kalorien", protein: "Protein", grams: "Gramm", meals: "Mahlzeiten", todayLogged: "Heute erfasst", saveMeal: "Mahlzeit speichern",
     productNotFound: "Kein passendes Produkt gefunden.", noResults: "Keine Treffer. Versuche Marke, Produktname oder Grundzutat.", cancel: "Abbrechen",
-    cookbook: "Kochbuch", recoveryFuel: "Recovery Fuel", fuelBody: "Kryvio passt diese Mahlzeit an deinen Körperzustand und Tagesplan an.", illustrative: "Illustratives Bild",
+    cookbook: "Kochbuch", recoveryFuel: "Recovery Fuel", fuelBody: "Kryvio passt diese Mahlzeit an deinen Körperzustand und Tagesplan an.", illustrative: "Beispielbild",
     ingredients: "Zutaten", preparation: "Zubereitung", favoriteRecipe: "Favorit speichern", removeFavorite: "Favorit entfernen", macrosWithPro: "Makros mit Pro", macrosPending: "Nährwerte werden aktualisiert",
     proteinOpen: "g Protein offen", trainingMatch: "Passend zum heutigen Training", recoveryMatch: "Unterstützt deinen Recovery-Fokus", planMatch: "Passt zu deinem heutigen Plan",
     trainingTitle: "Heutiges Training", trainingBody: "Dein Plan und die aktuelle Anpassung.",
@@ -200,7 +200,7 @@ const copy = {
     noMealsBody: "Start with your first meal.",
     calories: "Calories", protein: "Protein", grams: "Grams", meals: "Meals", todayLogged: "Logged today", saveMeal: "Save meal",
     productNotFound: "No matching product found.", noResults: "No results. Try a brand, product name or staple food.", cancel: "Cancel",
-    cookbook: "Cookbook", recoveryFuel: "Recovery Fuel", fuelBody: "Kryvio matches this meal to your body state and daily plan.", illustrative: "Illustrative image",
+    cookbook: "Cookbook", recoveryFuel: "Recovery Fuel", fuelBody: "Kryvio matches this meal to your body state and daily plan.", illustrative: "Illustrative",
     ingredients: "Ingredients", preparation: "Preparation", favoriteRecipe: "Save favorite", removeFavorite: "Remove favorite", macrosWithPro: "Macros with Pro", macrosPending: "Nutrition values are updating",
     proteinOpen: "g protein remaining", trainingMatch: "Matched to today's training", recoveryMatch: "Supports your recovery focus", planMatch: "Fits today's plan",
     trainingTitle: "Today's training", trainingBody: "Your plan and its current adjustment.",
@@ -246,7 +246,7 @@ const copy = {
     noMealsBody: "İlk öğününle başla.",
     calories: "Kalori", protein: "Protein", grams: "Gram", meals: "Öğün", todayLogged: "Bugün kaydedilen", saveMeal: "Öğünü kaydet",
     productNotFound: "Eşleşen ürün bulunamadı.", noResults: "Sonuç yok. Marka, ürün adı veya temel gıda dene.", cancel: "İptal",
-    cookbook: "Yemek Kitabı", recoveryFuel: "Toparlanma Yakıtı", fuelBody: "Kryvio bu öğünü vücut durumuna ve günlük planına göre eşleştirir.", illustrative: "Temsili görsel",
+    cookbook: "Yemek Kitabı", recoveryFuel: "Toparlanma Yakıtı", fuelBody: "Kryvio bu öğünü vücut durumuna ve günlük planına göre eşleştirir.", illustrative: "Temsili",
     ingredients: "Malzemeler", preparation: "Hazırlama", favoriteRecipe: "Favoriye ekle", removeFavorite: "Favoriden çıkar", macrosWithPro: "Makrolar Pro ile", macrosPending: "Besin değerleri güncelleniyor",
     proteinOpen: "g protein kaldı", trainingMatch: "Bugünkü antrenmana uygun", recoveryMatch: "Toparlanma odağını destekler", planMatch: "Bugünkü planına uygun",
     trainingTitle: "Bugünkü antrenman", trainingBody: "Planın ve güncel ayarlaması.",
@@ -1722,7 +1722,7 @@ function NutritionScreen({ session, data, copy: c, locale, quickAction, onRefres
       {selected && <AppSheet open title={scanRecoveryCopy.reviewTitle} closeLabel={c.cancel} onClose={() => { setSelected(null); setEditingMealId(null) }} className="native-sheet">
         <FoodReviewSheet locale={locale} drafts={[selected]} nutritionToday={data?.nutritionToday || { consumed: { calories: 0, protein: 0, carbs: 0, fat: 0 }, targets: { calories: 0, protein: 0, carbs: 0, fat: 0 }, remaining: { calories: 0, protein: 0, carbs: 0, fat: 0 }, generatedAt: new Date().toISOString() }} busy={busy} allowStoredReference={Boolean(editingMealId)} onDrafts={(drafts) => setSelected(drafts[0] || null)} onRematch={(index, name) => void rematchDraft("selected", index, name)} onSave={() => void save()} />
       </AppSheet>}
-      {nativeScanning && <div className="native-scanner-chrome" data-kryvio-overlay="camera" data-overlay-open="true" data-screen-id="barcode-scanner"><div className="scan-frame" /><p>{c.scanning}</p><strong>{c.confirming}</strong><div className="native-scanner-actions">{torchAvailable && <button type="button" data-kryvio-action="barcode:torch" aria-pressed={torchOn} onClick={() => void toggleNativeBarcodeTorch().then(setTorchOn)}><Flashlight />{scanRecoveryCopy.torch}</button>}<button type="button" data-kryvio-action="barcode:cancel" onClick={() => void cancelNativeBarcodeScan()}>{c.cancel}</button></div><form className="native-scanner-manual" onSubmit={(event) => void submitManualBarcode(event)}><label htmlFor="native-barcode-input">{scanRecoveryCopy.manual}</label><div><input id="native-barcode-input" inputMode="numeric" autoComplete="off" value={manualBarcode} onChange={(event) => setManualBarcode(event.target.value.replace(/\D/g, "").slice(0, 14))} /><button type="submit" data-kryvio-action="barcode:manual-lookup" disabled={!/^\d{8,14}$/.test(manualBarcode)}>{scanRecoveryCopy.lookup}</button></div></form></div>}
+      {nativeScanning && <div className="native-scanner-chrome" data-kryvio-overlay="camera" data-overlay-open="true" data-screen-id="barcode-scanner"><div className="scan-frame" /><p>{c.scanning}</p><strong>{c.confirming}</strong><div className="native-scanner-actions">{torchAvailable && <button type="button" data-kryvio-action="barcode:torch" aria-pressed={torchOn} onClick={() => void toggleNativeBarcodeTorch().then(setTorchOn)}><Flashlight />{scanRecoveryCopy.torch}</button>}<button type="button" data-kryvio-action="barcode:cancel" data-kryvio-overlay-close="true" onClick={() => void cancelNativeBarcodeScan()}>{c.cancel}</button></div><form className="native-scanner-manual" onSubmit={(event) => void submitManualBarcode(event)}><label htmlFor="native-barcode-input">{scanRecoveryCopy.manual}</label><div><input id="native-barcode-input" inputMode="numeric" autoComplete="off" value={manualBarcode} onChange={(event) => setManualBarcode(event.target.value.replace(/\D/g, "").slice(0, 14))} /><button type="submit" data-kryvio-action="barcode:manual-lookup" disabled={!/^\d{8,14}$/.test(manualBarcode)}>{scanRecoveryCopy.lookup}</button></div></form></div>}
       </>}
 
       {photoSourceOpen && <PhotoSourceSheet title={scanRecoveryCopy.sourceTitle} body={scanRecoveryCopy.sourceBody} cameraLabel={scanRecoveryCopy.camera} galleryLabel={scanRecoveryCopy.gallery} closeLabel={c.cancel} onClose={() => setPhotoSourceOpen(false)} onSelect={(source) => void scanPhoto(source)} />}

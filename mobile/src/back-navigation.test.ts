@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { NativeBackDispatcher } from "./back-navigation"
 
 describe("native back dispatcher", () => {
@@ -39,6 +41,11 @@ describe("native back dispatcher", () => {
 
   it("returns false when no overlay or detail handler is active", async () => {
     expect(await dispatcher.dispatch()).toBe(false)
+  })
+
+  it("exposes the native barcode cancel control to overlay-aware Back handling", () => {
+    const app = readFileSync(resolve(process.cwd(), "mobile/src/App.tsx"), "utf8")
+    expect(app).toContain('data-kryvio-action="barcode:cancel" data-kryvio-overlay-close="true"')
   })
 })
 
