@@ -2,17 +2,19 @@
 
 ## Current commit closure (2026-08-12)
 
-**LOCAL BODY/TRAINING COMMIT CHAIN PASS - FINAL PUSH REVIEW PENDING.**
+**BODY/TRAINING AND DEVICE COMMIT CHAIN PUSH PASS.**
 
-The prior dependency blocker is closed. The full reviewed foundation is local
-commit `5778436`; the remaining final Samsung regressions are local commit
-`62844b8`. Both commits are linear on the expected baseline. The external clean
-reconstruction passes 200/200 test files and 1085/1085 tests plus all required
-TypeScript, lint, audit, Web, Mobile, Capacitor and Android gates.
+The prior dependency blocker is closed. The full reviewed foundation is commit
+`5778436`; the remaining final Samsung regressions are commit `62844b8`. Both
+are reachable from `origin/main` and linear on the expected baseline. The
+external clean reconstruction passes 200/200 test files and 1085/1085 tests
+plus all required TypeScript, lint, audit, Web, Mobile, Capacitor and Android
+gates.
 
-Nothing in this document authorizes deployment, remote migration, Production
-mutation, release signing, Billing or Store action. The older readiness states
-below are historical.
+The chain through `27cc6dd` was pushed by normal fast-forward with no automatic
+CI or deployment. Nothing in this document authorizes deployment, remote
+migration, Production mutation, release signing, Billing or Store action. The
+older readiness states below are historical.
 
 Stand: 2026-08-11
 

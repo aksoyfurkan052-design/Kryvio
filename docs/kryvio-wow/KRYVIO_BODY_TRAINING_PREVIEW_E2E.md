@@ -2,12 +2,12 @@
 
 ## Commit closure update (2026-08-12)
 
-The source exercised by the Preview and Samsung evidence is now represented by
-local commits `5778436` and `62844b8`. Read-only migration verification kept the
-Preview-applied Body/Training versions unchanged, and Production remained
-unchanged. No migration was applied during commit closure. The E2E evidence
-below is retained without upgrading optional Health Connect or optical barcode
-checks to PASS.
+The source exercised by the Preview and Samsung evidence is now represented on
+`origin/main` by commits `5778436` and `62844b8`. Read-only migration
+verification kept the Preview-applied Body/Training versions unchanged, and
+Production remained unchanged. No migration was applied during commit closure.
+The E2E evidence below is retained without upgrading optional Health Connect or
+optical barcode checks to PASS.
 
 Stand: 2026-08-11
 

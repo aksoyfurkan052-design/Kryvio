@@ -2,14 +2,15 @@
 
 ## Current commit closure (2026-08-12)
 
-**LOCAL DEVICE FIX COMMIT PASS - FINAL PUSH REVIEW PENDING.**
+**DEVICE FIX COMMIT AND FAST-FORWARD PUSH PASS.**
 
-The reviewed device delta is committed locally as `62844b8` on top of the
-required Body/Training foundation `5778436`. The deterministic Body ordering
-change is therefore not duplicated in the device commit. Fresh focused and full
-clean-chain tests pass, and no package, environment, migration, APK, raw log or
-private evidence is part of either commit. The former owner-approval state below
-is historical.
+The reviewed device delta is reachable from `origin/main` as `62844b8` on top
+of the required Body/Training foundation `5778436`. The deterministic Body
+ordering change is therefore not duplicated in the device commit. Fresh focused
+and full clean-chain tests pass, and no package, environment, migration, APK,
+raw log or private evidence is part of either commit. The former owner-approval
+state below is historical. The chain through `27cc6dd` was pushed by normal
+fast-forward; no automatic CI or deployment started.
 
 Stand: 2026-08-12
 

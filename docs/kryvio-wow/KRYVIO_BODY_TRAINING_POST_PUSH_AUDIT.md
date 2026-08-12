@@ -2,16 +2,18 @@
 
 ## Current closure (2026-08-12)
 
-**LOCAL BODY/TRAINING COMMIT CHAIN PASS - FINAL PUSH REVIEW PENDING.**
+**BODY/TRAINING AND DEVICE COMMIT CHAIN PUSH PASS.**
 
-The compile-closed implementation is committed locally as `5778436`, followed
-by the independently reviewed Samsung regression commit `62844b8`. A fresh
-external reconstruction from the committed chain passes 200/200 test files and
-1085/1085 tests, Root and Mobile TypeScript, ESLint, dependency audits, both
-Next build graphs, both Mobile builds, both Capacitor syncs, and Android Release
-and Debug builds. The older partial verdict below is historical.
+The compile-closed implementation is reachable from `origin/main` as `5778436`,
+followed by the independently reviewed Samsung regression commit `62844b8`. A
+fresh external reconstruction from the committed chain passes 200/200 test
+files and 1085/1085 tests, Root and Mobile TypeScript, ESLint, dependency
+audits, both Next build graphs, both Mobile builds, both Capacitor syncs, and
+Android Release and Debug builds. The older partial verdict below is historical.
 
-No deployment, remote migration or Production mutation was performed.
+The reviewed chain was pushed by normal fast-forward through `27cc6dd`. No
+deployment, remote migration or Production mutation was performed, and no
+automatic GitHub Actions or Vercel deployment started.
 
 Stand: 2026-08-11
 
