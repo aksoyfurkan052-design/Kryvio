@@ -1,6 +1,6 @@
 # Kryvio Documentation Index
 
-Stand: 2026-07-29
+Stand: 2026-08-12
 
 This index collects the product, architecture, design, trust, legal, QA and
 release documents created or maintained during the Kryvio overhaul. Status
@@ -9,40 +9,54 @@ approval.
 
 Local browser view: [Open the documentation viewer](../kryvio-documentation.html)
 
-## Current release truth
+## Current RC1 release truth
 
-Canonical sources:
-[Remaining Preview blocker results](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
-and
-[Coach action Preview Golden Path](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
+Canonical RC sources:
+[RC1 Manifest](./KRYVIO_RC1_MANIFEST.md) and
+[RC1 Release Gap Matrix](./KRYVIO_RC1_RELEASE_GAP_MATRIX.md).
 
-- Food Scan: **PASS**
-- Mutating Offline Replay: **PASS**
-- Safe Day Rollover: **PASS**
-- Productive reversible Coach action code gate: **PASS**
-- Productive Coach Preview apply/undo E2E: **PASS**
-- Productive Coach QA-A/B isolation: **PASS**
-- Regression: **151/151 test files, 750/750 tests**
-- QA APK: **45.2 (47)**, **54,533,706 bytes**
-- SHA-256:
-  `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`
-- Samsung installation: **PASS**
-- Samsung Coach Home: **PASS**
-- Root tabs: **5/5 PASS**
+- Source: **KRYVIO_RC_1** at
+  `1a50362409b01fbe6bffe9e455588ea2555608c3`
+- Regression: **200/200 test files, 1085/1085 tests**
+- Root and mobile TypeScript: **PASS**
+- ESLint: **PASS**
+- Dependency audit: **0 vulnerabilities**
+- Next Production/Preview: **PASS**
+- Mobile Production/QA and Capacitor Production/QA: **PASS**
+- Android Release/Debug: **PASS**
+- QA APK: **45.2 (47)**, **54,533,743 bytes**
+- QA APK SHA-256:
+  `BD6216AD7617EB38C1CD44E109B5A7BFDABC3475932CF6B688F1553CDCE8D607`
+- Samsung root tabs: **5/5 PASS** plus rapid-transition stress
+- Cached offline Today and reconnect: **PASS**
 - Crash / ANR / uncaught TypeError: **0 / 0 / 0**
-- Release verdict: **NOT READY - BLOCKERS REMAIN**
+- Primary verdict: **KRYVIO RC1 PASS — DEVPOST CONTENT REVIEW REQUIRED**
+- Closed Beta: **PARTIAL**
+- Public Paid Launch: **NOT READY**
 
-The productive Coach contract is now implemented as a deterministic,
-server-authoritative and reversible calorie-target adjustment. Its additive
-migration was applied byte-for-byte only to `Kryvio Preview`. Proposal,
-confirmation, apply, reload, replays, undo, exact restoration, audit history,
-cleanup and QA A/B isolation passed. Other remaining gates are the
-not-authorized QA account deletion, Google Play Internal Testing, and external
-legal/operator approvals. Older differing counters, APKs, or blocker lists
-below are historical evidence snapshots.
+Devpost media, the synthetic non-owner demo fixture, verified GPT-5.6 evidence,
+Android signing, Play Internal Testing, account-deletion E2E, Data
+Safety/Health declarations and legal/operator review remain explicit gates.
+No Product source, Production environment, remote migration, billing/store or
+account-deletion action was changed by the RC documentation block.
+
+### Historical Preview closure
+
+[Remaining Preview blocker results](./REMAINING_PREVIEW_BLOCKERS_RESULTS.md)
+and [Coach action Preview Golden Path](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md)
+remain retained evidence snapshots. Their smaller test counts and older APK
+hashes are historical and do not override the RC1 manifest.
 
 ## Current decision documents
 
+- [RC1 manifest](./KRYVIO_RC1_MANIFEST.md)
+- [RC1 release gap matrix](./KRYVIO_RC1_RELEASE_GAP_MATRIX.md)
+- [Devpost ICP and positioning](./KRYVIO_DEVPOST_ICP.md)
+- [Devpost submission draft](./DEVPOST_SUBMISSION_DRAFT.md)
+- [Devpost demo script](./KRYVIO_DEVPOST_DEMO_SCRIPT.md)
+- [Devpost shot list](./KRYVIO_DEVPOST_SHOT_LIST.md)
+- [Synthetic demo dataset](./KRYVIO_DEMO_DATASET.md)
+- [Closed beta scope](./KRYVIO_CLOSED_BETA_SCOPE.md)
 - [Subscription architecture](./SUBSCRIPTION_ARCHITECTURE.md)
 - [Membership presentation contract](./MEMBERSHIP_CONTRACT.md)
 - [Plans and entitlements](./PLAN_AND_ENTITLEMENTS.md)
@@ -96,6 +110,10 @@ below are historical evidence snapshots.
 - [Evidence index](./EVIDENCE_INDEX.md)
 - [Data trust](./DATA_TRUST.md)
 - [Golden Path results](./GOLDEN_PATH_RESULTS.md)
+- [Android signing readiness](./KRYVIO_ANDROID_SIGNING_READINESS.md)
+- [Google Play Internal Testing plan](./KRYVIO_PLAY_INTERNAL_TESTING_PLAN.md)
+- [Account Delete release gate](./ACCOUNT_DELETE_RELEASE_GATE.md)
+- [Data Safety and Health readiness](./KRYVIO_DATA_SAFETY_HEALTH_READINESS.md)
 
 ## Legal, privacy and store drafts
 
@@ -125,9 +143,8 @@ below are historical evidence snapshots.
 - Ultra: adaptive intelligence, analytics up to 90 days and Food Scan under
   `fair_use_unlimited`; no hidden regular daily or monthly scan quota.
 - Billing prices are provider values. Production checkout remains disabled.
-- Professional legal review, Google Play Internal Testing, the separately
-  authorized QA account deletion and a productive reversible Coach action
-  remain release gates.
+- Professional legal review, Google Play Internal Testing and the separately
+  owner-authorized disposable-account deletion E2E remain release gates.
 
 ## Historical device evidence
 
@@ -156,7 +173,7 @@ below are historical evidence snapshots.
 - Mutating account data, scans, purchases and destructive flows remain
   reserved for dedicated QA accounts.
 
-## Current Preview blocker closure details
+## Historical Preview blocker closure details (2026-07-29)
 
 - Food Scan Provider, mutierendes Offline Replay und sicherer Day Rollover
   sind gegen das isolierte Preview technisch und physisch bestanden.
@@ -168,5 +185,6 @@ below are historical evidence snapshots.
   Android-Builds gruen.
 - Aktuelles QA-APK: Version 45.2 (47), SHA-256
   `10B6108A22B4885BFE3C66F3CEE5371F560420F1D98AC4B7F6EDACCC3FC3E043`.
-- Closed Beta bleibt wegen nicht autorisiertem QA Delete, Google Play Internal
-  Testing und externer Legal-/Betreiberfreigabe No-Go.
+- At that snapshot, Closed Beta remained blocked by QA Delete, Google Play
+  Internal Testing and external legal/operator approval. See the RC1 gap matrix
+  for the current `PARTIAL` closed-beta classification.
