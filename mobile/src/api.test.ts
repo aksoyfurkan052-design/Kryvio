@@ -86,7 +86,7 @@ describe("mobile bootstrap errors", () => {
       remaining: { calories: 1700, protein: 110, carbs: 190, fat: 55 }, micronutrients: [], micronutrientCoverage: 0, updatedAt: "2026-07-19T08:00:00.000Z",
     }
     const truth = {
-      payloadVersion: 8, currentUser: { id: "user-1", displayName: "Furkan" }, profile: null, locale: "en", capabilities: {}, currentPlan: "ultra",
+      payloadVersion: 8, currentUser: { id: "user-1", displayName: "QA User" }, profile: null, locale: "en", capabilities: {}, currentPlan: "ultra",
       subscriptionState: "active", nutritionToday, currentCheckin: null, currentWorkout: null, readiness: null, recommendation, planAdjustments: [], importantSignals: [],
       connectionState: { status: "missing", signalCount: 0, currentSignals: 0, staleSignals: 0, missingSignals: 0, permissionRequiredSignals: 0, errorSignals: 0, sync: [] },
       notificationState: { morningBriefingEnabled: false, morningBriefingTime: null, runtimePermission: "unknown" }, lastUpdatedAt: "2026-07-19T08:00:00.000Z",
@@ -101,7 +101,7 @@ describe("mobile bootstrap errors", () => {
     const data = await loadMobileData(session)
     expect(data.truth.recommendation).toEqual(recommendation)
     expect(data.recommendations).toEqual([])
-    expect(data.truth.currentUser).toEqual({ id: "user-1", displayName: "Furkan" })
+    expect(data.truth.currentUser).toEqual({ id: "user-1", displayName: "QA User" })
   })
 
   it("queues a completed workout with its original local day and timezone", async () => {
