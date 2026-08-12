@@ -1,10 +1,10 @@
 "use client"
 
-import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react"
+import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Calculator, CheckCircle2, RotateCcw, Save, Shield } from "lucide-react"
-import { formatMetric, formatNumber } from "@kryvio/core"
-import { AccountHeader, AccountProfileSummary, AccountRow, AccountSection, ScreenSection, SectionHeader, createGoalSummary, createWeightSummary, getAccountCopy } from "@kryvio/product-ui"
+import { Calculator, CheckCircle2, ChevronDown, RotateCcw, Save, Shield } from "lucide-react"
+import { formatMetric, formatNumber, type BodyCompositionMeasurement, type ProductTruthSnapshot } from "@kryvio/core"
+import { AccountHeader, AccountProfileSummary, AccountRow, AccountSection, BodyCompositionPanel, ProductState, Skeleton, bodyCompositionErrorMessage, ScreenSection, SectionHeader, createGoalSummary, createWeightSummary, getAccountCopy, getFoundationCopy, type BodyCompositionSaveInput } from "@kryvio/product-ui"
 import { AppShell } from "@/components/layout/AppShell"
 import { Button } from "@/components/ui/Button"
 import { Input, Select } from "@/components/ui/Input"
@@ -16,6 +16,8 @@ import type { ActivityLevel, DietPreference, FitnessGoal, Sex } from "@/lib/type
 import { AllergySelector } from "@/components/profile/AllergySelector"
 
 type DraftProfile = { name: string; age: number; sex: Sex; heightCm: number; weightKg: number; targetWeightKg: number; activityLevel: ActivityLevel; trainingExperienceMonths: number; goal: FitnessGoal; goalDetail: string; dietPreference: DietPreference; foodAllergies: string[] }
+type BodySnapshot = NonNullable<ProductTruthSnapshot["bodyComposition"]>
+type BodyResponse = { snapshot: BodySnapshot; measurements: BodyCompositionMeasurement[] }
 
 function makeDraft(user: ReturnType<typeof useFitCore>["state"]["user"]): DraftProfile {
   return { name: user.name, age: user.age, sex: user.sex, heightCm: user.heightCm, weightKg: user.weightKg, targetWeightKg: user.targetWeightKg, activityLevel: user.activityLevel, trainingExperienceMonths: user.trainingExperienceMonths, goal: user.goal, goalDetail: user.goalDetail, dietPreference: user.dietPreference, foodAllergies: user.foodAllergies }
@@ -28,6 +30,25 @@ export function ProfileScreen() {
   const [edit, setEdit] = useState(false)
   const [draft, setDraft] = useState<DraftProfile>(() => makeDraft(state.user))
   const [localNote, setLocalNote] = useState("")
+  const [bodyData, setBodyData] = useState<BodyResponse | null>(null)
+  const [bodyLoading, setBodyLoading] = useState(true)
+  const [bodyBusy, setBodyBusy] = useState(false)
+  const [bodyError, setBodyError] = useState("")
+
+  const loadBodyComposition = useCallback(async () => {
+    if (!session?.access_token) return
+    setBodyLoading(true)
+    setBodyError("")
+    try {
+      const response = await fetch("/api/body-composition", { headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => null)
+      if (!response?.ok) { setBodyError(bodyCompositionErrorMessage(locale)); return }
+      const payload = await response.json().catch(() => null) as BodyResponse | null
+      if (!payload?.snapshot || !Array.isArray(payload.measurements)) { setBodyError(bodyCompositionErrorMessage(locale)); return }
+      setBodyData(payload)
+    } finally {
+      setBodyLoading(false)
+    }
+  }, [locale, session?.access_token])
 
   useEffect(() => { if (!edit) setDraft(makeDraft(state.user)) }, [state.user, edit])
   useEffect(() => {
@@ -36,11 +57,13 @@ export function ProfileScreen() {
     const timer = window.setTimeout(() => document.getElementById("profile-weight-input")?.focus(), 120)
     return () => window.clearTimeout(timer)
   }, [searchParams])
+  useEffect(() => { void loadBodyComposition() }, [loadBodyComposition])
 
   const previewUser = useMemo(() => ({ ...state.user, ...draft }), [state.user, draft])
   const previewCalories = preciseGoalCalories(previewUser)
   const previewMacros = calculateMacros(previewUser, previewCalories)
   const accountCopy = getAccountCopy(locale)
+  const foundationCopy = getFoundationCopy(locale)
   const weightSummary = useMemo(() => createWeightSummary({ locale, currentWeightKg: state.user.weightKg }), [locale, state.user.weightKg])
   const goalSummary = useMemo(() => createGoalSummary({ locale, goal: state.user.goal, targetWeightKg: state.user.targetWeightKg, userDetail: state.user.goalDetail }), [locale, state.user.goal, state.user.goalDetail, state.user.targetWeightKg])
 
@@ -70,6 +93,44 @@ export function ProfileScreen() {
     dispatch({ type: "updateProfile", profile: draft })
     setLocalNote(t(locale, "profileSaved"))
     setEdit(false)
+  }
+
+  async function saveBodyComposition(input: BodyCompositionSaveInput) {
+    if (!session?.access_token || bodyBusy) return
+    setBodyBusy(true)
+    setBodyError("")
+    try {
+      const response = await fetch("/api/body-composition", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify(input),
+      })
+      if (!response.ok) throw new Error("body_save_failed")
+      await loadBodyComposition()
+    } catch {
+      setBodyError(bodyCompositionErrorMessage(locale))
+      throw new Error("body_save_failed")
+    } finally {
+      setBodyBusy(false)
+    }
+  }
+
+  async function removeBodyComposition(measurement: BodyCompositionMeasurement) {
+    if (!session?.access_token || bodyBusy) return
+    setBodyBusy(true)
+    setBodyError("")
+    try {
+      const response = await fetch(`/api/body-composition/${encodeURIComponent(measurement.id)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Idempotency-Key": crypto.randomUUID() },
+      })
+      if (!response.ok) throw new Error("body_remove_failed")
+      await loadBodyComposition()
+    } catch {
+      setBodyError(bodyCompositionErrorMessage(locale))
+    } finally {
+      setBodyBusy(false)
+    }
   }
 
   const syncLabel = sync.status === "saving" ? t(locale, "saving") : sync.status === "saved" ? t(locale, "saved") : sync.status === "error" ? t(locale, "syncError") : t(locale, "ready")
@@ -115,6 +176,15 @@ export function ProfileScreen() {
       <AccountRow icon="weight" label={accountCopy.rows.weightGoals} detail={accountCopy.rows.weightGoalsDetail} onClick={() => setEdit(true)} />
       <AccountRow icon="language" label={accountCopy.rows.unitsLanguage} detail={`${localeNames[locale]} · ${state.settings.weightUnit}`} href="/settings" />
     </AccountSection>
+
+    <details className="account-body-composition-disclosure">
+      <summary><span><strong>{accountCopy.rows.bodyComposition}</strong><small>{accountCopy.rows.bodyCompositionDetail}</small></span><ChevronDown aria-hidden="true" /></summary>
+      <div className="account-body-composition-content">{bodyData
+        ? <BodyCompositionPanel locale={locale} snapshot={bodyData.snapshot} history={bodyData.measurements} busy={bodyBusy || bodyLoading} error={bodyError} onSave={saveBodyComposition} onRemove={removeBodyComposition} />
+        : bodyLoading ? <Skeleton lines={4} label={t(locale, "loading")} className="min-h-48" />
+          : <ProductState kind="error" title={foundationCopy.states.error} body={bodyError || bodyCompositionErrorMessage(locale)} actionLabel={foundationCopy.actions.retry} onAction={() => void loadBodyComposition()} compact layout="inline" />}</div>
+    </details>
+
     <AccountSection title={accountCopy.sections.membership}>
       <AccountRow icon="membership" label={accountCopy.rows.currentPlan} value={planLabel} href="/premium" />
       <AccountRow icon="membership" label={accountCopy.rows.managePlan} detail={accountCopy.rows.managePlanDetail} href="/premium" />

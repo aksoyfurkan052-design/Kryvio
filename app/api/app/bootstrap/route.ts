@@ -8,12 +8,15 @@ import { validateApiRequest } from "@/lib/apiSecurity"
 import { buildSupplementToday, rowToSupplementRoutine } from "@/lib/supplementServer"
 import { getHealthConsentState } from "@/lib/healthConsent"
 import { getWearableConsentState } from "@/lib/wearableConsent"
-import { currentActiveFuel, recalculateEnergyExpenditure, rowToBodyWeight } from "@/lib/expenditureServer"
+import { currentActiveFuel, recalculateEnergyExpenditure, rowToBodyWeight, rowToEnergyExpenditure } from "@/lib/expenditureServer"
 import { getLegalGateState } from "@/lib/legalAcceptance"
 import { ensureIntelligenceSnapshot } from "@/lib/intelligence/server"
 import { getAiQuotaSnapshot } from "@/lib/ai/server"
 import { billingProviderFromRequest, getBillingCatalog } from "@/lib/billing/catalog"
 import { resolveQaRequestClock } from "@/lib/qa/testClock"
+import { resolveRuntimeUsageEnvironment } from "@/lib/ai/usagePolicy"
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
+import { buildBodyCompositionTruth, loadBodyTrainingTruth } from "@/lib/bodyTrainingTruthServer"
 import { performanceNow, serverTiming, timedOperation } from "@/lib/bootstrapPerformance"
 
 export async function GET(request: Request) {
@@ -135,6 +138,31 @@ export async function GET(request: Request) {
 
   const supplementRows = supplements.data ?? []
   const bodyWeightRows = weightHistory.data ?? []
+  const observedExpenditure = rowToEnergyExpenditure(energyExpenditure.data)
+  const environment = resolveRuntimeUsageEnvironment()
+  const admin = getSupabaseAdmin()
+  const bodyTrainingFallback = {
+    bodyComposition: buildBodyCompositionTruth({
+      schemaAvailable: false,
+      profile: profile.data,
+      latestWeight: bodyWeightRows[0] ? rowToBodyWeight(bodyWeightRows[0]) : null,
+      currentMeasurement: null,
+      observedExpenditure,
+      calculatedAt: now.toISOString(),
+    }),
+    adaptiveTraining: { schemaAvailable: false, profile: null, activePlan: null, receipt: null },
+  }
+  const bodyTruthTask = timedOperation(async () => admin && environment
+    ? loadBodyTrainingTruth({
+        admin,
+        userId,
+        environment,
+        profile: profile.data,
+        latestWeight: bodyWeightRows[0] ? rowToBodyWeight(bodyWeightRows[0]) : null,
+        observedExpenditure,
+        calculatedAt: now.toISOString(),
+      }).catch(() => bodyTrainingFallback)
+    : bodyTrainingFallback)
   const healthSignals = buildHealthSignalStates(healthSnapshot, deviceRows[0] ?? null, bodyWeightRows[0] ?? null, workoutRows.filter((row) => row.status === "completed").length)
   const compactTrends = buildAnalyticsPayload({
     range: "7d",
@@ -172,6 +200,8 @@ export async function GET(request: Request) {
     getBillingCatalog(billingProviderFromRequest(request)),
   ]))
   const [aiQuota, billingCatalog] = commercial.value
+  const bodyTruthResult = await bodyTruthTask
+  const bodyTrainingTruth = bodyTruthResult.value
   const capabilities = resolveProductCapabilities(entitlement)
   const syncDiagnostics = buildSyncDiagnostics(deviceRows)
   const truth = buildProductTruth({
@@ -199,6 +229,8 @@ export async function GET(request: Request) {
       morningBriefingTime: typeof settings.data?.morning_briefing_time === "string" ? settings.data.morning_briefing_time : null,
       runtimePermission: "unknown",
     },
+    bodyComposition: bodyTrainingTruth.bodyComposition,
+    adaptiveTraining: bodyTrainingTruth.adaptiveTraining,
     lastUpdatedAt: now.toISOString(),
   })
 
@@ -229,17 +261,7 @@ export async function GET(request: Request) {
     healthConsent,
     wearableConsent,
     weightHistory: bodyWeightRows.map(rowToBodyWeight),
-    energyExpenditure: energyExpenditure.data ? {
-      dateKey: String(energyExpenditure.data.date_key), status: energyExpenditure.data.status,
-      estimatedTdee: energyExpenditure.data.estimated_tdee === null ? null : Number(energyExpenditure.data.estimated_tdee),
-      previousTdee: energyExpenditure.data.previous_tdee === null ? null : Number(energyExpenditure.data.previous_tdee),
-      trendWeightKg: energyExpenditure.data.trend_weight_kg === null ? null : Number(energyExpenditure.data.trend_weight_kg),
-      trendRateKgPerDay: energyExpenditure.data.trend_rate_kg_per_day === null ? null : Number(energyExpenditure.data.trend_rate_kg_per_day),
-      confidence: energyExpenditure.data.confidence, coverage: Number(energyExpenditure.data.coverage || 0),
-      weightDays: Number(energyExpenditure.data.weight_days || 0), completeNutritionDays: Number(energyExpenditure.data.complete_nutrition_days || 0),
-      elapsedDays: Number(energyExpenditure.data.elapsed_days || 0), reasons: Array.isArray(energyExpenditure.data.reasons) ? energyExpenditure.data.reasons.map(String) : [],
-      algorithmVersion: "v42.1", calculatedAt: String(energyExpenditure.data.calculated_at),
-    } : null,
+    energyExpenditure: observedExpenditure,
     activeEnergyFuel: currentActiveFuel(healthRows[0]),
     supplements: supplementRows.map(rowToSupplementRoutine),
     supplementToday,
@@ -287,6 +309,7 @@ export async function GET(request: Request) {
     serverTiming("current_reads", currentReads.durationMs),
     serverTiming("intelligence", intelligenceResult.durationMs),
     serverTiming("commercial", commercial.durationMs),
+    serverTiming("body_truth", bodyTruthResult.durationMs),
     serverTiming("serialization", serializationDuration),
     serverTiming("total", performanceNow() - bootstrapStartedAt),
   ].join(", "))

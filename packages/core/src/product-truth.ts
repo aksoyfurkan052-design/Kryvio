@@ -12,6 +12,9 @@ import type { PlanAdjustment, RankedRecommendation } from "./intelligence"
 import { normalizeSupportedLocale } from "./locale"
 import type { NutritionTodayV4 } from "./nutrition"
 import { createDayContext, type DayContext } from "./day-key"
+import type { BmiSnapshot, BodyCompositionMeasurement, DerivedBodyComposition, EnergyModelSnapshot } from "./body-composition"
+import type { AdaptiveTrainingPlan } from "./adaptive-training"
+import type { TrainingProfile, TrainingSetupReceipt } from "./training-profile"
 
 const SIGNAL_ORDER: HealthSignalState["key"][] = [
   "sleep",
@@ -39,6 +42,22 @@ export interface BuildProductTruthInput {
   healthSignals: HealthSignalState[]
   syncDiagnostics?: SyncStatus[]
   notificationState?: Partial<NotificationStateSnapshot>
+  bodyComposition?: {
+    schemaAvailable: boolean
+    weightKg: number | null
+    heightCm: number | null
+    weightMeasuredAt: string | null
+    currentMeasurement: BodyCompositionMeasurement | null
+    bmi: BmiSnapshot
+    derived: DerivedBodyComposition | null
+    energyModel: EnergyModelSnapshot
+  }
+  adaptiveTraining?: {
+    schemaAvailable: boolean
+    profile: TrainingProfile | null
+    activePlan: AdaptiveTrainingPlan | null
+    receipt: TrainingSetupReceipt | null
+  }
   lastUpdatedAt: string
 }
 
@@ -85,7 +104,7 @@ export function buildConnectionState(signals: HealthSignalState[], sync: SyncSta
 }
 
 export function buildProductTruth(input: BuildProductTruthInput): ProductTruthSnapshot {
-  return {
+  const result: ProductTruthSnapshot = {
     payloadVersion: 8,
     dayContext: input.dayContext ?? createDayContext({ now: input.lastUpdatedAt, timeZone: "UTC" }),
     currentUser: { id: input.currentUser.id, displayName: input.currentUser.displayName?.trim() || null },
@@ -109,6 +128,9 @@ export function buildProductTruth(input: BuildProductTruthInput): ProductTruthSn
     },
     lastUpdatedAt: input.lastUpdatedAt,
   }
+  if (input.bodyComposition) result.bodyComposition = input.bodyComposition
+  if (input.adaptiveTraining) result.adaptiveTraining = input.adaptiveTraining
+  return result
 }
 
 function normalizeTime(value: unknown) {

@@ -45,6 +45,28 @@ const repository: KryvioRepository = {
       if (!response.ok) throw new Error(value?.error || "check_in_failed")
       return value
     }
+    if (operation.operationType === "training_adaptation_resolve") {
+      const payload = operation.payload as { body: Record<string, unknown>; idempotencyKey: string }
+      const response = await fetch(`${apiBase()}/api/training/post-workout/resolve`, {
+        method: "POST",
+        headers: operationHeaders(accessToken, operation.idempotencyKey, payload.body),
+        body: JSON.stringify(payload.body),
+      })
+      const value = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(value?.error || "training_adaptation_resolution_failed")
+      return value
+    }
+    if (operation.operationType === "training_adaptation_revert") {
+      const payload = operation.payload as { eventId: string; idempotencyKey: string }
+      const response = await fetch(`${apiBase()}/api/training/adaptations/${encodeURIComponent(payload.eventId)}/revert`, {
+        method: "POST",
+        headers: operationHeaders(accessToken, operation.idempotencyKey, {}),
+        body: "{}",
+      })
+      const value = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(value?.error || "training_adaptation_revert_failed")
+      return value
+    }
     if (operation.operationType === "intelligence_confirmation") {
       const payload = await assertQueuedIntelligenceConfirmationIntegrity(operation)
       const response = await fetch(`${apiBase()}/api/intelligence/v1/decisions/${encodeURIComponent(payload.decisionId)}/confirm`, {

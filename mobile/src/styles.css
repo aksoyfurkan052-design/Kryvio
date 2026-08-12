@@ -369,13 +369,13 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; stroke-width: 1.8; }
 .plan-editor textarea { min-height: 150px; padding: 13px; resize: vertical; line-height: 1.6; text-transform: none; }
 .quiet-toggle { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted-strong); background: transparent; font-size: 12px; font-weight: 680; }
 .exercise-list.editable article { margin-bottom: 26px; }
-.set-row { min-height: 64px; display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 70px 44px; align-items: end; gap: 8px; border-top: 1px solid var(--line); padding: 9px 0; }
+.set-row { min-height: 74px; display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 70px 48px; align-items: end; gap: 8px; border-top: 1px solid var(--line); padding: 9px 0; }
 .set-row:last-of-type { border-bottom: 1px solid var(--line); }
 .set-row > span { align-self: center; color: var(--muted); font-size: 11px; text-align: center; }
 .set-row label { min-width: 0; display: grid; gap: 4px; }
 .set-row small { overflow: hidden; color: var(--muted); font-size: 8px; font-weight: 720; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
-.set-row input, .set-row select { width: 100%; min-width: 0; height: 38px; border: 1px solid var(--line); border-radius: 7px; padding: 0 7px; color: var(--text); background: #0b0d0f; text-align: center; }
-.set-row > button { width: 44px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 7px; color: var(--muted); background: rgba(255, 255, 255, .06); }
+.set-row input, .set-row select { width: 100%; min-width: 0; height: 48px; border: 1px solid var(--line); border-radius: 7px; padding: 0 7px; color: var(--text); background: #0b0d0f; text-align: center; }
+.set-row > button { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 7px; color: var(--muted); background: rgba(255, 255, 255, .06); }
 .set-row.done > button { color: #071009; background: var(--green); }
 .cardio-live { min-height: 300px; display: grid; place-items: center; align-content: center; gap: 8px; }
 .cardio-live svg { width: 34px; height: 34px; color: var(--muted); }

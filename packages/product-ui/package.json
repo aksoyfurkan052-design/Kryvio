@@ -8,6 +8,8 @@
     "./daily-intelligence": "./src/daily-intelligence.ts",
     "./devices-view": "./src/devices-view.ts",
     "./state-presentation": "./src/state-presentation.ts",
+    "./overlays": "./src/overlays.tsx",
+    "./post-workout-review": "./src/post-workout-review.tsx",
     "./tokens.css": "./src/tokens.css"
   },
   "peerDependencies": {

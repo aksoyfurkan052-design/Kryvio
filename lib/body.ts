@@ -1,10 +1,9 @@
 import type { UserProfile } from "@/lib/types"
 import { clamp } from "@/lib/utils"
+import { calculateBmiSnapshot, estimateRestingEnergy } from "@kryvio/core"
 
 export function bmi(profile: UserProfile) {
-  if (!profile.heightCm || !profile.weightKg) return 0
-  const meters = profile.heightCm / 100
-  return profile.weightKg / (meters * meters)
+  return calculateBmiSnapshot({ weightKg: profile.weightKg, heightCm: profile.heightCm, age: profile.age }).value ?? 0
 }
 
 export function bmiLabel(value: number) {
@@ -15,9 +14,7 @@ export function bmiLabel(value: number) {
 }
 
 export function mifflinStJeor(profile: UserProfile) {
-  if (!profile.weightKg || !profile.heightCm || !profile.age) return 0
-  const sexConstant = profile.sex === "female" ? -161 : 5
-  return Math.round(10 * profile.weightKg + 6.25 * profile.heightCm - 5 * profile.age + sexConstant)
+  return estimateRestingEnergy({ age: profile.age, sex: profile.sex, heightCm: profile.heightCm, weightKg: profile.weightKg }).standardEstimateKcal ?? 0
 }
 
 export function activityFactor(level: UserProfile["activityLevel"]) {

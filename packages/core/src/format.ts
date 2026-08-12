@@ -6,7 +6,7 @@ const localeTags: Record<SupportedLocale, string> = {
   tr: "tr-TR",
 }
 
-export type MetricUnit = "" | "%" | "bpm" | "g" | "h" | "kcal" | "kg" | "km" | "mcg" | "mg" | "min" | "ml" | "ms" | "steps"
+export type MetricUnit = "" | "%" | "bpm" | "cm" | "g" | "h" | "kcal" | "kg" | "km" | "mcg" | "mg" | "min" | "ml" | "ms" | "steps"
 
 export function intlLocale(locale: SupportedLocale = DEFAULT_LOCALE) {
   return localeTags[locale]

@@ -1,6 +1,6 @@
 import "server-only"
 
-import { addDaysToDayKey, dayBoundsUtc, dayKeyAt, estimateEnergyExpenditure, type BodyWeightEntry, type EnergyExpenditureState, type NutritionDay } from "@kryvio/core"
+import { addDaysToDayKey, dayBoundsUtc, dayKeyAt, estimateEnergyExpenditure, estimateRestingEnergy, type BodyWeightEntry, type EnergyExpenditureState, type NutritionDay } from "@kryvio/core"
 import type { AuthenticatedRequest } from "@/lib/serverAuth"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 
@@ -74,6 +74,26 @@ export function rowToBodyWeight(row: Record<string, unknown>): BodyWeightEntry {
   }
 }
 
+export function rowToEnergyExpenditure(row: Record<string, unknown> | null | undefined): EnergyExpenditureState | null {
+  if (!row) return null
+  return {
+    dateKey: String(row.date_key),
+    status: row.status as EnergyExpenditureState["status"],
+    estimatedTdee: row.estimated_tdee === null ? null : Number(row.estimated_tdee),
+    previousTdee: row.previous_tdee === null ? null : Number(row.previous_tdee),
+    trendWeightKg: row.trend_weight_kg === null ? null : Number(row.trend_weight_kg),
+    trendRateKgPerDay: row.trend_rate_kg_per_day === null ? null : Number(row.trend_rate_kg_per_day),
+    confidence: row.confidence as EnergyExpenditureState["confidence"],
+    coverage: Number(row.coverage || 0),
+    weightDays: Number(row.weight_days || 0),
+    completeNutritionDays: Number(row.complete_nutrition_days || 0),
+    elapsedDays: Number(row.elapsed_days || 0),
+    reasons: Array.isArray(row.reasons) ? row.reasons.map(String) : [],
+    algorithmVersion: "v42.1",
+    calculatedAt: String(row.calculated_at),
+  }
+}
+
 function groupNutritionDays(rows: Array<Record<string, unknown>>, caloriesTarget: number, timeZone: string): NutritionDay[] {
   const totals = new Map<string, number>()
   for (const row of rows) {
@@ -91,10 +111,11 @@ function profileMaintenanceEstimate(profile: Record<string, unknown>) {
   const height = Number(profile.height_cm || 0)
   const age = Number(profile.age || 0)
   if (!weight || !height || !age) return Number(profile.calories_target || 2_200)
-  const sexOffset = profile.sex === "female" ? -161 : 5
-  const bmr = 10 * weight + 6.25 * height - 5 * age + sexOffset
+  const sex = profile.sex === "male" || profile.sex === "female" || profile.sex === "other" ? profile.sex : null
+  const resting = estimateRestingEnergy({ age, sex, heightCm: height, weightKg: weight })
+  if (resting.estimatedKcal === null) return Number(profile.calories_target || 2_200)
   const factors: Record<string, number> = { low: 1.25, medium: 1.45, high: 1.65, very_high: 1.85 }
-  return Math.round(bmr * (factors[String(profile.activity_level)] ?? 1.45))
+  return Math.round(resting.estimatedKcal * (factors[String(profile.activity_level)] ?? 1.45))
 }
 
 export function currentActiveFuel(health: Record<string, unknown> | null | undefined) {

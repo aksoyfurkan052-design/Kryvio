@@ -182,6 +182,46 @@ describe("OfflineQueue reliability", () => {
     })
   })
 
+  it("persists one versioned adaptation resolution and isolates it by account", async () => {
+    const storage = memoryStorage()
+    const queue = new OfflineQueue(storage, ownerA)
+    await queue.enqueue({
+      id: "training-adaptation:workout-1:review-v1",
+      operationType: "training_adaptation_resolve",
+      idempotencyKey: "adaptation-request-1",
+      payload: {
+        body: { workoutId: "workout-1", reviewVersion: "a".repeat(64), resolution: "accepted" },
+        idempotencyKey: "adaptation-request-1",
+      },
+    })
+
+    expect(await new OfflineQueue(storage, ownerA).list()).toEqual([
+      expect.objectContaining({ operationType: "training_adaptation_resolve", idempotencyKey: "adaptation-request-1" }),
+    ])
+    expect(await new OfflineQueue(storage, ownerB).list()).toEqual([])
+  })
+
+  it("replays an adaptation resolution exactly once across concurrent reconnects", async () => {
+    const storage = memoryStorage()
+    const queue = new OfflineQueue(storage, ownerA)
+    await queue.enqueue({
+      id: "training-adaptation:workout-1:review-v1",
+      operationType: "training_adaptation_resolve",
+      idempotencyKey: "adaptation-request-1",
+      payload: { body: { workoutId: "workout-1", reviewVersion: "b".repeat(64), resolution: "recorded" } },
+    })
+    const execute = vi.fn(async () => ({ event: { id: "event-1" } }))
+    const repository = { execute } as unknown as KryvioRepository
+    const [first, second] = await Promise.all([
+      queue.flush(repository, "token", ownerA),
+      queue.flush(repository, "token", ownerA),
+    ])
+
+    expect(first.completed + second.completed).toBe(1)
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(await queue.list()).toEqual([])
+  })
+
   it("persists an intelligence confirmation and replays it exactly once after restart", async () => {
     const storage = memoryStorage()
     const draft = {

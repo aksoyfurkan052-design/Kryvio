@@ -1,6 +1,9 @@
 import type { FoodVisual, MealCoachFeedback, NutritionToday, NutritionTodayV4, NutrientAmounts, NutrientKey, NutrientProfile } from "./nutrition"
 import type { SupportedLocale } from "./locale"
 import type { BodyWeightEntry, EnergyExpenditureState } from "./expenditure"
+import type { BmiSnapshot, BodyCompositionMeasurement, DerivedBodyComposition, EnergyModelSnapshot } from "./body-composition"
+import type { AdaptiveTrainingPlan } from "./adaptive-training"
+import type { TrainingProfile, TrainingSetupReceipt } from "./training-profile"
 import type { AiQuotaSnapshot, ProductCapabilities } from "./entitlements"
 import type { BillingCatalog } from "./billing"
 import type { IntelligenceActivityItem, PersonalBaseline, PlanAdjustment, RankedRecommendation, WeeklyReview } from "./intelligence"
@@ -415,6 +418,22 @@ export interface ProductTruthSnapshot {
   importantSignals: HealthSignalState[]
   connectionState: ConnectionStateSnapshot
   notificationState: NotificationStateSnapshot
+  bodyComposition?: {
+    schemaAvailable: boolean
+    weightKg: number | null
+    heightCm: number | null
+    weightMeasuredAt: string | null
+    currentMeasurement: BodyCompositionMeasurement | null
+    bmi: BmiSnapshot
+    derived: DerivedBodyComposition | null
+    energyModel: EnergyModelSnapshot
+  }
+  adaptiveTraining?: {
+    schemaAvailable: boolean
+    profile: TrainingProfile | null
+    activePlan: AdaptiveTrainingPlan | null
+    receipt: TrainingSetupReceipt | null
+  }
   lastUpdatedAt: string
 }
 

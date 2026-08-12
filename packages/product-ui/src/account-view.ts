@@ -24,7 +24,7 @@ const copy = {
     account: "Account", currentPlan: "Aktueller Plan", openMembership: "Mitgliedschaft öffnen", profile: "Profil", weight: "Gewicht", goal: "Ziel", bodyAndGoals: "Gewicht und Ziele", edit: "Bearbeiten",
     sections: { profile: "Profil", membership: "Mitgliedschaft", healthData: "Gesundheit und Daten", privacySupport: "Datenschutz und Support", more: "Weitere Bereiche" },
     rows: {
-      weightGoals: "Gewicht und Ziele", weightGoalsDetail: "Messwerte, Zielgewicht und persönliche Angaben", unitsLanguage: "Einheiten und Sprache", unitsLanguageDetail: "Regionale Formate und App-Sprache",
+      weightGoals: "Gewicht und Ziele", weightGoalsDetail: "Messwerte, Zielgewicht und persönliche Angaben", bodyComposition: "Körperzusammensetzung", bodyCompositionDetail: "Messwerte, Verlauf und persönliche Einordnung", unitsLanguage: "Einheiten und Sprache", unitsLanguageDetail: "Regionale Formate und App-Sprache",
       currentPlan: "Aktueller Plan", managePlan: "Plan verwalten", managePlanDetail: "Storestatus, Angebote und Käufe", devices: "Geräte", devicesDetail: "Health Connect und verbundene Quellen",
       permissions: "Berechtigungen", permissionsDetail: "Einwilligungen und Datenzugriff", syncStatus: "Sync-Status", connected: "Verbunden", notConnected: "Nicht verbunden", permissionRequired: "Berechtigung erforderlich",
       exportData: "Daten exportieren", exportDataDetail: "Eine Kopie deiner Kryvio-Daten anfordern", deleteAccount: "Account löschen", deleteAccountDetail: "Account und Daten dauerhaft entfernen",
@@ -38,7 +38,7 @@ const copy = {
     account: "Account", currentPlan: "Current plan", openMembership: "Open membership", profile: "Profile", weight: "Weight", goal: "Goal", bodyAndGoals: "Weight and goals", edit: "Edit",
     sections: { profile: "Profile", membership: "Membership", healthData: "Health and data", privacySupport: "Privacy and support", more: "More" },
     rows: {
-      weightGoals: "Weight and goals", weightGoalsDetail: "Measurements, target weight, and personal details", unitsLanguage: "Units and language", unitsLanguageDetail: "Regional formats and app language",
+      weightGoals: "Weight and goals", weightGoalsDetail: "Measurements, target weight, and personal details", bodyComposition: "Body composition", bodyCompositionDetail: "Measurements, history, and personal context", unitsLanguage: "Units and language", unitsLanguageDetail: "Regional formats and app language",
       currentPlan: "Current plan", managePlan: "Manage plan", managePlanDetail: "Store status, offers, and purchases", devices: "Devices", devicesDetail: "Health Connect and connected sources",
       permissions: "Permissions", permissionsDetail: "Consent and data access", syncStatus: "Sync status", connected: "Connected", notConnected: "Not connected", permissionRequired: "Permission required",
       exportData: "Export data", exportDataDetail: "Request a copy of your Kryvio data", deleteAccount: "Delete account", deleteAccountDetail: "Permanently remove your account and data",
@@ -52,7 +52,7 @@ const copy = {
     account: "Hesap", currentPlan: "Mevcut plan", openMembership: "Üyeliği aç", profile: "Profil", weight: "Kilo", goal: "Hedef", bodyAndGoals: "Kilo ve hedefler", edit: "Düzenle",
     sections: { profile: "Profil", membership: "Üyelik", healthData: "Sağlık ve veriler", privacySupport: "Gizlilik ve destek", more: "Diğer" },
     rows: {
-      weightGoals: "Kilo ve hedefler", weightGoalsDetail: "Ölçümler, hedef kilo ve kişisel bilgiler", unitsLanguage: "Birimler ve dil", unitsLanguageDetail: "Bölgesel biçimler ve uygulama dili",
+      weightGoals: "Kilo ve hedefler", weightGoalsDetail: "Ölçümler, hedef kilo ve kişisel bilgiler", bodyComposition: "Vücut kompozisyonu", bodyCompositionDetail: "Ölçümler, geçmiş ve kişisel bağlam", unitsLanguage: "Birimler ve dil", unitsLanguageDetail: "Bölgesel biçimler ve uygulama dili",
       currentPlan: "Mevcut plan", managePlan: "Planı yönet", managePlanDetail: "Mağaza durumu, teklifler ve satın alımlar", devices: "Cihazlar", devicesDetail: "Health Connect ve bağlı kaynaklar",
       permissions: "İzinler", permissionsDetail: "Rızalar ve veri erişimi", syncStatus: "Senkronizasyon durumu", connected: "Bağlı", notConnected: "Bağlı değil", permissionRequired: "İzin gerekli",
       exportData: "Verileri dışa aktar", exportDataDetail: "Kryvio verilerinin bir kopyasını iste", deleteAccount: "Hesabı sil", deleteAccountDetail: "Hesabı ve verileri kalıcı olarak kaldır",

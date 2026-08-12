@@ -197,7 +197,7 @@ function validOperation(value: unknown): value is OfflineOperation {
     && typeof item.createdAt === "string"
     && typeof item.updatedAt === "string"
     && typeof item.idempotencyKey === "string"
-    && ["meal_upsert", "workout_update", "health_summary_upsert", "supplement_log", "check_in_upsert", "intelligence_confirmation"].includes(String(item.operationType))
+    && ["meal_upsert", "workout_update", "health_summary_upsert", "supplement_log", "check_in_upsert", "training_adaptation_resolve", "training_adaptation_revert", "intelligence_confirmation"].includes(String(item.operationType))
     && typeof item.retryCount === "number"
     && (item.lastError === null || ["retry_failed", "retry_exhausted", "unauthorized", "conflict", "expired", "stale", "safety_blocked", "invalid_request"].includes(String(item.lastError)))
     && (item.nextRetryAt === null || typeof item.nextRetryAt === "string")

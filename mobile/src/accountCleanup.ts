@@ -2,6 +2,7 @@ import type { StoragePort } from "@kryvio/core"
 import { accountStorageKey, type AccountStorageScope } from "./accountScope"
 import { mobileBriefingStorageKey } from "./briefingStorage"
 import { mobileTodayCacheKey } from "./bootstrapCache"
+import { mobileTrainingSetupDraftKey } from "./trainingSetupDraftStorage"
 
 type BrowserStorage = Pick<Storage, "length" | "key" | "removeItem">
 
@@ -15,6 +16,7 @@ export async function clearMobileAccountPreferences(storage: StoragePort, scope:
     accountStorageKey("kryvio-onboarding-v41", scope),
     mobileBriefingStorageKey(scope),
     mobileTodayCacheKey(scope),
+    mobileTrainingSetupDraftKey(scope),
     `kryvio:onboarding:v40:${scope.userId}`,
     "kryvio-auth-transaction",
   ]

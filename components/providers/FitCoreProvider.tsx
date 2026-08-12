@@ -17,6 +17,7 @@ import { canStartWorkout, orderedWorkoutMutationTimestamp, sessionStatus, templa
 import { normalizeStoredNutrientProfile } from "@/lib/nutritionProfile"
 import { applyStateCommand, assessRecoverySafety, resolveLocalePreference, runtimeTimeZone } from "@kryvio/core"
 import { safetyInputFromRow } from "@/lib/recoverySafety"
+import { webTrainingSetupDraftKey } from "@/lib/trainingSetupDraftCache"
 
 type Action =
   | { type: "addFood"; payload: Omit<FoodEntry, "id" | "createdAt"> }
@@ -78,6 +79,7 @@ type ContextValue = {
     completedWorkouts: number
   }
   dispatch: Dispatch<Action>
+  dispatchAndWait: (action: Action) => Promise<void>
   ready: boolean
   authStatus: AuthStatus
   liveMode: boolean
@@ -145,7 +147,7 @@ function writePlanStatusCache(userId: string | null | undefined, status: Omit<Pl
 
 function clearWebUserData(userId: string) {
   if (typeof window === "undefined") return
-  const exact = [profileCacheKey(userId), planStatusCacheKey(userId), `kryvio:onboarding:v40:${userId}`, `kryvio-morning-briefing:part5:${userId}`]
+  const exact = [profileCacheKey(userId), planStatusCacheKey(userId), `kryvio:onboarding:v40:${userId}`, `kryvio-morning-briefing:part5:${userId}`, webTrainingSetupDraftKey(userId)]
   exact.forEach((key) => window.localStorage.removeItem(key))
   const dailyPrefix = `kryvio-daily-active:${userId}:`
   Object.keys(window.localStorage).filter((key) => key.startsWith(dailyPrefix)).forEach((key) => window.localStorage.removeItem(key))
@@ -1260,7 +1262,7 @@ export function FitCoreProvider({ children }: { children: ReactNode }) {
     }
   }, [applyOptimisticSessionState, commitState, env.ready, loadLiveStateOnce])
 
-  const dispatch: Dispatch<Action> = (action) => {
+  const dispatchAndWait = (action: Action) => {
     const { previous, next } = applyStateCommand(stateRef.current, action, reducer, commitState)
     if (action.type === "finishOnboarding") {
       if (session?.user.id) writePlanStatusCache(session.user.id, { hasCompletedOnboarding: true, hasActivePlan: true })
@@ -1272,7 +1274,7 @@ export function FitCoreProvider({ children }: { children: ReactNode }) {
     }
     const shouldPersist = action.type !== "hydrate" && action.type !== "dismissEvent"
     if (shouldPersist) setSync((current) => ({ status: "saving", message: "Speichern läuft…", lastSyncedAt: current.lastSyncedAt }))
-    void persistAction(clientRef.current, session, action, previous, next)
+    return persistAction(clientRef.current, session, action, previous, next)
       .then(() => {
         if (shouldPersist) setSync({ status: "saved", message: "Gespeichert", lastSyncedAt: new Date().toLocaleTimeString(next.settings.locale, { hour: "2-digit", minute: "2-digit" }) })
       })
@@ -1280,8 +1282,10 @@ export function FitCoreProvider({ children }: { children: ReactNode }) {
         const message = error instanceof Error ? error.message : "Sync failed"
         setAuthError(message)
         setSync((current) => ({ status: "error", message, lastSyncedAt: current.lastSyncedAt }))
+        throw error
       })
   }
+  const dispatch: Dispatch<Action> = (action) => { void dispatchAndWait(action).catch(() => undefined) }
 
   async function signOut() {
     const supabase = clientRef.current
@@ -1336,7 +1340,7 @@ export function FitCoreProvider({ children }: { children: ReactNode }) {
     identifyProductUser(session.user.id, { locale: state.settings.locale, plan: state.user.plan })
   }, [authStatus, session?.user.id, state.settings.locale, state.user.plan])
 
-  const value = { state, targets, stats, dispatch, ready, authStatus, liveMode: env.ready, session, authError, planStatus, sync, signOut, reloadLiveData }
+  const value = { state, targets, stats, dispatch, dispatchAndWait, ready, authStatus, liveMode: env.ready, session, authError, planStatus, sync, signOut, reloadLiveData }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

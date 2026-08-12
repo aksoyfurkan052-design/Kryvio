@@ -9,6 +9,7 @@ export * from "./personalization"
 export * from "./health"
 export * from "./supplements"
 export * from "./expenditure"
+export * from "./body-composition"
 export * from "./recovery-safety"
 export * from "./analytics"
 export * from "./format"
@@ -24,6 +25,28 @@ export * from "./legal"
 export * from "./onboarding-resume"
 export * from "./coach-action"
 export * from "./nutrition-phase"
+export * from "./training-profile"
+export { deriveTrainingProfileFromOnboarding, parseTrainingOnboardingSnapshot } from "./training-profile-adapter"
+export type { TrainingOnboardingSnapshot } from "./training-profile-adapter"
+export {
+  adaptTrainingSession,
+  buildAdaptiveTrainingPlan,
+  buildPostWorkoutReview,
+  diffTrainingPlans,
+  evaluateDoubleProgression,
+  shouldReviewPlan,
+} from "./adaptive-training"
+export type {
+  AdaptiveTrainingPlan,
+  AdaptiveTrainingContext,
+  ProgressionDecision,
+  ProgressionInput,
+  SessionAdaptation,
+  SessionAdaptationInput,
+  TrainingPlanConfidence,
+  TrainingPlanDiff,
+  TrainingPlanSplit,
+} from "./adaptive-training"
 export * from "./intelligence-contracts"
 export * from "./intelligence-offline"
 export * from "./knowledge-intelligence"

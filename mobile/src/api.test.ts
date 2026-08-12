@@ -10,7 +10,7 @@ vi.mock("./qaTestClock", () => ({
   qaRequestHeadersForUser: vi.fn(async () => ({})),
 }))
 
-import { loadMobileData, saveMobileCheckIn, scanFood, updateWorkout } from "./api"
+import { loadMobileData, resolveMobilePostWorkoutReview, saveMobileCheckIn, scanFood, updateWorkout } from "./api"
 import { persistOrQueue } from "./offline"
 import { qaNowForUser, qaRequestHeadersForUser } from "./qaTestClock"
 
@@ -173,5 +173,29 @@ describe("mobile bootstrap errors", () => {
       "stable-scan-request",
       "stable-scan-request",
     ])
+  })
+
+  it("queues a version-bound post-workout resolution without identity fields", async () => {
+    vi.mocked(persistOrQueue).mockResolvedValue({ queued: true })
+    const reviewVersion = "c".repeat(64)
+
+    await expect(resolveMobilePostWorkoutReview(session, {
+      workoutId: "workout-1",
+      planId: "plan-1",
+      planVersion: 2,
+      sessionId: "session-1",
+      feedback: { difficulty: "challenging", technique: "controlled", movementConcern: false, energy: "normal" },
+      reviewVersion,
+      resolution: "accepted",
+    }, "11111111-1111-4111-8111-111111111111")).resolves.toEqual({ queued: true, event: null })
+
+    const operation = vi.mocked(persistOrQueue).mock.calls[0]?.[0]
+    expect(operation).toMatchObject({
+      id: `training-adaptation:workout-1:${reviewVersion}`,
+      operationType: "training_adaptation_resolve",
+      idempotencyKey: "11111111-1111-4111-8111-111111111111",
+    })
+    expect(JSON.stringify(operation?.payload)).not.toContain(session.user.id)
+    expect(JSON.stringify(operation?.payload)).not.toContain("production")
   })
 })

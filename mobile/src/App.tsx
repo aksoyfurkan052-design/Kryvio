@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { App as CapacitorApp } from "@capacitor/app"
-import { Suspense, useCallback, useLayoutEffect } from "react"
+import { lazy, Suspense, useCallback, useLayoutEffect } from "react"
 import { Capacitor } from "@capacitor/core"
 import {
   Activity,
@@ -53,12 +53,12 @@ import {
 } from "lucide-react"
 import type { Session } from "@supabase/supabase-js"
 import { Plus as TabPlus, UserCircle as TabUser } from "@phosphor-icons/react"
-import { analyticsRangesForMaxDays, buildLegalDocument, createFoodReviewDraft, createReadinessView, dayKeyAt, formatMetric, formatNumber, hasCompleteCalibration, isKryvioApiError, isMobileBootstrapError, isOperationTimeout, isSupportedLocale, localizedExerciseName, localizedWorkoutName, MobileBootstrapError, normalizeWorkoutExerciseDraft, nutrientProfileFromServing, parseKryvioDeepLink, runtimeTimeZone, scaleFoodScanReference, scoreRangeLabel, sessionFromMfaVerification, withOperationDeadline, workoutDraftsFromExercises, workoutExerciseDraftErrors, workoutExercisesFromDrafts, workoutNameForPersistence, type AnalyticsPayload, type AnalyticsRange, type AuthOperationState, type ExerciseMedia, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalDocumentKind, type LegalProviderDetails, type MealCoachFeedback, type NutrientKey, type NutrientProfile, type ProductiveCoachActionResult, type RecoveryCheckInValues, type SupportedLocale, type WorkoutExerciseDraft } from "@kryvio/core"
+import { analyticsRangesForMaxDays, buildLegalDocument, createFoodReviewDraft, createReadinessView, dayKeyAt, formatMetric, formatNumber, hasCompleteCalibration, isKryvioApiError, isMobileBootstrapError, isOperationTimeout, isSupportedLocale, latestTrainingSetupDraft, localizedAdaptiveSessionName, localizedExerciseName, localizedWorkoutName, MobileBootstrapError, normalizeWorkoutExerciseDraft, nutrientProfileFromServing, parseKryvioDeepLink, runtimeTimeZone, scaleFoodScanReference, scoreRangeLabel, sessionFromMfaVerification, withOperationDeadline, workoutDraftsFromExercises, workoutExerciseDraftErrors, workoutExercisesFromDrafts, workoutNameForPersistence, type AdaptiveTrainingPlan, type AnalyticsPayload, type AnalyticsRange, type AuthOperationState, type ExerciseMedia, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalDocumentKind, type LegalProviderDetails, type MealCoachFeedback, type NutrientKey, type NutrientProfile, type PostWorkoutFeedback, type PostWorkoutReview, type ProductiveCoachActionResult, type RecoveryCheckInValues, type SupportedLocale, type TrainingAdaptationEvent, type TrainingSetupDraftSnapshot, type WorkoutExerciseDraft } from "@kryvio/core"
 import { foodSearchDisplay, persistedMealDisplay } from "../../lib/foodDisplay"
-import { AiProcessingState, AiSafetyNotice, AnalyticsHub, AppSheet, BottomNavigation, CalibrationRail, CoachProcessingState, CoachProductHeader, CoachProductiveActionDetails, CoachProductiveActionResult, CoachProposalDiff, CoachQuickQuestions, CoachStructuredResponse, CompactAction, CompactTrendSummary, ContextualEntitlementGate, DailyDecisionHero, DailyPlanGroup, DetailTopBar, DevicesTrustPanel, EvidenceSheet, ExerciseMediaGuide, FoodClarificationControl, FoodReviewSheet, FoodVisualThumb, HealthConsentGate, IconButton, KryvioGlyph, LegalAcceptanceGate, LegalDocument, MealCompositionPanel, MealFeedbackPanel, MorningBriefing, NutritionIntelligence, NutritionProductHeader, PlanUpdatedNotice, PreparedByKryvio, ProductState, ProductStateNotice, ReadinessSummary, RecoveryCheckInFlow, RecoveryDriverList, RecoveryEvidenceSheet, RecoveryHero, RootContent, RootTopBar, ScreenTransition, TimeAwareGreeting, TitaniumLogo, TodaySecondaryDetails, TrainingProductHeader, WearableConsentGate, WorkoutPlanBuilder, buildCoachExperienceView, buildDailyIntelligenceView, classifyProductState, coachActionMatchesDecision, coachCopy, coachProductiveActionCopy, confidenceLabel, createBriefingReceipt, dailyCopy, formatProductStateFreshness, getFoundationCopy, getProductStatePresentation, getSubscriptionCopy, hasUnseenBriefingPreparation, resolveBriefingPresentationMode, shouldPresentBriefing, type BriefingLaunchReason, type BriefingPresentationMode, type BriefingReceipt, type ProductStateContext, type ProductStateKind } from "@kryvio/product-ui"
+import { AdaptiveTrainingHome, AdaptiveTrainingUnavailable, AiProcessingState, AiSafetyNotice, AnalyticsHub, AppSheet, BottomNavigation, CalibrationRail, CoachProcessingState, CoachProductHeader, CoachProductiveActionDetails, CoachProductiveActionResult, CoachProposalDiff, CoachQuickQuestions, CoachStructuredResponse, CompactAction, CompactTrendSummary, ContextualEntitlementGate, DailyDecisionHero, DailyPlanGroup, DetailTopBar, DevicesTrustPanel, EvidenceSheet, ExerciseMediaGuide, FoodClarificationControl, FoodReviewSheet, FoodVisualThumb, FullscreenFlow, HealthConsentGate, IconButton, KryvioGlyph, LegalAcceptanceGate, LegalDocument, MealCompositionPanel, MealFeedbackPanel, MorningBriefing, NutritionIntelligence, NutritionProductHeader, PlanUpdatedNotice, PreparedByKryvio, ProductState, ProductStateNotice, ReadinessSummary, RecoveryCheckInFlow, RecoveryDriverList, RecoveryEvidenceSheet, RecoveryHero, RootContent, RootTopBar, ScreenTransition, TimeAwareGreeting, TitaniumLogo, TodaySecondaryDetails, TrainingProductHeader, TrainingSetupFlow, WearableConsentGate, WorkoutPlanBuilder, buildCoachExperienceView, buildDailyIntelligenceView, classifyProductState, coachActionMatchesDecision, coachCopy, coachProductiveActionCopy, confidenceLabel, createBriefingReceipt, dailyCopy, defaultTrainingSetupAnswers, emptyPostWorkoutFeedback, formatProductStateFreshness, getFoundationCopy, getProductStatePresentation, getSubscriptionCopy, hasUnseenBriefingPreparation, resolveBriefingPresentationMode, shouldPresentBriefing, type BriefingLaunchReason, type BriefingPresentationMode, type BriefingReceipt, type ProductStateContext, type ProductStateKind, type TrainingSetupAnswers } from "@kryvio/product-ui"
 import type { ActivityType, FoodScanItemV2, FoodSearchResult, MealCoachReview, MealType, RecipeDetail, RecipePreview, WorkoutSession, WorkoutTemplate } from "../../lib/types"
 import { shouldAutosaveWorkout, workoutAutosaveSnapshot } from "../../lib/training"
-import { acceptLegal, addMeal, askCoach, confirmMealCoachReview, createWorkoutTemplate, deleteMeal, deleteWorkoutTemplate, loadAnalytics, loadFoodReference, loadMobileData, loadRecipeDetail, loadRecipeFavorites, loadRecipes, lookupBarcode, reconcileFoodScan, reconcileMealCoachReview, recordMobileDailyEvent, resolveCoachAction, reviewMealWithCoach, saveMobileCheckIn, saveWorkoutTemplate, scanFood, searchFoods, setMobileHealthConsent, setMobileWearableConsent, setRecipeFavorite, startWorkout, undoCoachAction, updateMeal, updateWorkout, type MobileData } from "./api"
+import { acceptLegal, addMeal, askCoach, completeMobileTrainingSetup, confirmMealCoachReview, createWorkoutTemplate, deleteMeal, deleteWorkoutTemplate, loadAnalytics, loadFoodReference, loadMobileData, loadMobileTrainingAdaptations, loadMobileTrainingSystem, loadRecipeDetail, loadRecipeFavorites, loadRecipes, lookupBarcode, previewMobilePostWorkoutReview, previewMobileTrainingSetup, reconcileFoodScan, reconcileMealCoachReview, recordMobileDailyEvent, resolveCoachAction, resolveMobilePostWorkoutReview, revertMobileTrainingAdaptation, reviewMealWithCoach, saveMobileCheckIn, saveMobileTrainingSetupDraft, saveWorkoutTemplate, scanFood, searchFoods, setMobileHealthConsent, setMobileWearableConsent, setRecipeFavorite, skipMobileTrainingSetup, startAdaptiveWorkout, startWorkout, undoCoachAction, updateMeal, updateWorkout, type MobileData, type MobilePostWorkoutReviewRequest, type MobileTrainingSystemResponse } from "./api"
 import { cancelNativeBarcodeScan, nativeBarcodeTorchAvailable, scanNativeBarcode, toggleNativeBarcodeTorch } from "./barcode"
 import { buildNativeHealthData, checkHealthAccess, clearHealthRetryData, countAvailableCurrentHealthSignals, healthAvailability, readNativeHealthSnapshot, requestHealthAccess, resolveCurrentHealthMetrics, syncSummaries, type NativeHealthReadState } from "./health"
 import { getFreshMobileSession, mobileConfigured, supabase } from "./supabase"
@@ -85,12 +85,16 @@ import { configureQaRuntimeControls, recordQaAction, recordQaLifecycle, recordQa
 import { handoffBarcodeScanToManualLookup } from "./barcodeFallback"
 import { FoodScanRequestIdentity } from "./foodScanRequest"
 import { clearQaTestClock, readQaTestClock, setQaTestClock } from "./qaTestClock"
+import { clearMobileTrainingSetupDraft, readMobileTrainingSetupDraft, writeMobileTrainingSetupDraft } from "./trainingSetupDraftStorage"
+
+const LazyPostWorkoutReviewFlow = lazy(() => import("@kryvio/product-ui/post-workout-review").then((module) => ({ default: module.PostWorkoutReviewFlow })))
 
 type Locale = SupportedLocale
 type Tab = RootTabId | "more"
 type TrainingView = "today" | "plans" | "history"
 type MoreView = "hub" | "devices" | "community" | "premium" | "profile" | "feedback" | "supplements" | LegalDocumentKind
 type TemplateEditor = { id?: string; name: string; activityType: ActivityType; durationMin: number; exercises: WorkoutExerciseDraft[]; favorite: boolean }
+type TrainingAdaptationContext = { planId: string; planVersion: number; sessionId: string }
 
 const legalMoreViews = new Set<LegalDocumentKind>(["imprint", "privacy", "terms", "withdrawal", "support", "privacyRequest", "security", "billing", "accountDeletion", "subscriptionTerms", "fairUse", "healthAi"])
 const mobileReleaseMode = __KRYVIO_RELEASE_MODE__ === "paid" || __KRYVIO_RELEASE_MODE__ === "public_beta" ? __KRYVIO_RELEASE_MODE__ : "closed_beta"
@@ -163,7 +167,7 @@ const copy = {
     strength: "Kraft", run: "Laufen", ride: "Radfahren", mobility: "Mobility", cardio: "Freies Cardio",
     savePlan: "Plan speichern",
     duplicate: "Duplizieren", favorite: "Favorit", delete: "Löschen", activeExists: "Eine Session läuft bereits.", pauseTraining: "Training pausieren und Beschwerden abklären", trainingBlocked: "Training wurde wegen deiner heutigen Angaben gestoppt. Pausiere und hole bei starken, neuen oder zunehmenden Beschwerden medizinische Einschätzung ein.", noSafeExercises: "Alle Übungen dieses Plans belasten einen markierten Bereich. Wähle Mobility oder einen anderen Plan.",
-    sessionSaved: "Session gespeichert", rpe: "RPE", weight: "Gewicht", reps: "Wdh.", addSet: "Satz hinzufügen",
+    sessionSaved: "Session gespeichert", rpe: "RPE", weight: "Gewicht", reps: "Wdh.", addSet: "Satz hinzufügen", completeSet: "Satz abschließen", reopenSet: "Satz wieder öffnen",
     distance: "Distanz", effort: "Belastung", caloriesActive: "Aktive kcal", avgHeartRate: "Ø Herzfrequenz", confirmDelete: "Plan wirklich löschen?",
     coachTitle: "Coach", coachBody: "Dein Tagesstatus, Erklärungen und bestätigbare Aktionen.",
     ask: "Frage zu Training, Ernährung oder Recovery", send: "Coach fragen", quickQuestions: "Schnell fragen",
@@ -209,7 +213,7 @@ const copy = {
     strength: "Strength", run: "Run", ride: "Ride", mobility: "Mobility", cardio: "Free cardio",
     savePlan: "Save plan",
     duplicate: "Duplicate", favorite: "Favorite", delete: "Delete", activeExists: "A session is already active.", pauseTraining: "Pause training and review your symptoms", trainingBlocked: "Training was stopped because of today's information. Pause and seek medical assessment for severe, new, or worsening symptoms.", noSafeExercises: "Every exercise in this plan loads a selected area. Choose mobility or another plan.",
-    sessionSaved: "Session saved", rpe: "RPE", weight: "Weight", reps: "Reps", addSet: "Add set",
+    sessionSaved: "Session saved", rpe: "RPE", weight: "Weight", reps: "Reps", addSet: "Add set", completeSet: "Complete set", reopenSet: "Reopen set",
     distance: "Distance", effort: "Effort", caloriesActive: "Active kcal", avgHeartRate: "Avg heart rate", confirmDelete: "Delete this plan?",
     coachTitle: "Coach", coachBody: "Your day status, explanations, and confirmable actions.",
     ask: "Ask about training, food or recovery", send: "Ask coach", quickQuestions: "Quick questions",
@@ -255,7 +259,7 @@ const copy = {
     strength: "Kuvvet", run: "Koşu", ride: "Bisiklet", mobility: "Mobility", cardio: "Serbest kardiyo",
     savePlan: "Planı kaydet",
     duplicate: "Çoğalt", favorite: "Favori", delete: "Sil", activeExists: "Zaten aktif bir seans var.", pauseTraining: "Antrenmana ara ver ve şikayetlerini değerlendir", trainingBlocked: "Bugünkü bilgilerin nedeniyle antrenman durduruldu. Şiddetli, yeni veya artan şikayetlerde antrenmana ara ver ve tıbbi değerlendirme al.", noSafeExercises: "Bu plandaki tüm egzersizler seçilen bir bölgeyi yüklüyor. Mobility veya başka bir plan seç.",
-    sessionSaved: "Seans kaydedildi", rpe: "RPE", weight: "Ağırlık", reps: "Tekrar", addSet: "Set ekle",
+    sessionSaved: "Seans kaydedildi", rpe: "RPE", weight: "Ağırlık", reps: "Tekrar", addSet: "Set ekle", completeSet: "Seti tamamla", reopenSet: "Seti yeniden aç",
     distance: "Mesafe", effort: "Efor", caloriesActive: "Aktif kcal", avgHeartRate: "Ort. nabız", confirmDelete: "Bu plan silinsin mi?",
     coachTitle: "Koç", coachBody: "Günlük durumun, açıklamalar ve onaylanabilir eylemler.",
     ask: "Antrenman, beslenme veya toparlanma sor", send: "Koça sor", quickQuestions: "Hızlı sorular",
@@ -894,7 +898,7 @@ export function App() {
           ? <Suspense fallback={<RootTabContentSkeleton locale={locale} tabId={navigation.tabId} />}>
               {navigation.tabId === "today" && <TodayScreen session={session} data={data} bootstrapError={bootstrapError} retryBusy={bootstrapRetryBusy} reconnected={reconnectNotice?.context === "today_refresh"} copy={c} locale={locale} briefingLaunch={briefingLaunch} onBriefingLaunchHandled={clearBriefingLaunch} onSync={() => void synchronize(false)} onConnect={() => { if (!data?.wearableConsent.granted) { setTab("more"); setMoreView("devices"); return }; void synchronize(true) }} onRefresh={() => retryBootstrap("today_refresh")} onNutrition={() => setTab("nutrition")} onTraining={() => setTab("training")} onWeight={() => { setTab("more"); setMoreView("profile") }} onSupplements={() => { setTab("more"); setMoreView("supplements") }} onReview={() => { if (data?.betaReview.eligible) void recordMobileDailyEvent(session, { event: "beta_review_viewed", locale, day: data.betaReview.day }).catch(() => undefined); setTab("more"); setMoreView("feedback") }} />}
               {navigation.tabId === "nutrition" && <NutritionScreen session={session} data={data} copy={c} locale={locale} quickAction={nutritionQuickAction} onRefresh={() => void refresh().catch(() => undefined)} onPremium={() => { setTab("more"); setMoreView("premium") }} />}
-              {navigation.tabId === "training" && <TrainingScreen session={session} data={data} copy={c} locale={locale} onRefresh={() => void refresh().catch(() => undefined)} />}
+              {navigation.tabId === "training" && <TrainingScreen session={session} data={data} copy={c} locale={locale} onRefresh={() => refresh().catch(() => undefined)} />}
               {navigation.tabId === "recovery" && <RecoveryMobileScreen session={session} data={data} bootstrapError={bootstrapError} retryBusy={bootstrapRetryBusy} reconnected={reconnectNotice?.context === "recovery_refresh"} copy={c} locale={locale} openCheckInKey={recoveryQuickCheckIn} onRefresh={() => retryBootstrap("recovery_refresh")} onConnect={() => { setTab("more"); setMoreView("devices") }} onPremium={() => { setTab("more"); setMoreView("premium") }} onNavigate={(route) => {
                 if (route.includes("nutrition")) setTab("nutrition")
                 else if (route.includes("workout")) setTab("training")
@@ -1739,7 +1743,7 @@ function NutritionScreen({ session, data, copy: c, locale, quickAction, onRefres
   )
 }
 
-function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; onRefresh: () => void }) {
+function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; onRefresh: () => Promise<unknown> }) {
   const [queuedCompletion, setQueuedCompletion] = useState<WorkoutSession | null>(null)
   const workouts = data?.workouts || []
   const active = activeWorkoutWithQueuedCompletion(workouts, queuedCompletion)
@@ -1755,6 +1759,13 @@ function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session
   const [editor, setEditor] = useState<TemplateEditor | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [trainingSystem, setTrainingSystem] = useState<MobileTrainingSystemResponse | null>(null)
+  const [trainingSystemBusy, setTrainingSystemBusy] = useState(false)
+  const [trainingSystemError, setTrainingSystemError] = useState("")
+  const [setupOpen, setSetupOpen] = useState(false)
+  const [localTrainingDraft, setLocalTrainingDraft] = useState<TrainingSetupDraftSnapshot | null>(null)
+  const [localTrainingDraftReady, setLocalTrainingDraftReady] = useState(false)
+  const trainingDraftTimer = useRef<number | null>(null)
   const trainingActionRef = useRef(new ActionGate(recordQaAction))
   const trainingFlightRef = useRef<Promise<void> | null>(null)
   useNativeBackHandler(Boolean(editor), () => setEditor(null), "sheet")
@@ -1765,6 +1776,55 @@ function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session
   useEffect(() => {
     if (queuedCompletion && serverCompleted.some((workout) => workout.id === queuedCompletion.id)) setQueuedCompletion(null)
   }, [queuedCompletion, serverCompleted])
+  useEffect(() => {
+    let activeRequest = true
+    void loadMobileTrainingSystem(session).then((snapshot) => {
+      if (activeRequest) { setTrainingSystem(snapshot); setTrainingSystemError("") }
+    }).catch(() => {
+      if (activeRequest) setTrainingSystemError(c.loadError)
+    })
+    return () => { activeRequest = false }
+  }, [c.loadError, session])
+  useEffect(() => {
+    let activeRequest = true
+    setLocalTrainingDraftReady(false)
+    void readMobileTrainingSetupDraft(platformCapabilities.storage, currentAccountStorageScope(session.user.id)).then((draft) => {
+      if (activeRequest) { setLocalTrainingDraft(draft); setLocalTrainingDraftReady(true) }
+    }).catch(() => {
+      if (activeRequest) { setLocalTrainingDraft(null); setLocalTrainingDraftReady(true) }
+    })
+    return () => { activeRequest = false }
+  }, [session.user.id])
+  useEffect(() => () => { if (trainingDraftTimer.current !== null) window.clearTimeout(trainingDraftTimer.current) }, [])
+
+  const canonicalTrainingSystem = trainingSystem ?? (data?.truth.adaptiveTraining ? {
+    ...data.truth.adaptiveTraining,
+    planHistory: [],
+  } : null)
+  const trainingSetupInProgress = canonicalTrainingSystem?.receipt?.currentPhase === "welcome"
+    || canonicalTrainingSystem?.receipt?.currentPhase === "questions"
+    || canonicalTrainingSystem?.receipt?.currentPhase === "preview"
+  const effectiveTrainingDraft = latestTrainingSetupDraft(canonicalTrainingSystem?.receipt?.draftSnapshot, localTrainingDraft)
+  const adaptiveNextSession = canonicalTrainingSystem?.activePlan?.sessions[0] ?? null
+  const trainingSetupVisible = view === "today"
+    && canonicalTrainingSystem?.schemaAvailable === true
+    && localTrainingDraftReady
+    && (setupOpen || trainingSetupInProgress || (!canonicalTrainingSystem.receipt && !canonicalTrainingSystem.activePlan))
+    && !active
+  const headerRecommendation = active
+    ? { name: localizedWorkoutName(active, locale), body: `${active.progress}% / ${formatTime(active.elapsedSeconds || 0)}` }
+    : !trainingSetupVisible && adaptiveNextSession
+      ? { name: localizedAdaptiveSessionName(adaptiveNextSession.nameKey, locale), body: `${adaptiveNextSession.estimatedDurationMin} min / ${trainingGuidance(band, c)}` }
+      : !trainingSetupVisible && recommendation
+        ? { name: localizedWorkoutName(recommendation, locale), body: `${recommendation.durationMin} min / ${trainingGuidance(band, c)}` }
+        : null
+  useNativeBackHandler((setupOpen || trainingSetupInProgress) && Boolean(canonicalTrainingSystem?.activePlan), () => setSetupOpen(false), "sheet")
+  useEffect(() => {
+    const phase = canonicalTrainingSystem?.receipt?.currentPhase
+    if (!localTrainingDraft || (phase !== "completed" && phase !== "skipped")) return
+    void clearMobileTrainingSetupDraft(platformCapabilities.storage, currentAccountStorageScope(session.user.id)).catch(() => undefined)
+    setLocalTrainingDraft(null)
+  }, [canonicalTrainingSystem?.receipt?.currentPhase, localTrainingDraft, session.user.id])
 
   function runTrainingAction(actionId: string, operation: () => Promise<void>) {
     if (trainingFlightRef.current) return trainingFlightRef.current
@@ -1787,6 +1847,64 @@ function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session
       setError("")
       try { const workout = await startWorkout(session, template); setSelected(workout); await onRefresh() }
       catch (startError) {
+        const code = (startError as Error).message
+        setError(code === "active_session_exists" ? c.activeExists : code === "training_blocked_safety" ? c.trainingBlocked : code === "no_unaffected_exercises_available" ? c.noSafeExercises : c.loadError)
+      }
+    })
+  }
+  async function previewAdaptiveTraining(answers: TrainingSetupAnswers) {
+    setTrainingSystemBusy(true)
+    setTrainingSystemError("")
+    try { return await previewMobileTrainingSetup(session, answers) }
+    finally { setTrainingSystemBusy(false) }
+  }
+  function queueAdaptiveTrainingDraft(answers: TrainingSetupAnswers, step: 0 | 1 | 2, phase: "questions" | "preview") {
+    if (!canonicalTrainingSystem?.schemaAvailable) return
+    const snapshot = { answers, step, phase, updatedAt: new Date().toISOString() } satisfies TrainingSetupDraftSnapshot
+    void writeMobileTrainingSetupDraft(platformCapabilities.storage, currentAccountStorageScope(session.user.id), snapshot).catch(() => setTrainingSystemError(c.loadError))
+    setLocalTrainingDraft(snapshot)
+    if (trainingDraftTimer.current !== null) window.clearTimeout(trainingDraftTimer.current)
+    trainingDraftTimer.current = window.setTimeout(() => {
+      trainingDraftTimer.current = null
+      void saveMobileTrainingSetupDraft(session, { answers, step, phase }).catch(() => setTrainingSystemError(c.loadError))
+    }, 350)
+  }
+  async function skipAdaptiveTrainingSetup() {
+    if (trainingSystemBusy) return
+    setTrainingSystemBusy(true)
+    setTrainingSystemError("")
+    try {
+      await skipMobileTrainingSetup(session)
+      await clearMobileTrainingSetupDraft(platformCapabilities.storage, currentAccountStorageScope(session.user.id))
+      setLocalTrainingDraft(null)
+      setTrainingSystem(await loadMobileTrainingSystem(session))
+      setSetupOpen(false)
+    } catch { setTrainingSystemError(c.loadError) }
+    finally { setTrainingSystemBusy(false) }
+  }
+  async function confirmAdaptiveTraining(answers: TrainingSetupAnswers) {
+    if (trainingSystemBusy) return
+    setTrainingSystemBusy(true)
+    setTrainingSystemError("")
+    try {
+      const snapshot = await completeMobileTrainingSetup(session, answers)
+      await clearMobileTrainingSetupDraft(platformCapabilities.storage, currentAccountStorageScope(session.user.id))
+      setLocalTrainingDraft(null)
+      setTrainingSystem(snapshot)
+      setSetupOpen(false)
+      await onRefresh()
+    } catch { setTrainingSystemError(c.loadError) }
+    finally { setTrainingSystemBusy(false) }
+  }
+  async function startAdaptive(plan: AdaptiveTrainingPlan, adaptiveSession: AdaptiveTrainingPlan["sessions"][number]) {
+    if (active) { setSelected(active); return }
+    return runTrainingAction("training:adaptive-start", async () => {
+      setError("")
+      try {
+        const workout = await startAdaptiveWorkout(session, plan.id, adaptiveSession.id)
+        setSelected(workout)
+        await onRefresh()
+      } catch (startError) {
         const code = (startError as Error).message
         setError(code === "active_session_exists" ? c.activeExists : code === "training_blocked_safety" ? c.trainingBlocked : code === "no_unaffected_exercises_available" ? c.noSafeExercises : c.loadError)
       }
@@ -1852,17 +1970,26 @@ function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session
       favorite: template.favorite,
     } : { name: "", activityType: "strength", durationMin: 45, exercises: [normalizeWorkoutExerciseDraft()], favorite: false })
   }
-  if (selected) return <WorkoutSessionScreen session={session} workout={selected} exerciseMedia={data?.exerciseMedia || []} copy={c} locale={locale} onChange={setSelected} onDone={({ workout, queued }) => {
+  const selectedAdaptiveSession = selected && canonicalTrainingSystem?.activePlan
+    ? canonicalTrainingSystem.activePlan.sessions.find((candidate) => selected.templateId === `adaptive-${session.user.id}-${canonicalTrainingSystem.activePlan!.version}-${candidate.id}`)
+    : null
+  const adaptationContext: TrainingAdaptationContext | null = selectedAdaptiveSession && canonicalTrainingSystem?.activePlan
+    ? { planId: canonicalTrainingSystem.activePlan.id, planVersion: canonicalTrainingSystem.activePlan.version, sessionId: selectedAdaptiveSession.id }
+    : null
+  if (selected) return <WorkoutSessionScreen session={session} workout={selected} adaptationContext={adaptationContext} exerciseMedia={data?.exerciseMedia || []} copy={c} locale={locale} onChange={setSelected} onProductRefresh={() => onRefresh()} onDone={({ workout }) => {
     setQueuedCompletion(workout)
     setSelected(null)
-    if (!queued) onRefresh()
   }} />
 
   return (
     <section className="screen">
-      <TrainingProductHeader locale={locale} view={view} recommendation={(active || recommendation) ? { name: localizedWorkoutName(active || recommendation!, locale), body: active ? `${active.progress}% / ${formatTime(active.elapsedSeconds || 0)}` : `${recommendation!.durationMin} min / ${trainingGuidance(band, c)}` } : null} recoveryLabel={recoveryLabel} actionLabel={active ? c.continue : undefined} onView={setView} onStart={() => active ? setSelected(active) : recommendation ? void start(recommendation) : undefined} />
+      <TrainingProductHeader locale={locale} view={view} recommendation={headerRecommendation} recoveryLabel={recoveryLabel} actionLabel={active ? c.continue : undefined} onView={setView} onStart={() => active ? setSelected(active) : adaptiveNextSession && canonicalTrainingSystem?.activePlan ? void startAdaptive(canonicalTrainingSystem.activePlan, adaptiveNextSession) : recommendation ? void start(recommendation) : undefined} />
 
       {error && <p className="error" role="status">{error}</p>}
+      {view === "today" && trainingSystemError && <p className="error" role="alert">{trainingSystemError}</p>}
+      {view === "today" && canonicalTrainingSystem?.schemaAvailable === false && <AdaptiveTrainingUnavailable locale={locale} />}
+      {view === "today" && canonicalTrainingSystem?.schemaAvailable && localTrainingDraftReady && (setupOpen || trainingSetupInProgress || (!canonicalTrainingSystem.receipt && !canonicalTrainingSystem.activePlan)) && !active && <TrainingSetupFlow locale={locale} initial={effectiveTrainingDraft?.answers ?? defaultTrainingSetupAnswers(canonicalTrainingSystem.profile)} currentPlan={canonicalTrainingSystem.activePlan} initialStep={effectiveTrainingDraft?.step ?? 0} busy={trainingSystemBusy} error={trainingSystemError} canSkip={Boolean(canonicalTrainingSystem.activePlan || templates.some((template) => template.activityType !== "strength" || template.exercises.length > 0))} onPreview={previewAdaptiveTraining} onConfirm={(answers) => confirmAdaptiveTraining(answers)} onDraftChange={queueAdaptiveTrainingDraft} onSkip={skipAdaptiveTrainingSetup} onCancel={canonicalTrainingSystem.activePlan ? () => setSetupOpen(false) : undefined} />}
+      {view === "today" && canonicalTrainingSystem?.activePlan && !setupOpen && !active && <AdaptiveTrainingHome locale={locale} plan={canonicalTrainingSystem.activePlan} onReview={() => setSetupOpen(true)} onRebuild={() => setSetupOpen(true)} />}
       {view === "today" && <div className="training-today-context"><div className="summary-strip"><Metric label={c.recovery} value={recoveryLabel} /><Metric label={c.plans} value={String(templates.length)} /><Metric label={c.history} value={String(completed.length)} /></div><p className="trust-copy"><Info />{c.explicit}</p>{!recommendation && <EmptyState icon={Dumbbell} title={c.noPlans} body={c.noPlansBody} />}</div>}
 
       {view === "plans" && <><button className="primary full" onClick={() => edit()} disabled={busy}><Plus />{c.createPlan}</button>{templates.length ? <div className="plan-list">{templates.map((template) => (
@@ -1876,11 +2003,20 @@ function TrainingScreen({ session, data, copy: c, locale, onRefresh }: { session
   )
 }
 
-function WorkoutSessionScreen({ session, workout, exerciseMedia, copy: c, locale, onChange, onDone }: { session: Session; workout: WorkoutSession; exerciseMedia: ExerciseMedia[]; copy: Copy; locale: Locale; onChange: (workout: WorkoutSession) => void; onDone: (result: { workout: WorkoutSession; queued: boolean }) => void }) {
+function WorkoutSessionScreen({ session, workout, adaptationContext, exerciseMedia, copy: c, locale, onChange, onProductRefresh, onDone }: { session: Session; workout: WorkoutSession; adaptationContext: TrainingAdaptationContext | null; exerciseMedia: ExerciseMedia[]; copy: Copy; locale: Locale; onChange: (workout: WorkoutSession) => void; onProductRefresh: (event: "workout_completed" | "training_adaptation_recorded") => Promise<unknown>; onDone: (result: { workout: WorkoutSession; queued: boolean }) => void }) {
   const [current, setCurrent] = useState(workout)
   const [elapsed, setElapsed] = useState(workout.elapsedSeconds || 0)
   const [writeBusy, setWriteBusy] = useState(false)
   const [saveError, setSaveError] = useState("")
+  const [postWorkoutOpen, setPostWorkoutOpen] = useState(false)
+  const [postWorkoutFeedback, setPostWorkoutFeedback] = useState<PostWorkoutFeedback>(() => emptyPostWorkoutFeedback())
+  const [postWorkoutReview, setPostWorkoutReview] = useState<PostWorkoutReview | null>(null)
+  const [postWorkoutVersion, setPostWorkoutVersion] = useState<string | null>(null)
+  const [postWorkoutHistory, setPostWorkoutHistory] = useState<TrainingAdaptationEvent[]>([])
+  const [postWorkoutEvent, setPostWorkoutEvent] = useState<TrainingAdaptationEvent | null>(null)
+  const [postWorkoutBusy, setPostWorkoutBusy] = useState(false)
+  const [postWorkoutError, setPostWorkoutError] = useState(false)
+  const [postWorkoutPendingSync, setPostWorkoutPendingSync] = useState(false)
   const currentRef = useRef(workout)
   const elapsedRef = useRef(workout.elapsedSeconds || 0)
   const persistedElapsedRef = useRef(workout.elapsedSeconds || 0)
@@ -1889,6 +2025,13 @@ function WorkoutSessionScreen({ session, workout, exerciseMedia, copy: c, locale
   const visibleWritesRef = useRef(0)
   const sessionActionRef = useRef(new ActionGate(recordQaAction))
   const cardio = Boolean(current.activityType && current.activityType !== "strength")
+  const postWorkoutRequest = (): MobilePostWorkoutReviewRequest | null => adaptationContext ? {
+    workoutId: currentRef.current.id,
+    planId: adaptationContext.planId,
+    planVersion: adaptationContext.planVersion,
+    sessionId: adaptationContext.sessionId,
+    feedback: postWorkoutFeedback,
+  } : null
   useEffect(() => {
     if (writeQueueRef.current.pending() && workout.id === currentRef.current.id) return
     const nextElapsed = workout.elapsedSeconds || 0
@@ -1994,8 +2137,70 @@ function WorkoutSessionScreen({ session, workout, exerciseMedia, copy: c, locale
       const elapsedSeconds = elapsedRef.current
       const completedWorkout = { ...snapshot, status: "completed" as const, completed: true, progress: 100, elapsedSeconds, endedAt: new Date().toISOString(), metrics: { ...(snapshot.metrics || {}), durationSeconds: elapsedSeconds } }
       const result = await persist(completedWorkout)
+      await onProductRefresh("workout_completed")
+      if (!result?.queued && adaptationContext) {
+        setPostWorkoutOpen(true)
+        setPostWorkoutError(false)
+        void refreshAdaptationHistory()
+        return
+      }
       onDone({ workout: completedWorkout, queued: Boolean(result?.queued) })
     })
+  }
+  async function refreshAdaptationHistory() {
+    if (!adaptationContext) return
+    try {
+      setPostWorkoutHistory(await loadMobileTrainingAdaptations(session, { planVersion: adaptationContext.planVersion, sessionId: adaptationContext.sessionId }))
+    } catch { /* History is secondary; the review remains usable. */ }
+  }
+  async function previewPostWorkout() {
+    const request = postWorkoutRequest()
+    if (!request || postWorkoutBusy) return
+    setPostWorkoutBusy(true)
+    setPostWorkoutError(false)
+    try {
+      const result = await previewMobilePostWorkoutReview(session, request)
+      setPostWorkoutReview(result.review)
+      setPostWorkoutVersion(result.reviewVersion)
+    } catch { setPostWorkoutError(true) }
+    finally { setPostWorkoutBusy(false) }
+  }
+  async function resolvePostWorkout(resolution: "accepted" | "rejected" | "recorded") {
+    const request = postWorkoutRequest()
+    if (!request || !postWorkoutVersion || postWorkoutBusy) return
+    setPostWorkoutBusy(true)
+    setPostWorkoutError(false)
+    try {
+      const result = await resolveMobilePostWorkoutReview(session, { ...request, reviewVersion: postWorkoutVersion, resolution })
+      if (result.queued) {
+        setPostWorkoutPendingSync(true)
+        return
+      }
+      setPostWorkoutEvent(result.event)
+      await onProductRefresh("training_adaptation_recorded").catch(() => undefined)
+      await refreshAdaptationHistory()
+    } catch { setPostWorkoutError(true) }
+    finally { setPostWorkoutBusy(false) }
+  }
+  async function revertPostWorkout(event: TrainingAdaptationEvent) {
+    if (postWorkoutBusy) return
+    setPostWorkoutBusy(true)
+    setPostWorkoutError(false)
+    try {
+      const result = await revertMobileTrainingAdaptation(session, event.id)
+      if (result.queued) {
+        setPostWorkoutPendingSync(true)
+        return
+      }
+      setPostWorkoutEvent(result.event)
+      await onProductRefresh("training_adaptation_recorded").catch(() => undefined)
+      await refreshAdaptationHistory()
+    } catch { setPostWorkoutError(true) }
+    finally { setPostWorkoutBusy(false) }
+  }
+  function closePostWorkout() {
+    setPostWorkoutOpen(false)
+    onDone({ workout: currentRef.current, queued: false })
   }
   function setMetric(key: string, value: number) {
     setCurrent((currentValue) => {
@@ -2004,14 +2209,19 @@ function WorkoutSessionScreen({ session, workout, exerciseMedia, copy: c, locale
       return next
     })
   }
-  return <section className="screen session-screen">
+  const postWorkoutSummary = {
+    durationSeconds: current.elapsedSeconds || elapsed,
+    plannedSets: current.exercises.flatMap((exercise) => exercise.sets).length,
+    completedSets: current.exercises.flatMap((exercise) => exercise.sets).filter((set) => set.done).length,
+  }
+  return <><section className="screen session-screen">
     <p className="eyebrow"><ActivityTypeIcon type={current.activityType || "strength"} />{c.focusedSession}</p>
     <div className="session-heading"><div><h1>{localizedWorkoutName(current, locale)}</h1><p>{new Intl.DateTimeFormat(locale, { weekday: "long", hour: "2-digit", minute: "2-digit" }).format(new Date())}</p></div><strong>{formatTime(elapsed)}</strong></div>
     <div className="session-progress"><span style={{ width: `${current.progress}%` }} /></div>
-    {!cardio && current.exercises.length ? <div className="exercise-list editable">{current.exercises.map((exercise, exerciseIndex) => <article key={exercise.id}><div className="exercise-heading"><span>{exerciseIndex + 1}</span><h2>{localizedExerciseName(exercise, locale)}</h2></div>{mediaForExercise(exerciseMedia, exercise.name) && <ExerciseMediaGuide media={mediaForExercise(exerciseMedia, exercise.name)!} locale={locale} />}{exercise.sets.map((set, setIndex) => <div key={set.id} className={`set-row ${set.done ? "done" : ""}`}><span>{setIndex + 1}</span><label><small>{c.weight}</small><input type="number" value={set.weight} onChange={(event) => updateSet(exerciseIndex, setIndex, { weight: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))} /></label><label><small>{c.reps}</small><input type="number" value={set.reps} onChange={(event) => updateSet(exerciseIndex, setIndex, { reps: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))} /></label><label><small>{c.rpe}</small><select value={set.rpe} onChange={(event) => updateSet(exerciseIndex, setIndex, { rpe: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))}>{[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((value) => <option key={value}>{value}</option>)}</select></label><button disabled={writeBusy} onClick={() => void toggleSet(exerciseIndex, setIndex)}>{set.done ? <Check /> : <Dumbbell />}</button></div>)}<button className="quiet-action" disabled={writeBusy} onClick={() => void addSet(exerciseIndex)}><Plus />{c.addSet}</button></article>)}</div> : <div className="cardio-live editor"><Timer /><strong>{Math.round(elapsed / 60)}</strong><span>{c.minutes}</span><div className="cardio-grid"><label><span>{c.distance}</span><input type="number" step="0.1" value={Number(current.metrics?.distanceKm || 0)} onChange={(event) => setMetric("distanceKm", Number(event.target.value))} /></label><label><span>{c.avgHeartRate}</span><input type="number" value={Number(current.metrics?.averageHeartRate || 0)} onChange={(event) => setMetric("averageHeartRate", Number(event.target.value))} /></label><label><span>{c.caloriesActive}</span><input type="number" value={Number(current.metrics?.calories || 0)} onChange={(event) => setMetric("calories", Number(event.target.value))} /></label><label><span>{c.rpe}</span><input type="range" min="1" max="10" value={Number(current.metrics?.perceivedExertion || 6)} onChange={(event) => setMetric("perceivedExertion", Number(event.target.value))} /></label></div></div>}
+    {!cardio && current.exercises.length ? <div className="exercise-list editable">{current.exercises.map((exercise, exerciseIndex) => <article key={exercise.id}><div className="exercise-heading"><span>{exerciseIndex + 1}</span><h2>{localizedExerciseName(exercise, locale)}</h2></div>{mediaForExercise(exerciseMedia, exercise.name) && <ExerciseMediaGuide media={mediaForExercise(exerciseMedia, exercise.name)!} locale={locale} />}{exercise.sets.map((set, setIndex) => <div key={set.id} className={`set-row ${set.done ? "done" : ""}`}><span>{setIndex + 1}</span><label><small>{c.weight}</small><input type="number" value={set.weight} onChange={(event) => updateSet(exerciseIndex, setIndex, { weight: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))} /></label><label><small>{c.reps}</small><input type="number" value={set.reps} onChange={(event) => updateSet(exerciseIndex, setIndex, { reps: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))} /></label><label><small>{c.rpe}</small><select value={set.rpe} onChange={(event) => updateSet(exerciseIndex, setIndex, { rpe: Number(event.target.value) })} onBlur={() => void persist(currentRef.current, false).catch(() => setSaveError(c.loadError))}>{[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((value) => <option key={value}>{value}</option>)}</select></label><button aria-label={`${set.done ? c.reopenSet : c.completeSet} ${setIndex + 1}: ${localizedExerciseName(exercise, locale)}`} disabled={writeBusy} onClick={() => void toggleSet(exerciseIndex, setIndex)}>{set.done ? <Check aria-hidden="true" /> : <Dumbbell aria-hidden="true" />}</button></div>)}<button className="quiet-action" disabled={writeBusy} onClick={() => void addSet(exerciseIndex)}><Plus />{c.addSet}</button></article>)}</div> : <div className="cardio-live editor"><Timer /><strong>{Math.round(elapsed / 60)}</strong><span>{c.minutes}</span><div className="cardio-grid"><label><span>{c.distance}</span><input type="number" step="0.1" value={Number(current.metrics?.distanceKm || 0)} onChange={(event) => setMetric("distanceKm", Number(event.target.value))} /></label><label><span>{c.avgHeartRate}</span><input type="number" value={Number(current.metrics?.averageHeartRate || 0)} onChange={(event) => setMetric("averageHeartRate", Number(event.target.value))} /></label><label><span>{c.caloriesActive}</span><input type="number" value={Number(current.metrics?.calories || 0)} onChange={(event) => setMetric("calories", Number(event.target.value))} /></label><label><span>{c.rpe}</span><input type="range" min="1" max="10" value={Number(current.metrics?.perceivedExertion || 6)} onChange={(event) => setMetric("perceivedExertion", Number(event.target.value))} /></label></div></div>}
     {saveError && <p className="error" role="alert">{saveError}</p>}
     <div className="session-actions"><button className="secondary" disabled={writeBusy} aria-busy={writeBusy || undefined} onClick={() => void pauseResume()}>{current.status === "paused" ? <Play /> : <Pause />}{current.status === "paused" ? c.continue : c.pause}</button><button className="primary" disabled={writeBusy} aria-busy={writeBusy || undefined} onClick={() => void finish()}><Check />{c.finish}</button></div>
-  </section>
+  </section>{postWorkoutOpen && <FullscreenFlow open title={localizedWorkoutName(current, locale)} closeLabel={c.cancel} onClose={closePostWorkout} className="native-post-workout-flow"><Suspense fallback={<div className="native-post-workout-loading" role="status">{c.loading}</div>}><LazyPostWorkoutReviewFlow locale={locale} summary={postWorkoutSummary} feedback={postWorkoutFeedback} review={postWorkoutReview} reviewVersion={postWorkoutVersion} history={postWorkoutHistory} busy={postWorkoutBusy} error={postWorkoutError} pendingSync={postWorkoutPendingSync} resolvedEvent={postWorkoutEvent} onFeedback={setPostWorkoutFeedback} onReview={() => void previewPostWorkout()} onResolve={(resolution) => void resolvePostWorkout(resolution)} onSkip={closePostWorkout} onRetry={() => void previewPostWorkout()} onRevert={(event) => void revertPostWorkout(event)} /></Suspense></FullscreenFlow>}</>
 }
 function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, onPremium }: { session: Session; data: MobileData | null; copy: Copy; locale: Locale; onNavigate: (route: string) => void; onRefresh: () => void; onPremium: () => void }) {
   const coachUi = coachCopy(locale)

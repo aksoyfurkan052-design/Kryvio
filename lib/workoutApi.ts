@@ -3,8 +3,10 @@ import type { AuthenticatedRequest } from "@/lib/serverAuth"
 import { runLiveReplan } from "@/lib/liveReplan"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 import type { ActivityMetrics, ActivityType, Exercise, ExerciseSet, WorkoutSession, WorkoutSessionStatus, WorkoutTemplate } from "@/lib/types"
-import { assessRecoverySafety, dayKeyAt, filterExercisesForBodyConcerns } from "@kryvio/core"
+import { TRAINING_ADAPTATION_EVENT_SCHEMA_VERSION, assessRecoverySafety, dayKeyAt, filterExercisesForBodyConcerns } from "@kryvio/core"
+import type { AdaptiveTrainingPlan, AdaptiveTrainingSession, TrainingAdaptationSnapshot, TrainingEnvironment } from "@kryvio/core"
 import { safetyInputFromRow } from "@/lib/recoverySafety"
+import { adaptiveTrainingPlanFromSnapshot } from "@/lib/adaptiveTrainingServer"
 
 const activityTypeSchema = z.enum(["strength", "run", "ride", "mobility", "cardio"])
 const workoutTypeSchema = z.enum(["Push", "Pull", "Legs", "Full Body", "Upper", "Lower", "Cardio", "Mobility"])
@@ -43,12 +45,19 @@ export const sessionStartSchema = z.object({
   adjusted: z.boolean().default(false),
 })
 
+export const adaptiveTrainingSessionStartSchema = z.object({
+  planId: z.string().trim().min(8).max(180),
+  sessionId: z.string().trim().min(4).max(140),
+})
+
 export const sessionUpdateSchema = z.object({
   status: statusSchema.optional(),
   progress: z.number().min(0).max(100).optional(),
   exercises: z.array(exerciseSchema).max(60).optional(),
   elapsedSeconds: z.number().int().min(0).max(86400).optional(),
   metrics: z.record(z.string(), z.unknown()).optional(),
+  techniqueFeedback: z.enum(["controlled", "uncertain", "compromised"]).nullable().optional(),
+  movementConcern: z.boolean().optional(),
   mutationCreatedAt: z.string().datetime().optional(),
   pausedAt: z.string().datetime().nullable().optional(),
   endedAt: z.string().datetime().nullable().optional(),
@@ -245,6 +254,160 @@ export async function startSessionFromTemplate(context: AuthenticatedRequest, in
   return { workout: rowToWorkout(insert.data) }
 }
 
+export function adaptiveTrainingSessionToTemplate(input: {
+  userId: string
+  plan: AdaptiveTrainingPlan
+  session: AdaptiveTrainingSession
+}): WorkoutTemplate {
+  const now = input.plan.generatedAt
+  const cardio = input.session.cardio
+  const activityType: ActivityType = cardio?.mode === "run" ? "run" : cardio?.mode === "ride" ? "ride" : cardio ? "cardio" : "strength"
+  return {
+    id: `adaptive-${input.userId}-${input.plan.version}-${input.session.id}`,
+    name: `kryvio.adaptive.${input.session.nameKey}`,
+    activityType,
+    type: cardio ? "Cardio" : workoutTypeForAdaptiveSession(input.session),
+    durationMin: input.session.estimatedDurationMin,
+    exercises: input.session.exercises.map((exercise) => ({
+      id: `adaptive-${input.plan.version}-${exercise.id}`,
+      name: `kryvio.exercise.${exercise.exerciseKey}`,
+      muscle: exercise.primaryMuscle,
+      equipment: exercise.equipment,
+      prKg: 0,
+      sets: Array.from({ length: exercise.sets }, (_, setIndex) => ({
+        id: `adaptive-${input.plan.version}-${exercise.id}-set-${setIndex + 1}`,
+        weight: 0,
+        reps: exercise.repRange.minimum,
+        rpe: Math.max(6, Math.min(10, 10 - exercise.rirTarget)),
+        done: false,
+      })),
+    })),
+    favorite: false,
+    source: "kryvio",
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+type StoredTrainingAdaptation = {
+  id: string
+  canonical_event_type: string
+  canonical_status: string
+  applied_after_snapshot: unknown
+  parent_event_id: string | null
+  created_at: string
+}
+
+export function applyStoredTrainingAdaptations(
+  template: WorkoutTemplate,
+  planVersion: number,
+  rows: StoredTrainingAdaptation[],
+): WorkoutTemplate {
+  const revertedParents = new Set(rows
+    .filter((row) => row.canonical_event_type === "adaptation_reverted" && row.canonical_status === "reverted" && row.parent_event_id)
+    .map((row) => row.parent_event_id as string))
+  const latestByTarget = new Map<string, TrainingAdaptationSnapshot>()
+  for (const row of [...rows].sort((left, right) => left.created_at.localeCompare(right.created_at))) {
+    if (row.canonical_status !== "applied" || revertedParents.has(row.id)) continue
+    if (row.canonical_event_type !== "session_volume_reduced" && row.canonical_event_type !== "session_volume_restored" && row.canonical_event_type !== "load_progression_applied") continue
+    const snapshot = trainingAdaptationSnapshot(row.applied_after_snapshot)
+    if (!snapshot || !snapshot.exerciseId || snapshot.sessionId.length < 4) continue
+    latestByTarget.set(`${snapshot.exerciseId}:${snapshot.field}`, snapshot)
+  }
+  if (!latestByTarget.size) return template
+
+  return {
+    ...template,
+    exercises: template.exercises.map((exercise) => {
+      const baseExerciseId = exercise.id.replace(`adaptive-${planVersion}-`, "")
+      const setsSnapshot = latestByTarget.get(`${baseExerciseId}:working_sets`)
+      const loadSnapshot = latestByTarget.get(`${baseExerciseId}:load_kg`)
+      let sets = exercise.sets.map((set) => ({ ...set }))
+      if (setsSnapshot && typeof setsSnapshot.value === "number" && Number.isInteger(setsSnapshot.value) && setsSnapshot.value >= 1 && setsSnapshot.value <= 20) {
+        const target = setsSnapshot.value
+        if (target < sets.length) sets = sets.slice(0, target)
+        else if (target > sets.length && sets.length) {
+          const seed = sets.at(-1)!
+          sets = [...sets, ...Array.from({ length: target - sets.length }, (_, index) => ({ ...seed, id: `${exercise.id}-adapted-set-${sets.length + index + 1}`, done: false }))]
+        }
+      }
+      if (loadSnapshot && typeof loadSnapshot.value === "number" && Number.isFinite(loadSnapshot.value) && loadSnapshot.value > 0 && loadSnapshot.value <= 1000) {
+        sets = sets.map((set) => ({ ...set, weight: loadSnapshot.value as number }))
+      }
+      return { ...exercise, sets }
+    }),
+  }
+}
+
+export async function startSessionFromAdaptivePlan(
+  context: AuthenticatedRequest,
+  input: z.infer<typeof adaptiveTrainingSessionStartSchema>,
+  requestId: string,
+  environment: TrainingEnvironment,
+) {
+  const admin = getSupabaseAdmin()
+  if (!admin) return { error: "service_unavailable" as const, status: 503 }
+  const planResult = await admin
+    .from("training_plan_versions")
+    .select("id,output_snapshot")
+    .eq("user_id", context.user.id)
+    .eq("environment_key", environment)
+    .eq("status", "active")
+    .maybeSingle()
+  if (planResult.error) return { error: "adaptive_training_unavailable" as const, status: 503 }
+  if (!planResult.data) return { error: "adaptive_training_plan_not_found" as const, status: 404 }
+
+  let plan: AdaptiveTrainingPlan
+  try { plan = adaptiveTrainingPlanFromSnapshot(planResult.data.output_snapshot) }
+  catch { return { error: "adaptive_training_contract_invalid" as const, status: 503 } }
+  if (plan.id !== input.planId) return { error: "adaptive_training_plan_stale" as const, status: 409 }
+  const session = plan.sessions.find((item) => item.id === input.sessionId)
+  if (!session) return { error: "adaptive_training_session_not_found" as const, status: 404 }
+
+  const baseTemplate = adaptiveTrainingSessionToTemplate({ userId: context.user.id, plan, session })
+  const adaptationResult = await admin
+    .from("training_adaptation_events")
+    .select("id,canonical_event_type,canonical_status,applied_after_snapshot,parent_event_id,created_at")
+    .eq("user_id", context.user.id)
+    .eq("environment_key", environment)
+    .eq("training_plan_id", planResult.data.id)
+    .eq("plan_version", plan.version)
+    .eq("session_id", session.id)
+    .eq("schema_version", TRAINING_ADAPTATION_EVENT_SCHEMA_VERSION)
+    .in("canonical_status", ["applied", "reverted"])
+    .order("created_at", { ascending: true })
+  if (adaptationResult.error && !isMissingTrainingAdaptationRuntime(adaptationResult.error)) {
+    return { error: "adaptive_training_adaptation_failed" as const, status: 503 }
+  }
+  const template = applyStoredTrainingAdaptations(baseTemplate, plan.version, (adaptationResult.data ?? []) as StoredTrainingAdaptation[])
+  const templateResult = await context.supabase
+    .from("workout_templates")
+    .upsert(templateToRow(context.user.id, template))
+    .select("id")
+    .single()
+  if (templateResult.error) return { error: "adaptive_training_template_failed" as const, status: 500 }
+  // Adaptive sessions always pass through the canonical server-side recovery and
+  // safety snapshot. A ready or missing state is a no-op; reduced recovery only
+  // changes this workout instance and never rewrites the stored plan.
+  return startSessionFromTemplate(context, { templateId: template.id, recoverySnapshot: {}, adjusted: true }, requestId)
+}
+
+function trainingAdaptationSnapshot(value: unknown): TrainingAdaptationSnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null
+  const snapshot = value as Partial<TrainingAdaptationSnapshot>
+  if (typeof snapshot.sessionId !== "string" || (typeof snapshot.exerciseId !== "string" && snapshot.exerciseId !== null)) return null
+  if (!["working_sets", "load_kg", "exercise", "rest_seconds", "duration_minutes", "review"].includes(String(snapshot.field))) return null
+  if (typeof snapshot.value !== "number" && typeof snapshot.value !== "string" && snapshot.value !== null) return null
+  if (typeof snapshot.totalSessionSets !== "number" && snapshot.totalSessionSets !== null) return null
+  return snapshot as TrainingAdaptationSnapshot
+}
+
+function isMissingTrainingAdaptationRuntime(error: unknown) {
+  const code = String((error as { code?: unknown } | null)?.code ?? "")
+  const message = String((error as { message?: unknown } | null)?.message ?? "")
+  return code === "42703" || code === "42P01" || /canonical_event_type|training_adaptation_events/i.test(message) && /does not exist|schema cache/i.test(message)
+}
+
 export async function updateWorkoutSession(context: AuthenticatedRequest, id: string, input: z.infer<typeof sessionUpdateSchema>, requestId?: string) {
   return updateWorkoutSessionAttempt(context, id, input, requestId, 0)
 }
@@ -284,6 +447,8 @@ async function updateWorkoutSessionAttempt(context: AuthenticatedRequest, id: st
     ...recordValue(currentResult.data.metrics),
     ...(input.metrics ? normalizeMetrics(input.metrics, input.elapsedSeconds) : {}),
     ...(input.elapsedSeconds !== undefined ? { durationSeconds: input.elapsedSeconds } : {}),
+    ...(input.techniqueFeedback !== undefined ? { _kryvioTechniqueFeedback: input.techniqueFeedback } : {}),
+    ...(input.movementConcern !== undefined ? { _kryvioMovementConcern: input.movementConcern } : {}),
     _kryvioMutationId: mutationId,
     _kryvioMutationAt: input.mutationCreatedAt ?? now,
   }
@@ -379,4 +544,12 @@ function normalizeWorkoutType(value: unknown, activityType?: unknown): WorkoutTe
 function normalizeStatus(value: unknown, completed?: unknown): WorkoutSessionStatus {
   if (value === "planned" || value === "active" || value === "paused" || value === "completed" || value === "canceled") return value
   return completed ? "completed" : "planned"
+}
+
+function workoutTypeForAdaptiveSession(session: AdaptiveTrainingSession): WorkoutTemplate["type"] {
+  if (session.nameKey === "push") return "Push"
+  if (session.nameKey === "pull") return "Pull"
+  if (session.nameKey === "legs" || session.nameKey.startsWith("lower")) return "Legs"
+  if (session.nameKey.startsWith("upper")) return "Upper"
+  return "Full Body"
 }

@@ -1,5 +1,5 @@
 import type { Session } from "@supabase/supabase-js"
-import { buildAnalyticsPayload, buildProductTruth, createAiQuotaSnapshot, createDayContext, createFoodReviewDraft, createNutritionToday, createNutritionTodayV4, dayKeyAt, deniedAccess, KryvioApiError, mealConfirmationItems, MobileBootstrapError, normalizeAiQuotaSnapshot, normalizeProductCapabilities, resolveProductCapabilities, runtimeTimeZone, unavailableBillingCatalog, type AnalyticsPayload, type AnalyticsRange, type BillingPurchaseResult, type BodyConcern, type BodyWeightEntry, type BootstrapPayload, type BootstrapPayloadV7, type DailyLoopEvent, type DashboardViewModel, type EnergyExpenditureState, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalGateState, type MealLogResult, type NutritionTodayV4, type OnboardingCalibrationSnapshot, type OnboardingCompletion, type OnboardingDraft, type ProductiveCoachActionResult, type ProductTruthSnapshot, type SupplementLogStatus, type SupplementRoutine, type SupplementToday, type UrgentRecoverySignal } from "@kryvio/core"
+import { buildAnalyticsPayload, buildProductTruth, createAiQuotaSnapshot, createDayContext, createFoodReviewDraft, createNutritionToday, createNutritionTodayV4, dayKeyAt, deniedAccess, KryvioApiError, mealConfirmationItems, MobileBootstrapError, normalizeAiQuotaSnapshot, normalizeProductCapabilities, resolveProductCapabilities, runtimeTimeZone, unavailableBillingCatalog, type AdaptiveTrainingPlan, type AnalyticsPayload, type AnalyticsRange, type BillingPurchaseResult, type BodyCompositionMeasurement, type BodyCompositionSource, type BodyConcern, type BodyWeightEntry, type BootstrapPayload, type BootstrapPayloadV7, type DailyLoopEvent, type DashboardViewModel, type EnergyExpenditureState, type FoodReviewDraft, type FoodScanResultV2, type FoodScanResultV3, type HealthSignalState, type LegalGateState, type MealLogResult, type NutritionTodayV4, type OnboardingCalibrationSnapshot, type OnboardingCompletion, type OnboardingDraft, type PostWorkoutFeedback, type PostWorkoutReview, type ProductiveCoachActionResult, type ProductTruthSnapshot, type SupplementLogStatus, type SupplementRoutine, type SupplementToday, type TrainingAdaptationEvent, type TrainingProfile, type TrainingSetupReceipt, type UrgentRecoverySignal } from "@kryvio/core"
 import type { FoodSearchResult, MealCoachReview, MealType, WorkoutSession, WorkoutTemplate } from "../../lib/types"
 import { orderedWorkoutMutationTimestamp } from "../../lib/training"
 import { persistOrQueue } from "./offline"
@@ -70,6 +70,12 @@ export type MobileData = {
   truth: ProductTruthSnapshot
 }
 
+export type MobileBodyCompositionResponse = {
+  snapshot: NonNullable<ProductTruthSnapshot["bodyComposition"]>
+  measurements: BodyCompositionMeasurement[]
+  schemaAvailable: boolean
+}
+
 export type MobilePersonalizationValue =
   | { kind: "boolean"; value: boolean }
   | { kind: "number"; value: number; unit?: string | null }
@@ -88,6 +94,20 @@ export type MobilePersonalizationOverview = {
   lastSnapshotAt: string | null
   canReset: boolean
   globalLearningEnabled: false
+}
+
+export type MobileTrainingSetupPayload = Pick<TrainingProfile,
+  "primaryGoal" | "secondaryGoal" | "preferredStyle" | "sessionsPerWeek" | "flexibleSchedule" | "preferredDays" |
+  "sessionDurationMin" | "equipment" | "experience" | "musclePriorities" | "movementPreferences" | "movementExclusions" |
+  "constraints" | "recoveryTolerance" | "volumePreference" | "progressionPreference" | "source"
+>
+
+export type MobileTrainingSystemResponse = {
+  profile: TrainingProfile | null
+  activePlan: AdaptiveTrainingPlan | null
+  receipt: TrainingSetupReceipt | null
+  planHistory: Array<{ id: string; planVersion: number; status: string; createdAt: string }>
+  schemaAvailable: boolean
 }
 
 export async function loadMobileData(session: Session): Promise<MobileData> {
@@ -393,6 +413,75 @@ export async function startWorkout(session: Session, template: WorkoutTemplate) 
   return rowToWorkout(payload.workout)
 }
 
+export async function loadMobileBodyComposition(session: Session) {
+  return apiJson<MobileBodyCompositionResponse>(`${apiBase()}/api/body-composition`, {
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform() }),
+  })
+}
+
+export async function saveMobileBodyComposition(session: Session, input: { bodyFatPercent: number; measuredAt: string; source: BodyCompositionSource; deviceProvider: string | null; note: string | null }) {
+  return apiJson<{ measurement: BodyCompositionMeasurement; replayed: boolean; targetChanged: false }>(`${apiBase()}/api/body-composition`, {
+    method: "POST",
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform(), "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }),
+    body: JSON.stringify(input),
+  })
+}
+
+export async function removeMobileBodyComposition(session: Session, measurementId: string) {
+  return apiJson<{ removed: true }>(`${apiBase()}/api/body-composition/${encodeURIComponent(measurementId)}`, {
+    method: "DELETE",
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform(), "Idempotency-Key": crypto.randomUUID() }),
+  })
+}
+
+export async function loadMobileTrainingSystem(session: Session) {
+  return apiJson<MobileTrainingSystemResponse>(`${apiBase()}/api/training/setup`, {
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform() }),
+  })
+}
+
+export async function previewMobileTrainingSetup(session: Session, input: MobileTrainingSetupPayload) {
+  const payload = await apiJson<{ profile: TrainingProfile; preview: AdaptiveTrainingPlan; persisted: false }>(`${apiBase()}/api/training/setup/preview`, {
+    method: "POST",
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform(), "Content-Type": "application/json" }),
+    body: JSON.stringify(input),
+  })
+  return payload.preview
+}
+
+export async function completeMobileTrainingSetup(session: Session, input: MobileTrainingSetupPayload) {
+  return apiJson<MobileTrainingSystemResponse & { replayed: boolean; targetChanged: false }>(`${apiBase()}/api/training/setup`, {
+    method: "POST",
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform(), "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }),
+    body: JSON.stringify(input),
+  })
+}
+
+export async function saveMobileTrainingSetupDraft(session: Session, input: { answers: MobileTrainingSetupPayload; step: 0 | 1 | 2; phase: "questions" | "preview" }) {
+  return apiJson<{ saved: true; replayed: boolean; updatedAt: string }>(`${apiBase()}/api/training/setup/draft`, {
+    method: "PUT",
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform(), "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }),
+    body: JSON.stringify(input),
+  })
+}
+
+export async function skipMobileTrainingSetup(session: Session) {
+  return apiJson<{ skipped: true; replayed: boolean; skippedAt: string }>(`${apiBase()}/api/training/setup/skip`, {
+    method: "POST",
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform(), "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }),
+    body: "{}",
+  })
+}
+
+export async function startAdaptiveWorkout(session: Session, planId: string, adaptiveSessionId: string) {
+  const payload = await apiJson<{ workout: unknown; replayed: boolean }>(`${apiBase()}/api/training/sessions/start`, {
+    method: "POST",
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform(), "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }),
+    body: JSON.stringify({ planId, sessionId: adaptiveSessionId }),
+  })
+  return rowToWorkout(payload.workout)
+}
+
 export async function updateWorkout(session: Session, workout: WorkoutSession) {
   const timezone = runtimeTimeZone()
   const idempotencyKey = crypto.randomUUID()
@@ -413,6 +502,59 @@ export async function updateWorkout(session: Session, workout: WorkoutSession) {
   if (result.queued) return { queued: true as const }
   const payload = result.value as { workout?: unknown }
   return { queued: false as const, workout: payload?.workout ? rowToWorkout(payload.workout) : workout }
+}
+
+export type MobilePostWorkoutReviewRequest = {
+  workoutId: string
+  planId: string
+  planVersion: number
+  sessionId: string
+  feedback: PostWorkoutFeedback
+}
+
+export async function previewMobilePostWorkoutReview(session: Session, request: MobilePostWorkoutReviewRequest) {
+  return apiJson<{ review: PostWorkoutReview; reviewVersion: string }>(`${apiBase()}/api/training/post-workout`, {
+    method: "POST",
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform(), "Content-Type": "application/json" }),
+    body: JSON.stringify(request),
+  }, 15_000)
+}
+
+export async function resolveMobilePostWorkoutReview(session: Session, request: MobilePostWorkoutReviewRequest & { reviewVersion: string; resolution: "accepted" | "rejected" | "recorded" }, requestId: string = crypto.randomUUID()) {
+  const result = await persistOrQueue({
+    id: `training-adaptation:${request.workoutId}:${request.reviewVersion}`,
+    operationType: "training_adaptation_resolve",
+    payload: { body: request, idempotencyKey: requestId },
+    idempotencyKey: requestId,
+  }, session)
+  if (result.queued) return { queued: true as const, event: null }
+  const payload = result.value as { event?: TrainingAdaptationEvent }
+  if (!payload.event) throw new Error("training_adaptation_resolution_failed")
+  return { queued: false as const, event: payload.event }
+}
+
+export async function loadMobileTrainingAdaptations(session: Session, query: { planVersion?: number; sessionId?: string } = {}) {
+  const parameters = new URLSearchParams()
+  if (query.planVersion !== undefined) parameters.set("planVersion", String(query.planVersion))
+  if (query.sessionId) parameters.set("sessionId", query.sessionId)
+  const suffix = parameters.size ? `?${parameters}` : ""
+  const payload = await apiJson<{ events: TrainingAdaptationEvent[] }>(`${apiBase()}/api/training/adaptations${suffix}`, {
+    headers: nativeDayHeaders(session, { "X-Kryvio-Platform": apiPlatform() }),
+  }, 10_000)
+  return payload.events
+}
+
+export async function revertMobileTrainingAdaptation(session: Session, eventId: string, requestId: string = crypto.randomUUID()) {
+  const result = await persistOrQueue({
+    id: `training-adaptation-revert:${eventId}`,
+    operationType: "training_adaptation_revert",
+    payload: { eventId, idempotencyKey: requestId },
+    idempotencyKey: requestId,
+  }, session)
+  if (result.queued) return { queued: true as const, event: null }
+  const payload = result.value as { event?: TrainingAdaptationEvent }
+  if (!payload.event) throw new Error("training_adaptation_revert_failed")
+  return { queued: false as const, event: payload.event }
 }
 
 export async function createWorkoutTemplate(session: Session, template: Omit<WorkoutTemplate, "id" | "createdAt" | "updatedAt" | "source">) {

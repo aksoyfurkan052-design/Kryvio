@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { StoragePort } from "@kryvio/core"
 import { accountLastSyncKey, clearMobileAccountPreferences } from "./accountCleanup"
 import { mobileTodayCacheKey } from "./bootstrapCache"
+import { mobileTrainingSetupDraftKey } from "./trainingSetupDraftStorage"
 
 function stores() {
   const secure = new Map<string, string>()
@@ -22,6 +23,7 @@ describe("clearMobileAccountPreferences", () => {
     const { secure, browser, storage, browserStorage } = stores()
     secure.set(accountLastSyncKey(scope), "2026-07-19T08:00:00.000Z")
     secure.set(mobileTodayCacheKey(scope), "private cached product truth")
+    secure.set(mobileTrainingSetupDraftKey(scope), "private training setup")
     secure.set("kryvio:onboarding:v40:user-a", "private draft")
     secure.set("kryvio-auth-transaction", "nonce")
     secure.set("kryvio-locale", "en")
@@ -33,6 +35,7 @@ describe("clearMobileAccountPreferences", () => {
 
     expect(secure.has(accountLastSyncKey(scope))).toBe(false)
     expect(secure.has(mobileTodayCacheKey(scope))).toBe(false)
+    expect(secure.has(mobileTrainingSetupDraftKey(scope))).toBe(false)
     expect(secure.has("kryvio:onboarding:v40:user-a")).toBe(false)
     expect(secure.has("kryvio-auth-transaction")).toBe(false)
     expect(secure.get("kryvio-locale")).toBe("en")
