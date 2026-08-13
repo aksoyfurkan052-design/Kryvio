@@ -280,7 +280,7 @@ export async function GET(request: Request) {
     devices: deviceRows,
     coachProposals: coachProposals.data ?? [],
     weeklyReview: buildWeeklyReview(mealHistory.data ?? [], workoutRows, checkInRows, dateKey, context.timeZone),
-    betaReview: { eligible: betaDay >= 14 && !betaReviewCompleted, day: betaDay, completed: betaReviewCompleted },
+    betaReview: { eligible: betaAccess.source !== "public" && betaDay >= 14 && !betaReviewCompleted, day: betaDay, completed: betaReviewCompleted },
     starter,
     legal,
     dashboard,

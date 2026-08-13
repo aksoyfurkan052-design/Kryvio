@@ -6,6 +6,7 @@ import type { Entitlement, PlanTier } from "@/lib/types"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 import { requestTimeZone } from "@/lib/requestDayContext"
 import { resolveSubscriptionAccess } from "@/lib/billing/subscriptionAccess"
+import { accessForMissingInvite } from "@/lib/beta"
 
 export type AuthenticatedRequest = {
   user: User
@@ -57,7 +58,8 @@ export async function getBetaAccess(context: AuthenticatedRequest): Promise<Beta
     .select("id,status,plan,expires_at,accepted_at,accepted_by")
     .eq("email_normalized", email)
     .maybeSingle()
-  if (error || !invite) return deniedAccess()
+  if (error) return deniedAccess()
+  if (!invite) return accessForMissingInvite(process.env.KRYVIO_RELEASE_MODE)
 
   const expired = invite.expires_at && Date.parse(String(invite.expires_at)) <= Date.now()
   if (expired || invite.status === "revoked") {
@@ -94,7 +96,7 @@ export async function sessionAal(context: AuthenticatedRequest) {
 
 export async function getEntitlement(context: AuthenticatedRequest, betaAccess?: BetaAccess): Promise<Entitlement> {
   const access = betaAccess ?? await getBetaAccess(context)
-  if (access.granted) {
+  if (access.granted && access.source !== "public") {
     const plan: PlanTier = access.plan === "pro" ? "pro" : "ultra"
     const capabilities = resolveProductCapabilities({ plan })
     return {

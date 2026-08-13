@@ -23,7 +23,6 @@ import {
   workoutFinishedEvent,
 } from "@/lib/intelligenceCanonicalEventsServer"
 import { canonicalHash } from "@/lib/intelligenceCanonicalHash"
-import { resolveIntelligenceV1Runtime } from "@/lib/intelligenceRuntime"
 
 export { canonicalHash } from "@/lib/intelligenceCanonicalHash"
 export { INTELLIGENCE_V1_RUNTIME_FLAG, resolveIntelligenceV1Runtime } from "@/lib/intelligenceRuntime"

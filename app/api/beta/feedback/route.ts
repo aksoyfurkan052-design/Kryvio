@@ -2,6 +2,8 @@ import { nativeJson, nativePreflight } from "@/lib/nativeCors"
 import { betaFeedbackSchema } from "@/lib/beta"
 import { authenticateRequest, getBetaAccess } from "@/lib/serverAuth"
 import { validateApiRequest } from "@/lib/apiSecurity"
+import { consumeRouteQuota } from "@/lib/rateLimit"
+import { ImageUploadError, sanitizeImageBytes } from "@/lib/imageUpload"
 
 const imageTypes = new Set(["image/png", "image/jpeg", "image/webp"])
 
@@ -14,6 +16,8 @@ export async function POST(request: Request) {
 
   const betaAccess = await getBetaAccess(context)
   if (!betaAccess.granted) return nativeJson(request, { error: "beta_access_required", traceId }, { status: 403 })
+  const quota = await consumeRouteQuota({ userId: context.user.id, bucket: "beta_feedback", requestId: guard.context.requestId, limit: 10, windowSeconds: 3_600 })
+  if (!quota.allowed) return nativeJson(request, { error: quota.unavailable ? "rate_limit_unavailable" : "rate_limit_exceeded", traceId }, { status: quota.unavailable ? 503 : 429, headers: { "Retry-After": String(Math.max(1, quota.retryAfter)) } })
 
   const form = await request.formData().catch(() => null)
   if (!form) return nativeJson(request, { error: "invalid_form", traceId }, { status: 400 })
@@ -36,11 +40,16 @@ export async function POST(request: Request) {
     if (screenshot.size > 3 * 1024 * 1024 || !imageTypes.has(screenshot.type)) {
       return nativeJson(request, { error: "invalid_screenshot", traceId }, { status: 400 })
     }
-    const extension = screenshot.type === "image/png" ? "png" : screenshot.type === "image/webp" ? "webp" : "jpg"
-    screenshotPath = `${context.user.id}/${id}.${extension}`
     const bytes = new Uint8Array(await screenshot.arrayBuffer())
     if (!validImageSignature(bytes, screenshot.type)) return nativeJson(request, { error: "invalid_screenshot", traceId }, { status: 400 })
-    const { error } = await context.supabase.storage.from("beta-feedback").upload(screenshotPath, bytes, { contentType: screenshot.type, upsert: false })
+    let sanitized: Buffer
+    try { sanitized = await sanitizeImageBytes(bytes, { maxPixels: 12_000_000, maxDimension: 2000, quality: 84 }) }
+    catch (error) {
+      const status = error instanceof ImageUploadError ? error.status : 400
+      return nativeJson(request, { error: "invalid_screenshot", traceId }, { status })
+    }
+    screenshotPath = `${context.user.id}/${id}.jpg`
+    const { error } = await context.supabase.storage.from("beta-feedback").upload(screenshotPath, sanitized, { contentType: "image/jpeg", upsert: false })
     if (error) return nativeJson(request, { error: "screenshot_upload_failed", traceId }, { status: 500 })
   }
 

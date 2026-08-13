@@ -47,8 +47,6 @@ const safeAppRoutes = new Set([
   "/profile",
   "/premium",
   "/settings",
-  "/developer",
-  "/launch",
 ])
 
 export function sanitizeNextPath(value?: string | null): string | null {

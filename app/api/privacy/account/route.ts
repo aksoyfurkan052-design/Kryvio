@@ -5,6 +5,7 @@ import { authenticateRequest } from "@/lib/serverAuth"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 import { removePrivateFeedbackFiles } from "@/lib/privacyData"
 import { hasRecentAuthentication } from "@/lib/accountDeletion"
+import { consumeRouteQuota } from "@/lib/rateLimit"
 
 const deleteSchema = z.object({ confirmation: z.literal("DELETE KRYVIO") }).strict()
 
@@ -14,6 +15,8 @@ export async function DELETE(request: Request) {
   const auth = await authenticateRequest(request)
   if (!auth) return nativeJson(request, { error: "unauthorized" }, { status: 401 })
   if (!hasRecentAuthentication(auth.user.last_sign_in_at)) return nativeJson(request, { error: "reauthentication_required" }, { status: 409 })
+  const quota = await consumeRouteQuota({ userId: auth.user.id, bucket: "account_delete", requestId: guard.context.requestId, limit: 5, windowSeconds: 3_600 })
+  if (!quota.allowed) return nativeJson(request, { error: quota.unavailable ? "rate_limit_unavailable" : "rate_limit_exceeded" }, { status: quota.unavailable ? 503 : 429, headers: { "Retry-After": String(Math.max(1, quota.retryAfter)) } })
   const parsed = deleteSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return nativeJson(request, { error: "account_delete_confirmation_required" }, { status: 400 })
   const admin = getSupabaseAdmin()

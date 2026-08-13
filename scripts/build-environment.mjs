@@ -39,6 +39,16 @@ export function validateBuildEnvironment(targetInput, env = process.env, options
   const expectedRef = required(env, "KRYVIO_EXPECTED_SUPABASE_PROJECT_REF")
   const configuredRef = supabaseProjectRef(required(env, "NEXT_PUBLIC_SUPABASE_URL"))
   if (configuredRef !== expectedRef) throw new BuildEnvironmentError("supabase_project_ref_mismatch")
+  const publishableKey = required(env, "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+  const serviceRoleKey = required(env, "SUPABASE_SERVICE_ROLE_KEY")
+  assertPublicSupabaseKey(publishableKey)
+  assertServiceRoleKey(serviceRoleKey)
+  if (publishableKey === serviceRoleKey) throw new BuildEnvironmentError("supabase_key_role_collision")
+
+  const releaseMode = required(env, "KRYVIO_RELEASE_MODE")
+  if (!new Set(["closed_beta", "public_beta", "paid"]).has(releaseMode)) {
+    throw new BuildEnvironmentError("release_mode_invalid")
+  }
 
   const expectedPreviewRef = String(env.KRYVIO_EXPECTED_PREVIEW_PROJECT_REF || "").trim()
   if (target === "preview" && (!expectedPreviewRef || expectedPreviewRef !== expectedRef)) {
@@ -60,7 +70,7 @@ export function validateBuildEnvironment(targetInput, env = process.env, options
     if (target === "production" && qaOverlayReady) throw new BuildEnvironmentError("qa_route_overlay_in_production")
   }
 
-  return Object.freeze({ target, appOrigin })
+  return Object.freeze({ target, appOrigin, releaseMode })
 }
 
 function required(env, key) {
@@ -92,5 +102,27 @@ function publicOrigin(value) {
     return url.origin
   } catch {
     throw new BuildEnvironmentError("public_origin_invalid")
+  }
+}
+
+function assertPublicSupabaseKey(value) {
+  if (value.startsWith("sb_secret_") || jwtRole(value) === "service_role") {
+    throw new BuildEnvironmentError("supabase_secret_exposed_to_client")
+  }
+}
+
+function assertServiceRoleKey(value) {
+  if (value.startsWith("sb_publishable_") || jwtRole(value) === "anon") {
+    throw new BuildEnvironmentError("supabase_service_role_invalid")
+  }
+}
+
+function jwtRole(value) {
+  const parts = String(value).split(".")
+  if (parts.length !== 3) return null
+  try {
+    return JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"))?.role ?? null
+  } catch {
+    return null
   }
 }

@@ -10,7 +10,7 @@ type BetaAccessRow = {
   acceptedAt?: unknown
 } | null | undefined
 
-const accessStatuses = new Set<BetaAccessStatus>(["owner", "invited", "accepted", "expired", "denied"])
+const accessStatuses = new Set<BetaAccessStatus>(["owner", "invited", "accepted", "public", "expired", "denied"])
 
 export function normalizeBetaAccess(row: BetaAccessRow, now = new Date()): BetaAccess {
   if (!row) return deniedAccess()
@@ -22,9 +22,9 @@ export function normalizeBetaAccess(row: BetaAccessRow, now = new Date()): BetaA
   const acceptedAt = stringValue(row.accepted_at) ?? stringValue(row.acceptedAt)
   const expired = Boolean(expiresAt && Number.isFinite(Date.parse(expiresAt)) && Date.parse(expiresAt) <= now.getTime())
   const status: BetaAccessStatus = expired ? "expired" : rawStatus
-  const granted = !expired && (status === "owner" || status === "invited" || status === "accepted")
+  const granted = !expired && (status === "owner" || status === "invited" || status === "accepted" || status === "public")
   const plan = granted && row.plan === "pro" ? "pro" : granted && row.plan === "ultra" ? "ultra" : "free"
-  const source = status === "owner" ? "owner" : granted ? "invite" : "none"
+  const source = status === "owner" ? "owner" : status === "public" ? "public" : granted ? "invite" : "none"
 
   return {
     granted,
@@ -38,6 +38,10 @@ export function normalizeBetaAccess(row: BetaAccessRow, now = new Date()): BetaA
 
 export function deniedAccess(): BetaAccess {
   return { granted: false, status: "denied", plan: "free", source: "none" }
+}
+
+export function publicAccess(): BetaAccess {
+  return { granted: true, status: "public", plan: "free", source: "public" }
 }
 
 export function createIntroState(version: string, seenVersion: string | null, reducedMotion: boolean): IntroState {

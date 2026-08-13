@@ -67,6 +67,14 @@ describe("privacy export redaction", () => {
     }
   })
 
+  it("includes additive onboarding and community operation history", () => {
+    const tables = new Set<string>(PRIVACY_USER_TABLES.map(([table]) => table))
+    const scopes = new Set<string>(PRIVACY_RELATION_SCOPES.map(([outputKey]) => outputKey))
+    expect(tables.has("onboarding_draft_operations")).toBe(true)
+    expect(scopes.has("community_relationship_operations_actor")).toBe(true)
+    expect(scopes.has("community_relationship_operations_target")).toBe(true)
+  })
+
   it("keeps the original stored food name in privacy exports", () => {
     const result = redactPrivacyRow("meals", {
       id: "meal-1",

@@ -217,7 +217,7 @@ export function AppShell({ children, title = "Kryvio", immersive = false }: { ch
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <IconButton label={foundation.actions.quickAdd} onClick={() => setQuickAddOpen(true)}><Plus weight="bold" /></IconButton>
             <a href="/profile" className="kui-icon-button" aria-label={foundation.actions.openAccount}><UserCircle weight="duotone" /></a>
-            <div className="hidden shrink-0 items-center gap-2 text-xs font-medium text-[var(--color-text-tertiary)] md:flex"><span className={cn("h-1.5 w-1.5 rounded-full", sync.status === "error" ? "bg-core-orange" : sync.status === "saving" ? "bg-core-gold" : "bg-core-green")} />Beta · {state.user.plan} · {sync.status === "saving" ? t(locale, "loading") : sync.status === "error" ? foundation.states.offline : t(locale, "synced")}</div>
+            <div className="hidden shrink-0 items-center gap-2 text-xs font-medium text-[var(--color-text-tertiary)] md:flex"><span className={cn("h-1.5 w-1.5 rounded-full", sync.status === "error" ? "bg-core-orange" : sync.status === "saving" ? "bg-core-gold" : "bg-core-green")} />{state.betaAccess.source === "public" ? "Kryvio" : "Beta"} · {state.user.plan} · {sync.status === "saving" ? t(locale, "loading") : sync.status === "error" ? foundation.states.offline : t(locale, "synced")}</div>
           </div>
         </div>
       </header>

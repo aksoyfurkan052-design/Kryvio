@@ -4,12 +4,15 @@ import { nativeJson, nativePreflight, withNativeCors } from "@/lib/nativeCors"
 import { authenticateRequest } from "@/lib/serverAuth"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 import { buildPrivacyExport, privacyExportJsonStream, type PrivacyExportPerformance } from "@/lib/privacyData"
+import { consumeRouteQuota } from "@/lib/rateLimit"
 
 export async function GET(request: Request) {
   const guard = validateApiRequest(request, { methods: "GET" })
   if (!guard.ok) return nativeJson(request, { error: guard.error }, { status: guard.status })
   const auth = await authenticateRequest(request)
   if (!auth) return nativeJson(request, { error: "unauthorized" }, { status: 401 })
+  const quota = await consumeRouteQuota({ userId: auth.user.id, bucket: "privacy_export", requestId: guard.context.requestId, limit: 3, windowSeconds: 3_600 })
+  if (!quota.allowed) return nativeJson(request, { error: quota.unavailable ? "rate_limit_unavailable" : "rate_limit_exceeded" }, { status: quota.unavailable ? 503 : 429, headers: { "Retry-After": String(Math.max(1, quota.retryAfter)) } })
   const admin = getSupabaseAdmin()
   if (!admin) return nativeJson(request, { error: "service_unavailable" }, { status: 503 })
   try {

@@ -33,17 +33,22 @@ export async function readAndSanitizeImage(request: Request): Promise<{ dataUrl:
     throw new ImageUploadError("unsupported_content_type", 415)
   }
 
+  const output = await sanitizeImageBytes(bytes, { maxPixels, maxDimension: 1600, quality: 82 })
+  return { dataUrl: `data:image/jpeg;base64,${output.toString("base64")}`, locale, mealType }
+}
+
+export async function sanitizeImageBytes(bytes: Uint8Array, options: { maxPixels?: number; maxDimension?: number; quality?: number } = {}) {
   if (!hasSupportedImageSignature(bytes)) throw new ImageUploadError("invalid_image", 400)
+  const pixelLimit = options.maxPixels ?? maxPixels
   try {
-    const image = sharp(bytes, { failOn: "warning", limitInputPixels: maxPixels })
+    const image = sharp(bytes, { failOn: "warning", limitInputPixels: pixelLimit })
     const metadata = await image.metadata()
-    if (!metadata.width || !metadata.height || metadata.width * metadata.height > maxPixels) throw new ImageUploadError("image_too_large", 413)
-    const output = await image
+    if (!metadata.width || !metadata.height || metadata.width * metadata.height > pixelLimit) throw new ImageUploadError("image_too_large", 413)
+    return await image
       .rotate()
-      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 82, mozjpeg: true })
+      .resize({ width: options.maxDimension ?? 1600, height: options.maxDimension ?? 1600, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: options.quality ?? 82, mozjpeg: true })
       .toBuffer()
-    return { dataUrl: `data:image/jpeg;base64,${output.toString("base64")}`, locale, mealType }
   } catch (error) {
     if (error instanceof ImageUploadError) throw error
     throw new ImageUploadError("invalid_image", 400)

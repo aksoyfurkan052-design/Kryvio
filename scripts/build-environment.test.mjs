@@ -14,6 +14,9 @@ function environment(target) {
     KRYVIO_EXPECTED_SUPABASE_PROJECT_REF: ref,
     KRYVIO_EXPECTED_PREVIEW_PROJECT_REF: "preview-ref",
     NEXT_PUBLIC_SUPABASE_URL: `https://${ref}.supabase.co`,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test",
+    KRYVIO_RELEASE_MODE: "closed_beta",
     NEXT_PUBLIC_APP_URL: target === "preview"
       ? "https://preview.example.test"
       : "https://app.example.test",
@@ -47,6 +50,9 @@ describe("Next build environment contract", () => {
     ["NEXT_PUBLIC_APP_URL", "http://127.0.0.1:3000"],
     ["NEXT_PUBLIC_SITE_URL", "https://different.example.test"],
     ["KRYVIO_QA_ROUTE_OVERLAY_READY", "1"],
+    ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_secret_client_leak"],
+    ["SUPABASE_SERVICE_ROLE_KEY", "sb_publishable_not_service"],
+    ["KRYVIO_RELEASE_MODE", "preview"],
   ])("rejects a mismatched Production %s", (key, value) => {
     expect(() => validateBuildEnvironment("production", {
       ...environment("production"),

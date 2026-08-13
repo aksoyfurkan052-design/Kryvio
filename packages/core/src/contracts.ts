@@ -62,13 +62,13 @@ export interface EntitlementSnapshot {
   aiRecipes: boolean
 }
 
-export type BetaAccessStatus = "owner" | "invited" | "accepted" | "expired" | "denied"
+export type BetaAccessStatus = "owner" | "invited" | "accepted" | "public" | "expired" | "denied"
 
 export interface BetaAccess {
   granted: boolean
   status: BetaAccessStatus
   plan: "free" | "pro" | "ultra"
-  source: "owner" | "invite" | "none"
+  source: "owner" | "invite" | "public" | "none"
   expiresAt?: string
   acceptedAt?: string
   mfaRequired?: boolean

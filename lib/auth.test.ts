@@ -13,6 +13,8 @@ describe("sanitizeNextPath", () => {
     expect(sanitizeNextPath("//evil.example/dashboard")).toBeNull()
     expect(sanitizeNextPath("/login?next=/dashboard")).toBeNull()
     expect(sanitizeNextPath("/auth/callback")).toBeNull()
+    expect(sanitizeNextPath("/developer")).toBeNull()
+    expect(sanitizeNextPath("/launch")).toBeNull()
     expect(sanitizeNextPath("/unknown")).toBeNull()
     expect(sanitizeNextPath("/dashboard\\evil")).toBeNull()
   })

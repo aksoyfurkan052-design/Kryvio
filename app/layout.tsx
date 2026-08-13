@@ -19,8 +19,9 @@ export const metadata: Metadata = {
     title: "Kryvio",
     description: "One clear decision for training, nutrition and recovery.",
     type: "website",
+    images: [{ url: "/product-scenes/decision-titanium.png", width: 1440, height: 1024, alt: "Kryvio daily decision interface" }],
   },
-  twitter: { card: "summary_large_image", title: "Kryvio", description: "Train with clarity." },
+  twitter: { card: "summary_large_image", title: "Kryvio", description: "Train with clarity.", images: ["/product-scenes/decision-titanium.png"] },
 }
 
 export const viewport: Viewport = {

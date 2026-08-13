@@ -8,8 +8,9 @@ import { useFitCore } from "@/components/providers/FitCoreProvider"
 import { LandingPage } from "@/components/landing/LandingPage"
 import { captureProductEvent } from "@/lib/analytics"
 import { t } from "@/lib/i18n"
+import type { PublicReleaseMode } from "@/lib/publicRelease"
 
-export function HomeScreen() {
+export function HomeScreen({ releaseMode }: { releaseMode: PublicReleaseMode }) {
   const { state, authStatus, liveMode, ready, planStatus } = useFitCore()
   const pathname = usePathname()
   const router = useRouter()
@@ -25,13 +26,13 @@ export function HomeScreen() {
     if (authStatus === "signed_in" && planStatus === "loaded") router.replace(calibrated ? "/dashboard" : "/onboarding")
   }, [authStatus, calibrated, liveMode, pathname, planStatus, ready, router])
 
-  if (!liveMode) return <LandingPage mode="setup" />
-  if (!ready || authStatus === "loading") return <LandingPage mode="loading" />
+  if (!liveMode) return <LandingPage mode="setup" releaseMode={releaseMode} />
+  if (!ready || authStatus === "loading") return <LandingPage mode="loading" releaseMode={releaseMode} />
   if (pathname === "/onboarding") {
     if (authStatus === "signed_in" && planStatus === "loaded" && !calibrated) return <Onboarding />
     return <EntryRedirect />
   }
-  if (authStatus === "signed_out") return <LandingPage mode="auth" />
+  if (authStatus === "signed_out") return <LandingPage mode="auth" releaseMode={releaseMode} />
   return <EntryRedirect />
 }
 

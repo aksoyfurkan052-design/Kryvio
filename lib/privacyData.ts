@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import type { SupabaseClient, User } from "@supabase/supabase-js"
 
 export const PRIVACY_USER_TABLES = [
-  ["profiles", "id"], ["settings", "user_id"], ["onboarding_calibrations", "user_id"], ["onboarding_drafts", "user_id"], ["personal_plans", "user_id"],
+  ["profiles", "id"], ["settings", "user_id"], ["onboarding_calibrations", "user_id"], ["onboarding_drafts", "user_id"], ["onboarding_draft_operations", "user_id"], ["personal_plans", "user_id"],
   ["meals", "user_id"], ["meal_entries", "user_id"], ["food_scan_sessions", "user_id"], ["food_scan_items", "user_id"], ["food_scan_corrections", "user_id"],
   ["workouts", "user_id"], ["workout_templates", "user_id"], ["workout_memory_notes", "user_id"], ["exercise_prs", "user_id"],
   ["health_daily_summaries", "user_id"], ["health_providers", "user_id"], ["device_connections", "user_id"], ["recovery_daily_states", "user_id"], ["daily_checkins", "user_id"], ["daily_decisions", "user_id"], ["body_weight_entries", "user_id"], ["energy_expenditure_states", "user_id"],
@@ -22,14 +22,18 @@ export const PRIVACY_RELATION_SCOPES = [
   ["community_friendships_received", "community_friendships", "addressee_id"],
   ["community_blocks_created", "community_blocks", "blocker_id"],
   ["community_blocks_received", "community_blocks", "blocked_id"],
+  ["community_relationship_operations_actor", "community_relationship_operations", "actor_id"],
+  ["community_relationship_operations_target", "community_relationship_operations", "target_user_id"],
 ] as const
 
 const OPTIONAL_ADDITIVE_PRIVACY_TABLES = new Set([
   "onboarding_drafts",
+  "onboarding_draft_operations",
   "personal_plans",
   "community_profiles",
   "community_friendships",
   "community_blocks",
+  "community_relationship_operations",
   "body_composition_measurements",
   "training_profiles",
   "training_plan_versions",
