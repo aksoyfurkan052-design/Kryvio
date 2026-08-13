@@ -2285,6 +2285,7 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, on
   }
 
   if (!data || !coachView) return <section className="screen"><ProductState kind="loading" compact title={coachUi.processing} body={coachUi.processing} /></section>
+  const liveCoachContextRef = coachView.contextRef
 
   const coachHeader = <CoachProductHeader
     locale={locale}
@@ -2310,8 +2311,9 @@ function CoachScreen({ session, data, copy: c, locale, onNavigate, onRefresh, on
       setCoachError("")
       setCoachFailureKind(null)
       setMessage("")
-      try { setResponse(await askCoach(session, clean, locale)) }
+      try { setResponse(await askCoach(session, clean, locale, liveCoachContextRef)) }
       catch (requestError) {
+        if (isKryvioApiError(requestError) && (requestError.serverCode === "coach_context_stale" || requestError.serverCode === "coach_context_changed")) onRefresh()
         const localizedError = aiFailureMessage(requestError, locale, c.loadError)
         setCoachError(hasSpecificAiFailureCopy(requestError) ? localizedError : "")
         setCoachFailureKind(classifyProductState(requestError, { online: typeof navigator === "undefined" ? true : navigator.onLine }))

@@ -48,6 +48,20 @@ export interface DailyDecisionViewModel {
   generatedAt: string | null
 }
 
+export interface CanonicalCoachContextRef {
+  dayKey: string
+  decisionId: string | null
+  decisionVersion: string
+  decisionConfidence: TrustConfidenceLevel
+  readinessScore: number | null
+  readinessRange: { low: number; high: number } | null
+  readinessConfidence: TrustConfidenceLevel
+  missingEvidenceKeys: string[]
+  trainingStatus: "none" | "planned" | "active" | "completed"
+  nutritionRemaining: { calories: number; protein: number }
+  planAdjustmentPrepared: boolean
+}
+
 export type ReadinessSummaryViewModel = ReadinessMeterViewModel
 
 export interface EvidenceRowViewModel {
@@ -116,6 +130,7 @@ export interface DailyIntelligenceViewModel {
   dayKey: string
   period: DayPeriod
   greeting: string
+  coachContextRef: CanonicalCoachContextRef
   decision: DailyDecisionViewModel
   readiness: ReadinessSummaryViewModel
   recoveryHero: RecoveryHeroViewModel
@@ -271,11 +286,21 @@ export function buildDailyIntelligenceView(input: BuildDailyIntelligenceInput): 
     && !input.questionDismissed
     && (truth.capabilities.bodyCheckIn || recommendation?.primaryAction.route.includes("checkin"))
 
+  const coachContextRef = buildCanonicalCoachContextRef({
+    truth,
+    dashboard: input.dashboard,
+    recommendation,
+    decision,
+    decisionConfidence: confidence.level,
+    readiness: readinessView,
+  })
+
   return {
     locale,
     dayKey: truth.dayContext.dayKey,
     period,
     greeting: c.greetings[period](firstName),
+    coachContextRef,
     decision,
     readiness: readinessView,
     recoveryHero: buildRecoveryHeroView(locale, decision, readinessView),
@@ -289,6 +314,51 @@ export function buildDailyIntelligenceView(input: BuildDailyIntelligenceInput): 
     briefingQuestion: questionAvailable ? { title: c.briefingQuestion, body: c.briefingQuestionBody, route: "/recovery?checkin=1" } : null,
     adaptiveExperience,
     lastUpdatedAt: truth.lastUpdatedAt,
+  }
+}
+
+function buildCanonicalCoachContextRef(input: {
+  truth: ProductTruthSnapshot
+  dashboard?: DashboardViewModel | null
+  recommendation: RankedRecommendation | null
+  decision: DailyDecisionViewModel
+  decisionConfidence: TrustConfidenceLevel
+  readiness: ReadinessSummaryViewModel
+}): CanonicalCoachContextRef {
+  const activeStatus = String(input.truth.currentWorkout?.status ?? "")
+  const trainingStatus: CanonicalCoachContextRef["trainingStatus"] = activeStatus === "active" || activeStatus === "paused"
+    ? "active"
+    : input.dashboard?.habits.trainingCompleted
+      ? "completed"
+      : input.dashboard?.nextWorkout || input.recommendation?.category === "training"
+        ? "planned"
+        : "none"
+  const healthMissing = input.truth.importantSignals
+    .filter((signal) => ["sleep", "hrv", "restingHeartRate"].includes(signal.key) && signal.status !== "current" && signal.status !== "stale")
+    .map((signal) => signal.key)
+  const missingEvidenceKeys = [...new Set([
+    ...(input.recommendation?.missingSignals ?? []),
+    ...(input.truth.readiness?.missingSignals ?? []),
+    ...healthMissing,
+  ])].sort()
+
+  return {
+    dayKey: input.truth.dayContext.dayKey,
+    decisionId: input.decision.recommendationId,
+    decisionVersion: input.decision.recommendationVersion,
+    decisionConfidence: input.decisionConfidence,
+    readinessScore: input.readiness.score,
+    readinessRange: input.readiness.rangeMin === null || input.readiness.rangeMax === null
+      ? null
+      : { low: input.readiness.rangeMin, high: input.readiness.rangeMax },
+    readinessConfidence: input.readiness.confidence,
+    missingEvidenceKeys,
+    trainingStatus,
+    nutritionRemaining: {
+      calories: Math.max(0, Math.round(input.truth.nutritionToday.remaining.calories)),
+      protein: Math.max(0, Math.round(input.truth.nutritionToday.remaining.protein)),
+    },
+    planAdjustmentPrepared: input.truth.planAdjustments.length > 0,
   }
 }
 
@@ -362,14 +432,7 @@ function buildDecision(locale: ProductLocale, truth: ProductTruthSnapshot, recom
     }
   }
 
-  const protein = recommendation.evidence.find((item) => item.signal === "protein" && item.value !== null)
-  const calories = recommendation.evidence.find((item) => item.signal === "calories" && item.value !== null)
-  const title = decisionTitle(locale, recommendation, Boolean(protein), Boolean(calories))
-  const reason = protein?.value !== null && protein
-    ? c.decisionReasons.protein(formatMetric(Math.max(0, protein.value), "g", locale, { maximumFractionDigits: 0 }))
-    : calories?.value !== null && calories
-      ? c.decisionReasons.calories(formatMetric(Math.max(0, calories.value), "kcal", locale, { maximumFractionDigits: 0 }))
-      : localizedRecommendationReason(locale, recommendation)
+  const { title, reason } = recommendationDecisionPresentation(locale, recommendation)
 
   return {
     source: "product_truth",
@@ -382,6 +445,19 @@ function buildDecision(locale: ProductLocale, truth: ProductTruthSnapshot, recom
     route: recommendation.primaryAction.route,
     generatedAt: recommendation.generatedAt,
   }
+}
+
+export function recommendationDecisionPresentation(locale: ProductLocale, recommendation: RankedRecommendation) {
+  const c = dailyCopy(locale)
+  const protein = recommendation.evidence.find((item) => item.signal === "protein" && item.value !== null)
+  const calories = recommendation.evidence.find((item) => item.signal === "calories" && item.value !== null)
+  const title = decisionTitle(locale, recommendation, Boolean(protein), Boolean(calories))
+  const reason = protein?.value !== null && protein
+    ? c.decisionReasons.protein(formatMetric(Math.max(0, protein.value), "g", locale, { maximumFractionDigits: 0 }))
+    : calories?.value !== null && calories
+      ? c.decisionReasons.calories(formatMetric(Math.max(0, calories.value), "kcal", locale, { maximumFractionDigits: 0 }))
+      : localizedRecommendationReason(locale, recommendation)
+  return { title, reason }
 }
 
 function decisionTitle(locale: ProductLocale, recommendation: RankedRecommendation, hasProtein: boolean, hasCalories: boolean) {

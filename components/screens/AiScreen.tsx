@@ -21,6 +21,7 @@ import {
   coachActionMatchesDecision,
   coachCopy,
   coachProductiveActionCopy,
+  type CanonicalCoachContextRef,
   type CoachCopy,
 } from "@kryvio/product-ui"
 import { MealCoachSheet } from "@/components/coach/MealCoachSheet"
@@ -57,7 +58,7 @@ type CoachResponseMeta = {
   safety: CoachApiResponse["safety"]
 }
 
-async function tryLiveCoach(message: string, locale: string, accessToken: string): Promise<CoachRequestResult> {
+async function tryLiveCoach(message: string, locale: string, accessToken: string, contextRef: CanonicalCoachContextRef): Promise<CoachRequestResult> {
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 14_500)
   try {
@@ -68,7 +69,7 @@ async function tryLiveCoach(message: string, locale: string, accessToken: string
         "Content-Type": "application/json",
         "Idempotency-Key": crypto.randomUUID(),
       },
-      body: JSON.stringify({ message, locale }),
+      body: JSON.stringify({ message, locale, contextRef }),
       signal: controller.signal,
     })
     const data = await response.json().catch(() => null)
@@ -129,6 +130,7 @@ export function AiScreen() {
   </AppShell>
 
   const openRoute = (route: string) => window.location.assign(route)
+  const liveCoachContextRef = coachView.contextRef
   const header = <CoachProductHeader
     locale={locale}
     view={coachView}
@@ -157,7 +159,7 @@ export function AiScreen() {
     dispatch({ type: "addAiMessage", content: clean })
     try {
       const result: CoachRequestResult = session?.access_token
-        ? await tryLiveCoach(clean, locale, session.access_token)
+        ? await tryLiveCoach(clean, locale, session.access_token, liveCoachContextRef)
         : { ok: false, error: "authentication_required" }
       const dailyUsed = result.ok ? result.data.dailyUsed : result.dailyUsed
       const dailyLimit = result.ok ? result.data.dailyLimit : result.dailyLimit
@@ -269,7 +271,8 @@ export function AiScreen() {
     void sendMessage(text)
   }
 
-  const retryableRequest = requestError === "timeout" || requestError === "network_unavailable" || requestError === "coach_unavailable" || requestError === "quota_unavailable"
+  const contextChanged = requestError === "coach_context_stale" || requestError === "coach_context_changed"
+  const retryableRequest = contextChanged || requestError === "timeout" || requestError === "network_unavailable" || requestError === "coach_unavailable" || requestError === "quota_unavailable"
   const requestFailureKind = requestError ? classifyProductState({ code: requestError }, { online: typeof navigator === "undefined" ? true : navigator.onLine }) : null
   const requestFailureBody = requestError === "ai_limit_reached" || requestError === "health_consent_required" || requestError === "authentication_required"
     ? coachErrorCopy(requestError, c)
@@ -307,7 +310,7 @@ export function AiScreen() {
             kind={requestFailureKind}
             body={requestFailureBody}
             actionLabel={retryableRequest ? c.retry : null}
-            onAction={retryableRequest ? () => void sendMessage(lastAttemptRef.current) : undefined}
+            onAction={retryableRequest ? (contextChanged ? retryContext : () => void sendMessage(lastAttemptRef.current)) : undefined}
             onSecondaryAction={() => openRoute("/")}
           />}
           {actionError && <p role="alert" className="kui-coach-action-error">{actionError}</p>}

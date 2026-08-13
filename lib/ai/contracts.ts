@@ -28,10 +28,23 @@ export const coachActionSchema = z.object({
 }).strict();
 
 export const coachOutputSchema = z.object({
-  output: z.string().min(1).max(2400),
-  basis: z.array(z.string().min(1).max(240)).min(1).max(4),
-  confidence: z.number().min(0).max(1),
-  actions: z.array(coachGeneratedActionSchema).max(2),
+  answer: z.string().trim().min(1).max(1200),
+  decisionId: z.string().trim().min(1).max(180).nullable(),
+  decisionVersion: z.string().trim().min(1).max(420).nullable(),
+  usedInputKeys: z.array(z.enum([
+    "decision",
+    "readiness",
+    "recovery_evidence",
+    "training_status",
+    "nutrition_gap",
+    "body_context",
+  ])).max(6),
+  missingEvidenceKeys: z.array(z.string().trim().min(1).max(80)).max(12),
+  knowledgeSourceIds: z.array(z.string().trim().min(1).max(160)).max(8),
+  confidence: z.enum(["low", "medium", "high"]),
+  proposedActionId: z.string().trim().min(1).max(80).nullable(),
+  confirmationRequired: z.boolean(),
+  safetyBoundary: z.enum(["none", "medical", "insufficient_evidence", "unavailable"]),
 }).strict();
 
 export const foodScanItemSchema = z.object({
@@ -79,7 +92,10 @@ export type FoodScanItem = z.infer<typeof foodScanItemSchema>;
 export type FoodScanOutput = z.infer<typeof foodScanOutputSchema>;
 export type AiRecipeOutput = z.infer<typeof aiRecipeOutputSchema>;
 
-export type CoachResponse = Omit<CoachOutput, "actions"> & {
+export type CoachResponse = {
+  output: string;
+  basis: string[];
+  confidence: number;
   actions: Array<CoachAction & {
     actionId: string;
     proposalId: string;

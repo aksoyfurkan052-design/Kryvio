@@ -1,6 +1,7 @@
-import type { DailyDecisionViewModel, DailyIntelligenceViewModel, DailyPlanRowViewModel, DecisionEvidenceViewModel, ReadinessSummaryViewModel } from "./daily-intelligence"
+import type { CanonicalCoachContextRef, DailyDecisionViewModel, DailyIntelligenceViewModel, DailyPlanRowViewModel, DecisionEvidenceViewModel, ReadinessSummaryViewModel } from "./daily-intelligence"
 
 export interface CoachExperienceViewModel {
+  contextRef: CanonicalCoachContextRef
   decision: DailyDecisionViewModel
   readiness: ReadinessSummaryViewModel
   evidence: DecisionEvidenceViewModel
@@ -9,6 +10,7 @@ export interface CoachExperienceViewModel {
 
 export function buildCoachExperienceView(view: DailyIntelligenceViewModel): CoachExperienceViewModel {
   return {
+    contextRef: view.coachContextRef,
     decision: view.decision,
     readiness: view.readiness,
     evidence: view.evidence,

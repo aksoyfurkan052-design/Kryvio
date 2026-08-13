@@ -329,6 +329,23 @@ describe("daily intelligence view", () => {
     expect(view.recoveryDrivers.map((row) => row.key)).not.toContain("protein")
   })
 
+  it("builds one canonical Coach reference from the same visible daily snapshot", () => {
+    const view = buildDailyIntelligenceView({ truth: truth({ locale: "en" }), dashboard: dashboardWithPlan("Full Body") })
+    expect(view.coachContextRef).toEqual({
+      dayKey: view.dayKey,
+      decisionId: view.decision.recommendationId,
+      decisionVersion: view.decision.recommendationVersion,
+      decisionConfidence: view.evidence.confidence,
+      readinessScore: view.readiness.score,
+      readinessRange: { low: view.readiness.rangeMin, high: view.readiness.rangeMax },
+      readinessConfidence: view.readiness.confidence,
+      missingEvidenceKeys: ["hrv"],
+      trainingStatus: "planned",
+      nutritionRemaining: { calories: 600, protein: 28 },
+      planAdjustmentPrepared: false,
+    })
+  })
+
   it("does not promote a Nutrition decision as the Recovery action", () => {
     const nutritionEvidence = recommendation({
       category: "nutrition",
