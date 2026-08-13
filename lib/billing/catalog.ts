@@ -2,9 +2,10 @@ import "server-only"
 
 import { unavailableBillingCatalog, type BillingCatalog, type BillingCatalogItem } from "@kryvio/core"
 import { paymentsEnabledForCurrentEnvironment } from "@/lib/beta"
+import { formatStripeAmount, normalizeBillingLocale, type BillingLocale } from "@/lib/billing/stripeCore"
 import { getStripe, stripePriceId } from "@/lib/stripeServer"
 
-export async function getBillingCatalog(provider: "stripe" | "google_play"): Promise<BillingCatalog> {
+export async function getBillingCatalog(provider: "stripe" | "google_play", locale: BillingLocale = "en"): Promise<BillingCatalog> {
   if (provider === "google_play") {
     const enabled = paymentsEnabledForCurrentEnvironment("google_play")
     return {
@@ -38,7 +39,7 @@ export async function getBillingCatalog(provider: "stripe" | "google_play"): Pro
         basePlanId: null,
         offerToken: null,
         title: item.plan === "pro" ? "Kryvio Pro" : "Kryvio Ultra",
-        formattedPrice: formatPrice(price.unit_amount ?? 0, price.currency),
+        formattedPrice: formatStripeAmount(price.unit_amount ?? 0, price.currency, locale),
         priceCurrencyCode: price.currency.toUpperCase(),
         priceAmountMicros: (price.unit_amount ?? 0) * 10_000,
         billingPeriod: item.period,
@@ -63,10 +64,7 @@ export function billingProviderFromRequest(request: Request): "stripe" | "google
   return requested === "google_play" || platform === "android" ? "google_play" : "stripe"
 }
 
-function formatPrice(amountMinor: number, currency: string) {
-  try {
-    return new Intl.NumberFormat("en", { style: "currency", currency: currency.toUpperCase() }).format(amountMinor / 100)
-  } catch {
-    return `${(amountMinor / 100).toFixed(2)} ${currency.toUpperCase()}`
-  }
+export function billingLocaleFromRequest(request: Request): BillingLocale {
+  const requested = new URL(request.url).searchParams.get("locale")
+  return normalizeBillingLocale(requested || request.headers.get("accept-language"))
 }

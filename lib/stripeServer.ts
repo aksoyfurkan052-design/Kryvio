@@ -2,6 +2,7 @@ import "server-only"
 
 import Stripe from "stripe"
 import type { PlanTier } from "@/lib/types"
+import { planForConfiguredStripePrice } from "@/lib/billing/stripeCore"
 export { getSupabaseAdmin } from "@/lib/supabaseAdmin"
 
 let stripeClient: Stripe | null = null
@@ -19,12 +20,11 @@ export function stripePriceId(plan: PlanTier, billing: "monthly" | "yearly") {
   return undefined
 }
 
-export function planForPrice(priceId: string | null | undefined): PlanTier {
-  if (!priceId) return "free"
-  const ultra = [process.env.STRIPE_PRICE_ULTRA, process.env.STRIPE_PRICE_ULTRA_MONTHLY, process.env.STRIPE_PRICE_ULTRA_YEARLY]
-  if (ultra.includes(priceId)) return "ultra"
-  const pro = [process.env.STRIPE_PRICE_PRO, process.env.STRIPE_PRICE_PRO_MONTHLY, process.env.STRIPE_PRICE_PRO_YEARLY]
-  return pro.includes(priceId) ? "pro" : "free"
+export function planForPrice(priceId: string | null | undefined): Exclude<PlanTier, "free"> | null {
+  return planForConfiguredStripePrice(priceId, {
+    pro: [process.env.STRIPE_PRICE_PRO, process.env.STRIPE_PRICE_PRO_MONTHLY, process.env.STRIPE_PRICE_PRO_YEARLY],
+    ultra: [process.env.STRIPE_PRICE_ULTRA, process.env.STRIPE_PRICE_ULTRA_MONTHLY, process.env.STRIPE_PRICE_ULTRA_YEARLY],
+  })
 }
 
 export function publicSiteUrl(request: Request) {

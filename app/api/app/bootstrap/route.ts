@@ -13,6 +13,7 @@ import { getLegalGateState } from "@/lib/legalAcceptance"
 import { ensureIntelligenceSnapshot } from "@/lib/intelligence/server"
 import { getAiQuotaSnapshot } from "@/lib/ai/server"
 import { billingProviderFromRequest, getBillingCatalog } from "@/lib/billing/catalog"
+import { normalizeBillingLocale } from "@/lib/billing/stripeCore"
 import { resolveQaRequestClock } from "@/lib/qa/testClock"
 import { resolveRuntimeUsageEnvironment } from "@/lib/ai/usagePolicy"
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin"
@@ -197,7 +198,7 @@ export async function GET(request: Request) {
   const intelligence = intelligenceResult.value
   const commercial = await timedOperation(() => Promise.all([
     getAiQuotaSnapshot(context, now),
-    getBillingCatalog(billingProviderFromRequest(request)),
+    getBillingCatalog(billingProviderFromRequest(request), normalizeBillingLocale(profile.data?.locale ?? settings.data?.locale)),
   ]))
   const [aiQuota, billingCatalog] = commercial.value
   const bodyTruthResult = await bodyTruthTask
