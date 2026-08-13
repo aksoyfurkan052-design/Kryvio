@@ -27,7 +27,7 @@ Kryvio turns available signals into one explainable daily decision. Today priori
 - **Barcode lookup:** Product data is reconciled from configured food sources, scaled from per-100-gram references, and reviewed before a meal is created.
 - **Body Check-in:** Users can record soreness, stiffness, fatigue, or pain by body region. Safety rules avoid diagnosis and suppress normal training optimization for configured red-flag states.
 - **Training:** Plans, sessions, sets, RPE, timers, restore behavior, and controlled completion are represented in the current application, with adaptive changes remaining confirmable.
-- **Action Coach:** The Coach uses server-built context, explains evidence and uncertainty, and returns actions that require explicit user approval.
+- **Action Coach:** The Coach starts from server-built context, and persistent actions require explicit user approval. A fresh generated-answer grounding mismatch remains a public-release gate, so no answer-consistency claim is approved yet.
 - **Android Health Connect:** Android reads permitted sleep, HRV, resting heart rate, steps, active energy, weight, and exercise signals with per-signal diagnostics.
 - **Supplements and reminders:** User-defined routines support local reminders and taken/skipped logs without dosage recommendations.
 - **Privacy and account controls:** Versioned legal acceptance, consent controls, export, account deletion, analytics minimization, account-scoped queues, and secure mobile storage are implemented locally; legal review and destructive multi-account QA remain release gates.
@@ -146,17 +146,35 @@ The fastest non-authenticated overview is `/demo`. It is explicitly synthetic, n
 
 For judging the working system, use the private test account supplied through Devpost testing instructions and follow [JUDGE_TEST_GUIDE.md](docs/build-week/JUDGE_TEST_GUIDE.md). Do not put credentials in this repository.
 
+The reviewed RC1 submission package is indexed in
+[Kryvio documentation](docs/kryvio-wow/DOCUMENTATION_INDEX.md). Key publication
+documents are the [final submission draft](docs/kryvio-wow/DEVPOST_SUBMISSION_FINAL.md),
+[public claims matrix](docs/kryvio-wow/KRYVIO_PUBLIC_CLAIMS_MATRIX.md),
+[rules check](docs/kryvio-wow/KRYVIO_DEVPOST_RULES_CHECK.md) and
+[media manifest](docs/kryvio-wow/KRYVIO_DEVPOST_MEDIA_MANIFEST.md). These files
+prepare owner review; they do not represent a public upload or Devpost edit.
+
 ## Limitations
 
 - This is an invite-only closed beta, not a public production release.
-- The latest local legal/privacy migration has not been applied remotely.
-- The final Readiness and Legal/Protection APKs have not been physically installed because the Samsung test device is currently unavailable.
+- The isolated Preview fixture and canonical demo path pass, but this does not
+  authorize a Production deployment or public launch.
 - Health Connect and native notification behavior require a compatible Android device.
 - Live Coach and Food Scan require configured AI Gateway models and quotas; otherwise the product returns an explicit safe fallback.
 - Play Billing purchases, restore, pending transactions, and grace-period behavior still require Internal Testing evidence.
 - Destructive account deletion and two-account isolation require dedicated disposable QA accounts.
 - Historical Git evidence from before the publication snapshot is unavailable, so commit-based Build Week attribution remains blocked for earlier work.
-- A public YouTube demo, private judge credentials, repository invitations, `/feedback` Session ID, and verified GPT-5.6 evidence are still submission requirements.
+- A synthetic non-owner judge account exists in isolated Preview and its
+  credentials remain outside Git; they still need to be supplied privately in
+  authorized testing instructions.
+- Eight public-safe screenshot candidates, a thumbnail and silent video drafts
+  exist outside Git; owner narration/approval and a public YouTube demo remain
+  open.
+- Fresh Coach provider answers contradicted canonical workout/HRV state, so no
+  generated-answer claim is approved for public media.
+- Repository reviewer access, a `/feedback` Session ID, verified GPT-5.6
+  evidence and confirmation that any post-deadline update is permitted remain
+  Devpost gates.
 
 ## Safety
 

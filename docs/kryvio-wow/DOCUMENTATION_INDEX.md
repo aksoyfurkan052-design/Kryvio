@@ -1,6 +1,6 @@
 # Kryvio Documentation Index
 
-Stand: 2026-08-12
+Stand: 2026-08-13
 
 This index collects the product, architecture, design, trust, legal, QA and
 release documents created or maintained during the Kryvio overhaul. Status
@@ -30,13 +30,19 @@ Canonical RC sources:
 - Samsung root tabs: **5/5 PASS** plus rapid-transition stress
 - Cached offline Today and reconnect: **PASS**
 - Crash / ANR / uncaught TypeError: **0 / 0 / 0**
-- Primary verdict: **KRYVIO RC1 PASS — DEVPOST CONTENT REVIEW REQUIRED**
+- Primary verdict: **KRYVIO RC1 PASS - FINAL DEVPOST MEDIA AND SPONSOR EVIDENCE REQUIRED**
+- Devpost: **PARTIAL**
 - Closed Beta: **PARTIAL**
 - Public Paid Launch: **NOT READY**
 
-Devpost media, the synthetic non-owner demo fixture, verified GPT-5.6 evidence,
-Android signing, Play Internal Testing, account-deletion E2E, Data
-Safety/Health declarations and legal/operator review remain explicit gates.
+The synthetic non-owner Preview fixture and canonical read path passed 5/5.
+Eight screenshot candidates, a thumbnail and silent H.264 review drafts now
+exist outside Git. Fresh Coach generated answers contradicted canonical
+workout/HRV state, so answer publication remains blocked. Final narrated media,
+verified GPT-5.6 evidence, post-deadline submission authority, reviewer
+repository access, Android signing, Play Internal Testing, account-deletion
+E2E, Data Safety/Health declarations and legal/operator review remain explicit
+gates.
 No Product source, Production environment, remote migration, billing/store or
 account-deletion action was changed by the RC documentation block.
 
@@ -53,9 +59,19 @@ hashes are historical and do not override the RC1 manifest.
 - [RC1 release gap matrix](./KRYVIO_RC1_RELEASE_GAP_MATRIX.md)
 - [Devpost ICP and positioning](./KRYVIO_DEVPOST_ICP.md)
 - [Devpost submission draft](./DEVPOST_SUBMISSION_DRAFT.md)
+- [Devpost submission final draft](./DEVPOST_SUBMISSION_FINAL.md)
+- [Public claims matrix](./KRYVIO_PUBLIC_CLAIMS_MATRIX.md)
+- [Official Devpost rules check](./KRYVIO_DEVPOST_RULES_CHECK.md)
+- [Devpost content review](./KRYVIO_DEVPOST_CONTENT_REVIEW.md)
+- [GPT-5.6 evidence review](./KRYVIO_GPT56_EVIDENCE_REVIEW.md)
 - [Devpost demo script](./KRYVIO_DEVPOST_DEMO_SCRIPT.md)
 - [Devpost shot list](./KRYVIO_DEVPOST_SHOT_LIST.md)
 - [Synthetic demo dataset](./KRYVIO_DEMO_DATASET.md)
+- [Final synthetic judge dataset](./KRYVIO_DEMO_DATASET_FINAL.md)
+- [Five-run demo rehearsal](./KRYVIO_DEVPOST_DEMO_REHEARSAL.md)
+- [Devpost media manifest](./KRYVIO_DEVPOST_MEDIA_MANIFEST.md)
+- [YouTube upload package](./KRYVIO_YOUTUBE_UPLOAD_PACKAGE.md)
+- [Owner publication checklist](./KRYVIO_DEVPOST_PUBLICATION_CHECKLIST.md)
 - [Closed beta scope](./KRYVIO_CLOSED_BETA_SCOPE.md)
 - [Subscription architecture](./SUBSCRIPTION_ARCHITECTURE.md)
 - [Membership presentation contract](./MEMBERSHIP_CONTRACT.md)

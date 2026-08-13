@@ -1,147 +1,61 @@
 # Kryvio Synthetic Demo Dataset
 
-Status: specification only; fixture must be created and prevalidated in the
-isolated Preview environment. It must never run in Production.
+Status: created and verified in isolated Preview. The canonical current record
+is [KRYVIO_DEMO_DATASET_FINAL.md](./KRYVIO_DEMO_DATASET_FINAL.md).
 
 ## Safety contract
 
-- Synthetic records only; no real person, email, Health record, photo or
-  payment method.
-- Dedicated non-owner judge account with ordinary beta capabilities.
-- Fixture is account-bound and environment-bound.
-- Production builds cannot activate the fixture or Test Clock.
-- Credentials live only in the private Devpost field or approved secret store.
-- Seed and cleanup are idempotent and record a fixture version.
-- Locale changes alter only system/reference aliases, never stored user text.
-- No administrator, service-role or billing entitlement is exposed to judges.
+- Synthetic non-owner account only; no real user, private Health record,
+  payment method or owner identity.
+- Credentials, account IDs and complete project references remain outside Git.
+- Fixture and tooling are account-bound and environment-bound.
+- Preview target guard must pass and Production must be distinct.
+- No administrator, service-role or billing credential is exposed to judges.
+- Locale changes do not mutate stored user/provider content.
+- Production builds cannot activate the fixture or a Test Clock.
 
-## Fixture identity
+## Verified identity and state
 
-| Field | Synthetic value |
+| Field | Current synthetic state |
 | --- | --- |
 | Display name | Alex |
 | Locale | English |
 | Time zone | Europe/Vienna |
-| Age gate | Adult, synthetic |
-| Goal | Improve strength while maintaining body weight |
-| Training frequency | 4 sessions/week |
-| Units | metric |
+| Goal context | strength-oriented maintenance context |
+| Training | active Upper/Lower plan, four sessions/week |
+| Recovery | personalized 66-82 range; HRV intentionally missing |
+| Body composition | manual estimate, low confidence, estimate visible |
+| Nutrition | current meals logged; 5.5 g protein remains at verification |
 | Fixture ID | `kryvio-devpost-en-v1` |
 
-The account email and password are intentionally excluded from this document.
+## Progression evidence
 
-## Body and goal state
+Three comparable sessions at 55 kg produced `10/10/9`, `11/10/10` and
+`12/12/12`. The canonical engine prepared a medium-confidence proposal from
+55 kg to 57.5 kg with an 8-10 rep target. Confirmation is required. Apply,
+reload, replay, outcome, undo and undo replay passed exactly-once checks. The
+recording state remains confirmation-ready rather than pre-applied.
 
-| Signal | Synthetic state |
-| --- | --- |
-| Height | 178 cm |
-| Current weight | 78.4 kg |
-| Seven-day trend | stable within 0.3 kg |
-| Target weight | 78 kg |
-| Body-fat estimate | unavailable |
-| Resting-energy model | available from accepted profile inputs |
+## Provider paths
 
-The video should not imply medical accuracy or show body-fat precision when the
-underlying value is unavailable.
+- Food Scan: real Preview provider path passed again with the repository
+  synthetic meal scene; the fresh review remained unsaved. Publication license
+  still needs owner verification.
+- Coach: the earlier matching response is historical. Fresh provider answers
+  contradicted canonical workout/HRV state, so generated-answer publication is
+  blocked; only canonical Coach home is approved as a candidate.
+- No fake provider output may be substituted.
 
-## Fourteen-day training history
+## Rehearsal result
 
-Create eight completed sessions across two weeks:
+The canonical read path passed 5/5 runs with one stable Today recommendation,
+the same progression proposal, the same recovery range, visible body-estimate
+provenance and logged nutrition. No broken navigation or stale canonical-state
+mismatch was observed.
 
-| Day | Session | Key evidence |
-| --- | --- | --- |
-| N-13 | Full Body A | Bench 3x8 at 70 kg, RIR 2 |
-| N-11 | Full Body B | Squat 3x6 at 90 kg, RIR 2 |
-| N-9 | Full Body A | Bench 3x8 at 70 kg, RIR 2 |
-| N-7 | Full Body B | Squat 3x6 at 90 kg, RIR 2 |
-| N-6 | Full Body A | Bench 3x8 at 70 kg, RIR 3 |
-| N-4 | Full Body B | Squat 3x6 at 90 kg, RIR 2 |
-| N-2 | Full Body A | Bench 3x8 at 70 kg, RIR 3 |
-| N-1 | Recovery session | Mobility completed; no progression evidence |
+## Capture boundary
 
-The repeated comparable bench outcomes support one bounded demonstration
-proposal, such as a small load increase, only if the canonical progression
-engine produces it. The fixture must not insert a recommendation directly.
-
-## Today state
-
-- Planned session: Full Body A, approximately 40 minutes.
-- One canonical focus: review a prepared bench-press progression.
-- One primary action: review changes.
-- Nutrition: breakfast and lunch already logged; a realistic protein gap
-  remains.
-- Check-in: completed with no red-flag symptom.
-- Supplements: one completed, one open.
-- Prepared activity: only real fixture-generated events.
-
-If the engine does not produce this state after seeding, stop and fix the
-fixture or choose another genuine state. Do not patch the UI or insert a fake
-activity entry.
-
-## Recovery state
-
-- Sleep: synthetic 7 h 12 min, current.
-- Resting heart rate: synthetic 54 bpm, inside the fixture baseline.
-- HRV: intentionally missing for the primary recording variant.
-- Subjective check-in: normal energy, mild quadriceps soreness 2/10.
-- Result: usable but not falsely certain; missing HRV remains visible where
-  relevant.
-
-An alternate complete-data variant may be prepared for screenshots, but the
-missing-HRV state is preferred because it demonstrates trust behavior.
-
-## Nutrition day
-
-| Meal | Components | Purpose |
-| --- | --- | --- |
-| Breakfast | oats, yogurt, berries | existing meal history |
-| Lunch | rice, chicken, vegetables | existing meal history |
-| Demo Food Scan | salmon, potatoes, green vegetables | reviewable scan flow |
-
-Use a product-owned synthetic meal image. The scan result must come from the
-real configured Preview provider. Before recording, verify analysis, editable
-grams, confirmation, exactly-once quota behavior, reload and history. Keep a
-manual-search fallback ready; never substitute a fake provider success.
-
-## Coach action state
-
-The preferred action explains the same Today recommendation and offers the same
-bounded progression proposal. Required states:
-
-1. proposal created;
-2. before/after diff visible;
-3. no mutation before confirmation;
-4. apply exactly once;
-5. applied state survives reload;
-6. undo restores the exact original value;
-7. replays do not create duplicate mutations.
-
-Use the already implemented canonical proposal contract. Do not seed an
-already-applied audit result as if it occurred during the recording.
-
-## Recording variants
-
-| Variant | Purpose |
-| --- | --- |
-| `clean-start` | Today and Morning Briefing before any demo action |
-| `progression-ready` | stable exercise history and generated proposal |
-| `missing-hrv` | confidence/evidence honesty |
-| `nutrition-gap` | specific remaining protein action |
-| `post-apply` | only for reload proof after an actual confirmed action |
-
-Each variant must have an explicit reset command in private QA tooling. Reset
-must be limited to the fixture account and Preview environment.
-
-## Pre-recording acceptance
-
-- [ ] Preview target guard passes.
-- [ ] Fixture account is not owner/admin and has no real purchase.
-- [ ] Seed is idempotent and cleanup succeeds.
-- [ ] Today, Recovery and Coach share recommendation ID/version.
-- [ ] Progression proposal is generated from evidence, not directly inserted.
-- [ ] Food Scan provider path passes with the chosen image.
-- [ ] No private notification, browser account, email or status-bar content is
-      visible.
-- [ ] Force stop/reload preserves the intended state.
-- [ ] EN system copy is complete; no mixed locale frame.
-- [ ] Production contains no fixture, Preview marker or Test Clock path.
+Public media may show only the synthetic values documented in the final
+dataset. It must not show credentials, email, IDs, full project references,
+local paths, browser profiles, tokens, logs, private notifications or real
+Health Connect data.

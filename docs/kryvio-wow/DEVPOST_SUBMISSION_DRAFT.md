@@ -1,6 +1,8 @@
 # Kryvio Devpost Submission Draft
 
-Status: owner/content review required before publication
+Status: historical draft superseded by `DEVPOST_SUBMISSION_FINAL.md`. Generated
+Coach-answer claims in this file are not approved after the fresh grounding
+mismatch.
 
 Submission category: Apps for Your Life
 Existing-project disclosure: required
