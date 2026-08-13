@@ -12,8 +12,8 @@ This section supersedes any conflicting historical line later in this document.
 | Web foundation commit | `cfc0e10` - public release surface, auth/account/security/build environment |
 | Stripe Web commit | `68bd7e4` - fail-closed catalog/checkout/portal/webhook ordering |
 | Production schema commit | `e7592b2` - additive migration, static test, disposable DB harness |
-| Documentation commit | current final local commit in this workblock |
-| Full tests | 209/209 files, 1,155/1,155 tests - PASS |
+| Documentation commits | `39ddc22` plus the current clean-chain evidence correction |
+| Full committed-chain tests | 208/208 files, 1,152/1,152 tests - PASS |
 | Root / Mobile TypeScript | PASS / PASS (shared Core contract only) |
 | ESLint | PASS |
 | npm audit all / Production | 0 / 0 known vulnerabilities |
@@ -27,6 +27,8 @@ This section supersedes any conflicting historical line later in this document.
 | Production mutation/deployment/billing/delete | none / none / disabled / not executed |
 
 The Web source foundation is ready for exact Production migration owner approval. Public traffic remains blocked until the migration is approved/applied and the Production Auth, Vercel environment, legal/operator/support, monitoring/backup, and account-delete gates are completed.
+
+The broader dirty candidate ran 209/209 files and 1,155/1,155 tests because it also contained one explicitly excluded untracked Mobile test file with three tests. The independent `npm ci` Web commit reconstruction is the authoritative release-chain count: 208/208 and 1,152/1,152.
 
 ## Candidate identity
 

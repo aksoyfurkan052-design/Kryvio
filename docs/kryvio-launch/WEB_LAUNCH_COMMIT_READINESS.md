@@ -10,7 +10,7 @@ Status date: 2026-08-13. The three source/schema commits below passed their exte
 | Package manifests / lockfile | unchanged |
 | Web dependency closure | PASS - 143 modules, zero unresolved local imports, zero Android edges |
 | Shared Core Mobile TypeScript | PASS |
-| Full tests | PASS - 209/209 files, 1,155/1,155 tests |
+| Full committed-chain tests | PASS - 208/208 files, 1,152/1,152 tests |
 | Root TypeScript | PASS |
 | ESLint | PASS |
 | Production Next build/graph | PASS |
@@ -33,7 +33,8 @@ Status date: 2026-08-13. The three source/schema commits below passed their exte
 1. `cfc0e10` - `feat(web): establish public launch foundation`
 2. `68bd7e4` - `feat(billing): prepare fail-closed Stripe web runtime`
 3. `e7592b2` - `feat(schema): add Production web forward migration`
-4. pending current commit - `docs(launch): record web launch foundation readiness`
+4. `39ddc22` - `docs(launch): record web launch foundation readiness`
+5. pending current commit - `docs(launch): record clean web chain verification`
 
 Adjacent Web/auth/account/security source is combined because the public access type, server auth, release presentation, build target, API hardening, and shared bootstrap contract must compile together. Tests are committed with the source contract they protect; the schema migration includes its static and disposable database harness.
 
@@ -48,3 +49,5 @@ Adjacent Web/auth/account/security source is combined because the public access 
 - Stripe live commercial configuration and lifecycle E2E for a paid release
 
 The source foundation can be commit-ready while public deployment remains blocked.
+
+The dirty candidate also passed 209/209 files and 1,155/1,155 tests. That larger count includes one excluded untracked Mobile test file with three tests and is not used as the clean Web release-chain total.

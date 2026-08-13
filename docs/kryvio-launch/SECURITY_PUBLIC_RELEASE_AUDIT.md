@@ -25,7 +25,7 @@ Status date: 2026-08-13. This covers the Web launch candidate only; no Productio
 
 ## Verification
 
-- 209/209 test files and 1,155/1,155 tests passed.
+- Independent committed-chain verification passed 208/208 test files and 1,152/1,152 tests. The broader dirty candidate's additional excluded Mobile test accounts for its 209/1,155 totals.
 - Root TypeScript, shared Core Mobile TypeScript, and quiet ESLint passed.
 - Production and Preview Next builds passed; each verified 13 graph manifests and 63 static pages.
 - Migration first apply, idempotent reapply, RLS A/B isolation, Stripe ordering/replay/account conflict, quota environment isolation, high-volume export, and seven index-plan checks passed.
