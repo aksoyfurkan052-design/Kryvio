@@ -4,74 +4,64 @@ Status date: 2026-08-13
 
 ## Review matrix
 
-| Submission element | Claim/privacy review | Copyright review | Evidence | Status |
-| --- | --- | --- | --- | --- |
-| Project name | Product-owned name | No third-party asset | Repository | PASS |
-| Hook and tagline | Product positioning, no outcome promise | Original copy | Claims matrix | PASS |
-| Problem | Describes decision burden without competitor absolutes | Original copy | Product rationale | PASS |
-| Product description | Uses verified/qualified behavior only | Original copy | RC1 and Preview evidence | PASS |
-| Existing-product disclosure | Clearly says Kryvio predates Build Week | Original copy | README/build-week docs | PASS WITH LIMITED HISTORICAL GIT PROOF |
-| Codex contribution | Described without claiming autonomous ownership | Original copy | Repository work/evidence | PASS |
-| GPT-5.6 contribution | Exact model not proven | N/A | GPT evidence review | BLOCKED |
-| Technical architecture | Matches frozen RC1 stack | Open-source names used descriptively | Source and builds | PASS |
-| Test claim | Exact 1,085/200 frozen baseline | N/A | RC1 manifest | PASS |
-| Samsung claim | Scoped to documented smoke matrix | N/A | Existing device evidence | PASS |
-| Food Scan claim | Fresh real Preview analysis remains review-only and unsaved | Repository meal-scene publication license needs owner verification | Fresh capture and fixture report | QUALIFIED |
-| Coach home claim | Decision and readiness match the canonical Today presentation | No third-party visual required | Fresh Coach-home capture | PASS |
-| Coach generated-answer claim | Fresh provider answers contradicted canonical workout/HRV state | No third-party visual required | Private failure capture | BLOCKED - DO NOT PUBLISH |
-| Health Connect claim | Optional/read-only/device-dependent; no live demo implication | Android/Health Connect names used descriptively | Product/runtime docs | QUALIFIED |
-| Screenshots | Eight current Mobile QA candidates captured, cropped and hashed | Product UI; meal-scene license pending | Media manifest | OWNER REVIEW |
-| Main video | Silent 80.03-second H.264 review draft decodes end to end | Product screenshots only; no music | Media manifest | BLOCKED - VOICEOVER/FINAL REVIEW |
-| 30-second video | Silent 30.03-second H.264 review draft decodes end to end | Product screenshots only; no music | Media manifest | BLOCKED - VOICEOVER/FINAL REVIEW |
-| Thumbnail | 1280x720 current-product composition captured and hashed | Product UI and original layout | Media manifest | OWNER REVIEW |
-| Demo link | Blank by design | N/A | YouTube package | BLOCKED |
-| Repository access | Link present; private-reviewer access unknown | Repository owned by entrant | Owner check | BLOCKED |
-| Judge account | Synthetic non-owner fixture; credentials outside Git | N/A | Fixture report | PASS FOR PREPARATION |
-| Public privacy | Docs contain no credentials, account IDs or full project refs | N/A | Documentation scan | PASS SUBJECT TO FINAL MEDIA REVIEW |
-| Submission timing | Official window is closed | N/A | Official rules/update | BLOCKED FOR OWNER DECISION |
+| Element | Evidence/claim review | Status |
+| --- | --- | --- |
+| Public Kryvio project | Present in OpenAI Build Week gallery | VERIFIED |
+| Existing public video | Embedded on the public project; not the new grounded RC1 cut | VERIFIED, UNCHANGED |
+| Hook and tagline | Product positioning, no outcome promise | PASS |
+| Product description | Uses verified or qualified behavior only | PASS |
+| Codex contribution | Supported by repository work; human control retained | PASS |
+| GPT-5.6 contribution | Exact model/session evidence absent; public tag currently exists | BLOCKED - CORRECTION REQUIRES PERMISSION |
+| Coach grounding architecture | Source, focused tests and clean chain pass | PASS |
+| Coach generated answer | Live matrix approved 2/5 question-specific runs | OMIT FROM PUBLIC MEDIA |
+| Food Scan product behavior | Preview review flow exists | QUALIFIED |
+| Food Scan media | Meal-image provenance unknown | REMOVE |
+| Screenshot set | Five candidates approved for owner review; two replace; one remove | PARTIAL |
+| Safe 80-second visual draft | 80.03 s, H.264, silent, no black segments | BLOCKED - OWNER AUDIO |
+| Safe 30-second visual draft | 30.03 s, H.264, silent, no black segments | BLOCKED - OWNER AUDIO |
+| Subtitles | Exact English SRT files created and hashed | READY FOR OWNER REVIEW |
+| Thumbnail | Claim/privacy review pass | OWNER APPROVAL OPEN |
+| Repository access | Public page does not visibly expose a repository link; judge-only fields were not available | OWNER CHECK |
+| Post-deadline status | Organizer says no submission, video or repository changes | ADMIN PERMISSION REQUIRED |
 
 ## Ten-second explanation
 
-> You track everything. Kryvio connects training, nutrition, recovery and body
-> context, then prepares one explainable next action that you can review,
-> confirm and undo.
+> Kryvio connects training, nutrition, recovery and body context, then prepares
+> one explainable next action that the user can review, confirm and undo.
 
-## Main demo hook
+## Main wow moment
 
-The highest-signal moment is the training progression: three comparable
-sessions support a bounded change from 55 kg to 57.5 kg, the exact evidence and
-before/after diff are visible, no mutation occurs before confirmation, and undo
-restores the original state.
+Comparable sessions support a bounded next-session change. Kryvio shows the
+evidence and exact before/after diff, waits for confirmation, records the
+result and supports undo.
 
-## Differentiation review
+## Judge readability
 
-The final copy compares product categories rather than attacking competitors.
-It does not claim exclusivity. Kryvio is positioned as the shared decision and
-control layer across existing tracking domains.
+- Ten seconds: one next action and user control are clear.
+- Thirty seconds: evidence-before-adaptation distinguishes the product.
+- Eighty seconds: Today, Recovery, the training diff, Coach Home, Codex's role
+  and platform coverage form one narrative without a feature wall.
+- Architecture does not lead the video.
+- No generated answer or unlicensed meal image is needed for the wow moment.
 
 ## Privacy review
 
-The committed package contains no judge credentials, synthetic email, user ID,
-full Supabase project reference, token, provider request ID, local secret path,
-private notification, raw log, APK or video. Public media remains outside Git.
-The eight candidate crops contain no Preview badge, browser chrome, email,
-account ID, token, local path or notification. Raw captures and the Coach
-grounding-failure capture remain private.
+The committed documentation contains no credentials, account IDs, full
+project refs, token values, provider answers, local paths, raw logs, APKs or
+media. Public candidates contain no email, notification, Preview label,
+browser chrome, token, internal ID or debug overlay. Raw captures and failure
+evidence stay private outside Git.
 
 ## Copyright review
 
-- Kryvio UI, wordmark and app icon: product-owned.
-- Meal image: publish only with retained source/license attribution and a crop
-  permitted by that license.
-- Open-source/framework names: descriptive nominative use only.
-- Music: none recommended.
-- Device frame: omit unless the owner has a licensed asset.
-- Do not place OpenAI, Devpost, Google, Supabase or provider logos in the media
-  without explicit permission.
+- Product UI, icon and Kryvio wordmark: product-owned.
+- Approved screenshot set: product UI only.
+- Meal image: unknown provenance; removed from public candidates.
+- Music: none.
+- Third-party logos and device frames: omitted.
 
-## Current content verdict
+## Current verdict
 
-The writing package and screenshot candidates are claim-safe after removing
-the generated Coach-answer claim. Final narrated video/audio, meal-scene
-license approval, owner media approval, exact GPT-5.6 evidence, repository
-reviewer access and post-deadline submission authority remain unresolved.
+The grounded writing and visual package is coherent with Coach Home only. It
+is not publication-ready because owner narration, final exports, owner media
+approval, exact GPT-5.6 evidence and administrator permission remain open.

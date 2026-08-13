@@ -2,104 +2,75 @@
 
 Status date: 2026-08-13
 
-Canonical source identity: `KRYVIO_RC_1` at commit
-`1a50362409b01fbe6bffe9e455588ea2555608c3`
+Frozen RC1 source: `1a50362409b01fbe6bffe9e455588ea2555608c3`.
+Grounded Coach source implementation:
+`3bbbe7f700f5fb92acdacd416b711493d1068392`.
 
 ## Current verdicts
 
-- Primary: **KRYVIO RC1 PASS — DEVPOST MEDIA AND SPONSOR EVIDENCE REQUIRED**
+- Source and clean-chain: **PASS**
 - Devpost: **PARTIAL**
 - Closed Beta: **PARTIAL**
 - Public Paid Launch: **NOT READY**
 
-RC pass means the reviewed source, tests, local builds and controlled Samsung
-smoke passed. It does not mean the app is deployed, signed, approved by a
-store, legally approved or ready for public billing.
+## Current gap matrix
 
-## Gap matrix
+| Priority | Gate | Current evidence | Missing action | Status |
+| --- | --- | --- | --- | --- |
+| P0 | Source/build | 1,124/1,124 tests across 202 files; all web/mobile/Capacitor/Android builds pass | none for committed source | PASS |
+| P0 | Coach grounding | Canonical context, strict schema, semantic verifier, bounded regeneration and fallback | none for runtime safety boundary | PASS |
+| P0 | Generated-answer media | Five-question live matrix approved 2/5 question-specific runs; final two were rate-limited | omit answer or later reverify under a new authorized workblock | OMITTED |
+| P0 | Devpost screenshots | 5 approve, 2 replace, 1 remove | owner approval; optional replacement captures | PARTIAL |
+| P0 | Meal-media rights | Git history and metadata do not prove rights | owner source/license or owned replacement | BLOCKED FOR FOOD MEDIA |
+| P0 | Review videos | Safe 80.03 s and 30.03 s silent H.264 drafts decode; zero black segments | owner narration, final export and review | BLOCKED |
+| P0 | GPT-5.6 evidence | Codex work supported; exact model/session proof absent | qualifying evidence and `/feedback` ID | BLOCKED |
+| P0 | Devpost timing | Public submission and older video confirmed; official lock forbids changes | written administrator permission | BLOCKED |
+| P1 | Android signing | Release/debug builds pass; release artifact unsigned | owner key, signed AAB and artifact verification | BLOCKED |
+| P1 | Play Internal Testing | Billing contracts exist; public purchases disabled | end-to-end store matrix | BLOCKED |
+| P1 | Account deletion | Protected route and cleanup contract exist | owner-authorized disposable-account E2E | BLOCKED |
+| P1 | Data Safety/Health | Optional read-only posture documented | final AAB audit and declarations | BLOCKED |
+| P1 | Legal/operator | Draft pack and release guard exist | operator completion and professional review | BLOCKED |
+| P1 | Closed-beta operations | Technical core and stop conditions exist | signed hosted artifact, support and rollback ownership | BLOCKED |
 
-| Priority | Gate | Current evidence | Missing proof/action | Owner | Status |
-| --- | --- | --- | --- | --- | --- |
-| P0 | Source/build RC | 1085/1085 tests; TypeScript, ESLint, all web/mobile/Capacitor/Android builds pass | none for local RC | Engineering | PASS |
-| P0 | Runtime core loop | 5/5 tabs, rapid transitions, Back, force-stop session, cached offline Today and reconnect pass on Samsung | repeat against final signed/deployed artifact | QA | PASS for RC |
-| P0 | Account isolation | committed two-account, offline and Preview evidence; owner binding is Preview-only | rerun critical isolation on final artifact | Security/QA | PASS for RC |
-| P0 | Demo fixture | synthetic non-owner Preview fixture is idempotent; Product Truth, Food Scan and progression evidence verified; canonical read path 5/5 | fix fresh Coach generated-answer grounding mismatch | Product/QA | PARTIAL |
-| P0 | Devpost final media | eight screenshot candidates, thumbnail and silent H.264 review drafts exist outside Git | owner narration, final media review, Coach repair and public YouTube URL | Owner/Content | BLOCKED |
-| P0 | GPT-5.6 evidence | Codex work is evidenced | exact timestamped GPT-5.6 task, files/commit and tests | Owner | BLOCKED |
-| P0 | Devpost eligibility | existing-project disclosure and official rules check complete | submission window is closed; owner must verify timely submission, permitted updates, reviewer repository access and `/feedback` ID | Owner | BLOCKED |
-| P1 | Android signing | release/debug builds pass; fail-closed Gradle/CI path exists | owner upload key, signed AAB, certificate/artifact verification | Owner/Release | BLOCKED |
-| P1 | Play Internal Testing | billing contracts/products and restore UI exist; public purchases disabled | catalog, purchase, pending, acknowledge, restore, RTDN, grace, refund, upgrade/downgrade | Release/Billing | BLOCKED |
-| P1 | Account deletion | route, reauth, literal confirmation and cleanup contract exist | owner-authorized disposable-account E2E and provider/backups procedure | Privacy/QA | BLOCKED |
-| P1 | Data Safety/Health | read-only optional Health posture documented | final AAB audit, forms, declarations and physical matrix | Owner/Legal | BLOCKED |
-| P1 | Legal/operator | draft pack and fail-closed public release mode exist | operator fields, processors, retention, DE/EN/TR professional review | Owner/Legal | BLOCKED |
-| P1 | Closed-beta operations | product and stop conditions documented | signed/hosted artifact, tested support/privacy contacts, rollback owner | Owner/Ops | BLOCKED |
-| P2 | Mobile bundle size | functional build passes | review main product UI chunk near 613 kB before compression | Engineering | OPEN |
-| P2 | Build warnings | non-blocking warnings documented | remove unused server function; track Gradle/iOS plugin warnings | Engineering | OPEN |
-| P2 | Full performance telemetry | Activity and local presentation timings recorded | final-artifact first-meaningful-content and provider latency runs | QA | OPEN |
-
-## Category summary
-
-| Category | Current classification |
-| --- | --- |
-| DEVPOST | PARTIAL: writing, claims review and fixture pass; media, GPT-5.6 proof, reviewer access and post-deadline authority remain |
-| CLOSED BETA | PARTIAL: RC passes; distribution/operations remain |
-| STORE | BLOCKED: signed Internal Testing and declarations missing |
-| LEGAL | EXTERNAL REVIEW REQUIRED |
-| SIGNING | BLOCKED: owner key material and signed AAB missing |
-| BILLING | CODE READY / INTERNAL TESTING REQUIRED |
-| OPTIONAL PHYSICAL | optical barcode recognition may be repeated with a controlled code; non-blocking |
-| FUTURE | retention experiments, final performance telemetry and iOS release evidence |
-
-## Fresh RC evidence
+## Current evidence
 
 | Evidence | Result |
 | --- | --- |
-| Test suite | 200/200 files, 1085/1085 tests |
-| Dependency audit | 0 vulnerabilities, including production-only audit |
-| Next Production/Preview | PASS, 61 static pages and 13 manifests each |
-| Mobile Production/QA | PASS, 404/408 transformed modules |
-| Capacitor Production/QA | PASS, seven plugins |
-| Android Release/Debug | PASS |
-| QA APK | 54,533,743 bytes; `BD6216AD7617EB38C1CD44E109B5A7BFDABC3475932CF6B688F1553CDCE8D607` |
-| Release APK | unsigned, 46,197,893 bytes; `B748B13016D371CE24D09E365142270A14FBC38DC728E4C88635A492F8320A4B` |
-| Samsung runtime | crash/ANR/uncaught TypeError `0/0/0` |
+| Focused Coach tests | 71/71 across 5 files |
+| Full suite | 1,124/1,124 across 202 files |
+| TypeScript / ESLint | PASS / PASS |
+| Dependency audit | 0 known vulnerabilities at audit time |
+| Next Production / Preview | PASS / PASS |
+| Production / Preview graph | PASS / PASS |
+| Mobile Production / QA | PASS / PASS |
+| Capacitor Production / QA | PASS / PASS |
+| Android Release / Debug | PASS / PASS |
+| Clean fresh clone | PASS |
+| Source push | Normal fast-forward; post-push 0/0 |
+| Production mutation/deployment | NONE |
 
-## Devpost preparation evidence
+## Media package
 
-| Evidence | Result |
-| --- | --- |
-| Synthetic Preview fixture | PASS; non-owner, no billing, Production distinct |
-| Fixture idempotency | PASS; second run produced no duplicate writes in controlled categories |
-| Account isolation | PASS; QA-B access blocked/hidden, foreign counts unchanged |
-| Training progression | PASS; 55 kg to 57.5 kg, 8-10 reps, confirm/undo and replay verified |
-| Food Scan | PASS in Preview with a real provider result and user confirmation |
-| Coach | Historical single response passed; fresh capture contradicted workout/HRV canonical state, so generated-answer publication is BLOCKED |
-| Canonical demo rehearsal | 5/5 PASS; no broken navigation or stale Product Truth mismatch observed |
-| Final screenshots | 8/8 browser-rendered Mobile QA candidates captured and hashed; owner/copyright approval pending |
-| Main/30-second videos | Silent 80.03 s and 30.03 s H.264 review drafts exported and decoded; final voiceover/public export pending |
-| GPT-5.6 model identity | UNVERIFIED |
+- Five public screenshot candidates use only product UI.
+- Food Scan media is removed because the meal-image license is unknown.
+- Coach Home is approved for owner review; generated answer is omitted.
+- Safe silent owner-review videos and external English SRT files exist outside
+  Git.
+- Thumbnail technical/claim review passes; owner approval remains open.
+- Existing public Devpost video remains unchanged.
 
-## Production and mutation boundary
+## Historical RC1 evidence
 
-- Product source changes in this RC documentation workblock: none.
-- Production deployment/mutation: none.
-- Remote migration: none.
-- Account deletion: none.
-- Store purchase/signing/promotion: none.
-- Preview mutations in this content workblock used only synthetic QA accounts.
-- No identity, credential, complete project reference or private local path is
-  stored in repository documentation.
+The original 1,085-test RC1 manifest and APK hashes remain valid historical
+snapshots. They do not override the grounded 1,124-test source-chain result.
 
 ## Exact next sequence
 
-1. Owner confirms timely Devpost submission status and whether any
-   post-deadline repository/submission update is permitted.
-2. Owner supplies verified GPT-5.6 and `/feedback` evidence.
-3. Fix and reverify the Coach generated-answer grounding gate; keep the current
-   public package limited to Coach home until it passes.
-4. Owner reviews screenshot crops and meal-scene license, then records/approves
-   voiceover, captions and final videos; upload YouTube only
-   after the timing/eligibility gate is resolved.
-5. Separately complete signing, Play Internal Testing, account-deletion,
-   Data Safety/Health and legal/operator gates before external beta/public paid
-   promotion.
+1. Owner obtains post-deadline administrator permission.
+2. Owner provides exact GPT-5.6 and `/feedback` evidence or requests removal of
+   the existing unsupported tag.
+3. Owner records and approves narration.
+4. Final videos are mixed, exported and reviewed end to end.
+5. Only within written permission, update YouTube/Devpost and verify access.
+6. Separately close signing, store, account deletion, legal and operational
+   gates before any public paid launch.

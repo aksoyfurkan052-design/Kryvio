@@ -2,69 +2,79 @@
 
 Status date: 2026-08-13
 
-This matrix governs Devpost copy, screenshots, captions, video narration and
-public repository language. It does not authorize publication.
+This matrix governs Devpost copy, captions, narration and repository language.
+It does not authorize publication.
 
 ## Classification
 
-- **VERIFIED**: directly supported by the frozen RC1 source and recorded tests.
-- **QUALIFIED**: demonstrated within a stated environment or dependency.
-- **HYPOTHESIS**: product or market thesis that has not been measured.
-- **REMOVE**: unsupported, misleading or inappropriate for a wellness product.
+- **VERIFIED**: directly supported by committed source and fresh evidence.
+- **QUALIFIED**: true only within a stated environment or dependency.
+- **HYPOTHESIS**: unmeasured product thesis.
+- **REMOVE**: unsupported, misleading or unsafe.
 
 ## Approved claims
 
-| Claim | Class | Public-safe wording | Evidence or boundary |
+| Claim | Class | Public-safe wording | Boundary |
 | --- | --- | --- | --- |
-| Kryvio runs on responsive web and Android | VERIFIED | `Responsive web and Android application` | Next, mobile, Capacitor and Android builds passed for RC1. |
-| Kryvio supports English, German and Turkish system copy | VERIFIED | `Available in English, German and Turkish` | Locale and regression coverage in the RC1 test suite. User/provider content is not automatically translated. |
-| Today presents one prioritized next action | VERIFIED | `Kryvio turns the current Product Truth into one clear next action` | Canonical bootstrap and shared view models; five demo rehearsals returned one stable Today recommendation. |
-| Training adaptation is server-authoritative | VERIFIED | `Training changes are proposed by server-authoritative rules` | Preview progression evidence and security checks. |
-| Training changes require confirmation and can be reverted | VERIFIED | `Preview, confirm and undo a bounded training change` | Synthetic Preview path: 55 kg to 57.5 kg, then exact revert and replay checks. |
-| Offline writes are durable and account-bound | VERIFIED | `Supported offline changes replay exactly once and stay account-bound` | Existing mutating-offline replay and two-account evidence. Do not generalize to every write. |
-| Kryvio has more than 1,000 automated tests | VERIFIED | `1,085 automated tests across 200 test files` | Frozen RC1 command evidence. |
-| Dependency audit is clear | VERIFIED | `No known npm dependency vulnerabilities at the RC1 audit` | `npm audit` result at RC1; this is time-bounded, not a security guarantee. |
-| Kryvio was physically smoke-tested on Samsung | VERIFIED | `Core Android navigation, Back, locale, cached offline start and reconnect were smoke-tested on Samsung` | Existing RC1 physical matrix. Do not call it a complete device certification. |
-| Food Scan analyzes a meal image | QUALIFIED | `In Preview, Food Scan identified visible components for user review before saving` | Fresh configured-provider capture passed with the repository synthetic meal scene. Provider availability, image quality and quota apply; publication license still needs owner verification. |
-| Coach starts from canonical daily context | VERIFIED | `Coach shows the same current decision and readiness used by Today` | Fresh Coach-home capture matches Today. |
-| Health Connect is supported | QUALIFIED | `Optional Android Health Connect reads permitted signals and reports missing or stale data` | Requires compatible Android device, permission and source data. Do not imply a live wearable connection in demo media. |
-| Readiness is personalized | QUALIFIED | `Readiness can use a personal baseline after sufficient valid data` | Synthetic Preview fixture used nine baseline days. No medical or universal accuracy claim. |
-| Kryvio learns from outcomes | QUALIFIED | `Confirmed outcomes can inform bounded future progression decisions` | Exercise-response and adaptation contracts; avoid promising improved outcomes. |
-| Kryvio is closed-beta ready | QUALIFIED | `The RC1 technical core passed; distribution, legal, signing and store gates remain` | Local and Preview evidence only. Not a public-launch claim. |
+| Responsive web and Android | VERIFIED | `Responsive web and Android application` | Next, mobile, Capacitor and Android builds pass. |
+| Three system locales | VERIFIED | `Available in English, German and Turkish` | User/provider content is not automatically translated. |
+| One Today action | VERIFIED | `Kryvio turns current Product Truth into one clear next action` | Shared canonical view models. |
+| Readiness uncertainty | VERIFIED | `Missing signals remain visible and ranges are not turned into fake scores` | Product Truth and meter contracts. |
+| Training adaptation | VERIFIED | `Training changes are proposed by server-authoritative rules` | Preview evidence; no silent mutation. |
+| Confirmation and undo | VERIFIED | `Preview, confirm and undo a bounded training change` | Versioned Preview path and replay checks. |
+| Offline durability | QUALIFIED | `Supported offline changes replay exactly once and stay account-bound` | Do not generalize to every write. |
+| Automated tests | VERIFIED | `1,124 automated tests across 202 test files` | Grounded source clean-chain run. |
+| Dependency audit | QUALIFIED | `No known npm dependency vulnerabilities in the 2026-08-13 audit` | Time-bounded, not a security guarantee. |
+| Samsung verification | QUALIFIED | `Core Android navigation, Back, locale, cached start and reconnect were smoke-tested on Samsung` | Not complete device certification. |
+| Food Scan functionality | QUALIFIED | `In Preview, Food Scan produced an editable review before saving` | Provider and quota dependent; current meal image is not approved for public media. |
+| Coach canonical context | VERIFIED | `Coach Home shows the same decision and readiness used by Today` | Shared context reference and parity tests. |
+| Coach generated safety boundary | VERIFIED | `Generated Coach text is structurally checked against canonical state and cannot authorize persistence` | Deterministic verifier and fallback tests. Do not show a generated answer in current public media. |
+| Health Connect | QUALIFIED | `Optional Android Health Connect reads permitted signals and reports missing or stale data` | Compatible device, permission and source data required. |
+| Personal baselines | QUALIFIED | `Readiness can use a personal baseline after sufficient valid data` | No medical or universal accuracy claim. |
+| Outcome learning | QUALIFIED | `Confirmed outcomes can inform bounded future progression decisions` | No promised performance result. |
+| Closed-beta technical core | QUALIFIED | `The technical core passes; distribution, legal, signing and store gates remain` | Not a public-launch claim. |
+| Codex contribution | VERIFIED | `Codex supported development and evaluation` | Exact GPT-5.6 evidence remains unverified. |
+
+## Public-media decisions
+
+| Item | Decision | Reason |
+| --- | --- | --- |
+| Today screenshot | APPROVE FOR OWNER REVIEW | Canonical decision and no private data. |
+| Training diff screenshot | APPROVE FOR OWNER REVIEW | Exact change and confirmation visible. |
+| Recovery screenshot | APPROVE FOR OWNER REVIEW | Missing HRV remains visible. |
+| Coach Home screenshot | APPROVE FOR OWNER REVIEW | Canonical context; no generated answer. |
+| Body Composition screenshot | APPROVE FOR OWNER REVIEW | Estimate provenance visible. |
+| Food Scan screenshot | REMOVE | Meal-image license unknown. |
+| Coach generated-answer screenshot | OMIT | Five-question publication matrix did not fully pass. |
+| Existing public `gpt-5.6` tag | CORRECTION REQUIRED | Exact model evidence is unavailable; deadline lock applies. |
 
 ## Hypotheses
 
-These statements may appear only as product hypotheses, never as measured
-results:
+These may appear only as hypotheses:
 
 - Kryvio can reduce daily decision effort.
 - A single cross-domain action may improve adherence.
 - Reversible adaptation may increase trust and retention.
 - Users may pay for an adaptive intelligence layer.
-- The addressable fitness/wellness market may support the product.
 
 ## Removed claims
 
-Do not publish any of the following:
-
-- guaranteed body transformation, performance or retention;
-- medically accurate readiness or injury prevention;
-- `always correct`, `impossible to hack` or equivalent security absolutes;
+- guaranteed transformation, performance, adherence or retention;
+- medical accuracy, diagnosis or injury prevention;
 - autonomous plan changes without confirmation;
-- live Health Connect data when no live device/source is shown;
+- live Health Connect data when no live source is shown;
 - public-launch, store-ready or Production-ready status;
-- legal, GDPR or Google Play compliance as a completed certification;
-- `Built with GPT-5.6` or `Kryvio uses GPT-5.6` without exact model evidence;
-- any claim that the current Coach generated answer is grounded or consistent;
-  fresh provider runs contradicted canonical workout and HRV state;
-- unlimited usage without the visible Fair Use and provider dependency context.
+- completed legal, GDPR or Google Play certification;
+- `Built with GPT-5.6` or `Kryvio uses GPT-5.6` without exact evidence;
+- a public generated-Coach-answer claim from the current bounded matrix;
+- unlimited usage without visible Fair Use and provider dependency.
 
-## Canonical public positioning
+## Canonical positioning
 
 **Hook:** You track everything. Kryvio tells you what to do next.
 
-**Value proposition:** Kryvio removes the guesswork from getting in shape by
-turning training, nutrition, recovery and health data into one clear, adaptive
-next action.
+**Value proposition:** Kryvio connects training, nutrition, recovery and body
+context into one explainable next action while keeping evidence, uncertainty
+and user control attached.
 
-This is product positioning, not a promise of health or performance outcomes.
+This is product positioning, not a health or performance guarantee.

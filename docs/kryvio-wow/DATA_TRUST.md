@@ -219,3 +219,26 @@ private Konten, Account Delete, Billing und Store blieben unangetastet.
   Replay bleibt als separates Account-Isolations-Gate offen.
 - Keine E-Mail, kein Passwort, Token, Service Key, voller Project Ref oder
   persoenliche Health-/Meal-Daten wurden protokolliert.
+
+## Generated Coach Trust Boundary - 2026-08-13
+
+- The client sends a freshness reference, not authoritative health or plan
+  data.
+- The server reloads Product Truth for the authenticated account and current
+  environment using one request clock.
+- Decision, readiness, missing-evidence and workout state must match the
+  canonical snapshot before generation.
+- A second canonical load prevents an answer from crossing a Product Truth
+  version change.
+- Provider output is strict, semantically verified and never authorizes a
+  write.
+- Unsupported claims are discarded; one bounded regeneration is followed by a
+  deterministic canonical fallback.
+- Raw questions, Product Truth and provider answers are absent from public
+  evidence and production logging in this path.
+- Synthetic Preview proposals created during the bounded verification were
+  deleted by exact run-created ID; no account was deleted.
+
+Automated and clean-chain gates pass. Public generated-answer approval remains
+separate and is currently denied because the bounded live matrix did not pass
+all five question-specific checks.

@@ -2,71 +2,69 @@
 
 Status date: 2026-08-13
 
-## Question A: development-tool usage
+## Result
 
-The repository and documentation support that Codex/OpenAI tools assisted with
-repository analysis, implementation review, test execution, QA, privacy/secret
-auditing and documentation. They do not expose trustworthy model metadata that
-proves which exact model served the qualifying development sessions.
+**Evidence class B: Codex/OpenAI development assistance is supported; exact
+GPT-5.6 use is unverified.**
+
+The repository and recorded work support Codex-assisted analysis,
+implementation, test execution, security/privacy review and documentation.
+They do not contain trustworthy model metadata or a qualifying `/feedback`
+Session ID that ties the core Build Week work to GPT-5.6.
+
+## Evidence reviewed
 
 | Candidate evidence | Result |
 | --- | --- |
 | Committed model-specific Codex metadata | Not present |
-| Timestamped `/feedback` session record proving GPT-5.6 | Not available in this workblock |
-| Owner-approved screenshot showing exact development model and qualifying task | Not available |
-| Dated commit history proving all eligible Build Week changes | Limited; the original working copy lacked usable Git metadata |
+| Qualifying `/feedback` Session ID | Not available |
+| First-party record identifying GPT-5.6 for that session | Not available |
+| Change/test evidence tied to an exact qualifying session | Not available |
 | Generic Codex collaboration evidence | Present |
-
-**Development evidence result:** Codex use is supported; exact GPT-5.6 use is
-unverified.
-
-## Question B: Kryvio runtime usage
-
-Kryvio contains configurable AI Gateway/provider integration for constrained
-Coach and Food Scan flows. The reviewed committed configuration does not prove
-that the runtime calls GPT-5.6 specifically. A provider-backed Preview response
-is not model-identity evidence by itself.
-
-**Runtime evidence result:** OpenAI-compatible/provider-backed functionality is
-demonstrated; GPT-5.6 runtime use is unverified.
+| Configured Kryvio provider runtime | Does not prove GPT-5.6 |
 
 ## Official requirement
 
-The [OpenAI Build Week rules](https://openai.devpost.com/rules) require a
-project built with Codex and GPT-5.6, clear documentation for pre-existing
-projects, a demo explaining their use and a Codex `/feedback` Session ID.
-Generic OpenAI assistance does not by itself prove that exact requirement.
+The [official rules](https://openai.devpost.com/rules) and the organizer's
+submission guidance require Codex and GPT-5.6 use, a `/feedback` Session ID,
+and a public YouTube demo with audio that explains both tools. API runtime use
+is not required, but exact development use still needs evidence.
 
-## Public claim policy
+The [submissions-closed notice](https://openai.devpost.com/updates/45418-submissions-are-closed)
+states that submission text, video links and repository materials must not be
+changed after the deadline without permission.
+
+## Current public inconsistency
+
+The public Kryvio Devpost page currently includes a `gpt-5.6` Built With tag.
+The available project records do not substantiate that exact tag. It must not
+be repeated in new copy or media. Removing or correcting it now requires
+administrator permission because the submission is locked.
+
+## Public wording policy
+
+Permitted:
+
+> Codex supported development and evaluation.
 
 Do not publish:
 
 - `Built with GPT-5.6`;
 - `Kryvio uses GPT-5.6`;
 - a model-specific sponsor claim inferred from Codex branding;
-- a late superficial model call presented as Build Week evidence.
+- a late model call presented as qualifying Build Week evidence.
 
-Permitted wording:
-
-> OpenAI tools supported development and evaluation.
-
-This wording is truthful but does not satisfy the unresolved exact-model
-eligibility gate.
-
-## Evidence that would close the gate
-
-The owner must provide all applicable primary evidence:
+## Evidence needed to close the gate
 
 1. the qualifying Codex `/feedback` Session ID;
-2. a timestamped first-party record that identifies GPT-5.6 for that session;
-3. the specific Build Week task/change produced with that model;
+2. a first-party record identifying GPT-5.6 for that session;
+3. the core task/change produced in the qualifying period;
 4. files, tests or commit evidence tied to that task;
-5. confirmation that the evidence falls inside the official submission period.
+5. administrator guidance on correcting the currently locked submission.
 
-Private account pages, billing details, tokens, personal conversations and
-unredacted local paths must not be published.
+Private account pages, tokens, billing records, conversations and local paths
+must not be published.
 
 ## Verdict
 
-**SPONSOR EVIDENCE REMAINS UNVERIFIED.** No product change should be made solely
-to manufacture eligibility after the submission window.
+**GPT-5.6 SPONSOR EVIDENCE REMAINS UNVERIFIED.**

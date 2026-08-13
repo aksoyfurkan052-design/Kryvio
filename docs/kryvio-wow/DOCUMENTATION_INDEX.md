@@ -9,15 +9,16 @@ approval.
 
 Local browser view: [Open the documentation viewer](../kryvio-documentation.html)
 
-## Current RC1 release truth
+## Current grounded RC1 release truth
 
 Canonical RC sources:
 [RC1 Manifest](./KRYVIO_RC1_MANIFEST.md) and
 [RC1 Release Gap Matrix](./KRYVIO_RC1_RELEASE_GAP_MATRIX.md).
 
-- Source: **KRYVIO_RC_1** at
-  `1a50362409b01fbe6bffe9e455588ea2555608c3`
-- Regression: **200/200 test files, 1085/1085 tests**
+- Frozen RC1 source: `1a50362409b01fbe6bffe9e455588ea2555608c3`
+- Grounded source implementation:
+  `3bbbe7f700f5fb92acdacd416b711493d1068392`
+- Regression: **202/202 test files, 1124/1124 tests**
 - Root and mobile TypeScript: **PASS**
 - ESLint: **PASS**
 - Dependency audit: **0 vulnerabilities**
@@ -30,21 +31,28 @@ Canonical RC sources:
 - Samsung root tabs: **5/5 PASS** plus rapid-transition stress
 - Cached offline Today and reconnect: **PASS**
 - Crash / ANR / uncaught TypeError: **0 / 0 / 0**
-- Primary verdict: **KRYVIO RC1 PASS - FINAL DEVPOST MEDIA AND SPONSOR EVIDENCE REQUIRED**
+- Source verdict: **PASS - canonical Coach grounding and clean-chain gates**
+- Devpost package verdict: **CONTENT PARTIAL - post-deadline permission required**
 - Devpost: **PARTIAL**
 - Closed Beta: **PARTIAL**
 - Public Paid Launch: **NOT READY**
 
-The synthetic non-owner Preview fixture and canonical read path passed 5/5.
-Eight screenshot candidates, a thumbnail and silent H.264 review drafts now
-exist outside Git. Fresh Coach generated answers contradicted canonical
-workout/HRV state, so answer publication remains blocked. Final narrated media,
-verified GPT-5.6 evidence, post-deadline submission authority, reviewer
-repository access, Android signing, Play Internal Testing, account-deletion
-E2E, Data Safety/Health declarations and legal/operator review remain explicit
-gates.
-No Product source, Production environment, remote migration, billing/store or
-account-deletion action was changed by the RC documentation block.
+Canonical Coach grounding, deterministic verification and fallback are now
+implemented and pushed. The bounded live provider publication matrix approved
+2/5 question-specific runs, so generated-answer media remains intentionally
+omitted. Five of eight screenshot candidates are approved for owner review;
+Food Scan media is removed because the meal-image license is unknown. Safe
+silent 80-second and 30-second H.264 owner-review drafts plus external SRT
+files exist outside Git. Final owner narration, exact GPT-5.6 evidence,
+post-deadline administrator permission, repository reviewer access, Android
+signing, Play Internal Testing, account-deletion E2E, Data Safety/Health
+declarations and legal/operator review remain explicit gates.
+
+The public Kryvio Devpost project exists and embeds an older video. No Devpost,
+YouTube, deployment, migration, Production, billing, store or account-delete
+action was performed by this grounding/media workblock. Read-only verification
+also found no Vercel Git link, no repository deployment workflow and no
+deployment for the grounded source HEAD.
 
 ### Historical Preview closure
 
@@ -60,6 +68,10 @@ hashes are historical and do not override the RC1 manifest.
 - [Devpost ICP and positioning](./KRYVIO_DEVPOST_ICP.md)
 - [Devpost submission draft](./DEVPOST_SUBMISSION_DRAFT.md)
 - [Devpost submission final draft](./DEVPOST_SUBMISSION_FINAL.md)
+- [Coach grounding contract](./KRYVIO_COACH_GROUNDING_CONTRACT.md)
+- [Coach grounding repair results](./KRYVIO_COACH_GROUNDING_REPAIR_RESULTS.md)
+- [Coach provider verification](./KRYVIO_COACH_PROVIDER_VERIFICATION.md)
+- [Meal media license review](./KRYVIO_MEAL_MEDIA_LICENSE_REVIEW.md)
 - [Public claims matrix](./KRYVIO_PUBLIC_CLAIMS_MATRIX.md)
 - [Official Devpost rules check](./KRYVIO_DEVPOST_RULES_CHECK.md)
 - [Devpost content review](./KRYVIO_DEVPOST_CONTENT_REVIEW.md)

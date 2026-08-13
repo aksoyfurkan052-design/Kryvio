@@ -2,72 +2,72 @@
 
 Status date: 2026-08-13
 
-This is a factual preparation checklist, not legal advice. The
+This is a factual preparation review, not legal advice. The
 [official rules](https://openai.devpost.com/rules),
 [official FAQ](https://openai.devpost.com/details/faqs) and official updates
 remain authoritative.
 
-## Current timing
+## Current public status
 
-The official rules list the submission period as July 13, 2026 at 9:00 AM PT
-through July 21, 2026 at 5:00 PM PT. Devpost has published an
-[official submissions-closed notice](https://openai.devpost.com/updates/45418-submissions-are-closed).
-The rules state that submissions cannot be altered after the submission period
-except where Sponsor/Devpost expressly permits a limited correction.
+- Kryvio is visible in the OpenAI Build Week project gallery.
+- Public project URL: `https://devpost.com/software/kryvio`.
+- An older public YouTube video is embedded.
+- The public Built With list currently contains `gpt-5.6`.
+- The public page does not visibly expose a repository link; judge-only fields
+  were not available in the signed-out review.
 
-**Result:** No submission, repository push, public media upload or Devpost edit
-is authorized by this documentation workblock. The owner must first confirm
-whether Kryvio was submitted before the deadline and whether a post-deadline
-repository change is permitted.
+Gallery presence confirms an accepted public submission, but the signed-out
+page does not expose the exact original submission timestamp.
+
+## Deadline lock
+
+The rules list the submission period as July 13, 2026 at 9:00 AM PT through
+July 21, 2026 at 5:00 PM PT. The
+[submissions-closed notice](https://openai.devpost.com/updates/45418-submissions-are-closed)
+states that submission text, video links and repository materials must not be
+changed after closure. Any limited correction therefore requires written
+Sponsor/Devpost permission.
+
+The grounded source commits were already pushed under the owner's explicit
+workblock authorization. No Devpost or YouTube change followed. That
+post-deadline repository delta is an eligibility risk that only the
+administrator can resolve.
+
+## Repository push boundary
+
+Read-only Vercel inspection found no Git repository link for the local project,
+no deployment for the grounded source HEAD and no deployment newer than
+2026-07-27. The repository has no automatic deployment workflow. A normal
+fast-forward documentation push therefore does not itself invoke a configured
+deployment path, but it remains a post-deadline repository change and does not
+authorize any Devpost correction.
 
 ## Requirements matrix
 
 | Requirement | Kryvio evidence | Status |
 | --- | --- | --- |
-| Eligible track | `Apps for Your Life` fits a consumer wellness application | READY FOR OWNER REVIEW |
-| Working project | RC1 builds pass; synthetic Preview path passes 5/5 rehearsals | PASS FOR TECHNICAL PACKAGE |
-| Existing-product disclosure | README and Build Week documents distinguish the pre-existing product from later work | PRESENT, ATTRIBUTION EVIDENCE LIMITED |
-| Codex use | Repository analysis, implementation, testing and documentation are described | PRESENT |
-| GPT-5.6 use | Exact trustworthy model identity is not present in the reviewed repository/session evidence | BLOCKED |
-| Text description | Final founder-oriented draft is prepared | READY, NOT SUBMITTED |
-| Demo video under 3 minutes with audio | 80-second script and production plan exist | BLOCKED: CAPTURE/VOICEOVER/EXPORT |
-| Public YouTube URL | URL must be inserted and verified signed out | BLOCKED: OWNER PUBLICATION |
-| Repository access | Repository appears private; official reviewer access must be confirmed using the addresses listed in the rules | OWNER CHECK REQUIRED |
-| `/feedback` Codex Session ID | Must be supplied from the qualifying project thread | OWNER CHECK REQUIRED |
-| Judge access | Synthetic non-owner Preview account exists; credentials remain outside Git | PASS FOR PREPARATION |
-| English materials | Final draft, script and captions are English | PASS |
-| Rights and licenses | Product UI is owned; meal-photo attribution/license must accompany any published crop; no music is recommended | OWNER COPYRIGHT REVIEW |
-| One category | Use `Apps for Your Life` only | READY |
+| Eligible track | Consumer wellness app fits `Apps for Your Life` | OWNER CONFIRMATION |
+| Working project | 1,124 tests and all clean-chain builds pass | TECHNICAL PASS |
+| Existing-product disclosure | Current public copy describes the ongoing product | PRESENT |
+| Codex use | Development, testing and review evidence exists | PRESENT |
+| GPT-5.6 use | Exact qualifying model/session evidence unavailable | BLOCKED |
+| `/feedback` Session ID | Not available in reviewed records | BLOCKED |
+| Demo under 3 minutes with audio | Safe 80.03-second visual draft exists; owner audio absent | BLOCKED |
+| Public YouTube URL | Older video exists; grounded replacement not uploaded | PARTIAL |
+| Repository access | Public page has no visible repo link | OWNER CHECK |
+| Judge account | Synthetic non-owner Preview account exists outside Git | PREPARATION PASS |
+| Rights/licenses | Five UI screenshots pass; meal image removed | PARTIAL |
+| Post-deadline change | Administrator approval absent | BLOCKED |
 
-## Video and repository rules
+## Video requirement
 
-The official rules require a clear demo with audio, less than three minutes,
-covering what was built and how Codex and GPT-5.6 were used. The video must be
-publicly visible on YouTube and must not contain unlicensed trademarks, music
-or other third-party material. A repository must be public with suitable
-licensing or private with the official reviewer accounts granted access.
+Official guidance requires a public YouTube demo under three minutes with
+audio explaining what was built and how Codex and GPT-5.6 were used. A silent
+review draft does not satisfy that requirement. The new script truthfully
+explains Codex use but cannot make the unverified GPT-5.6 claim.
 
-The official
-[last-minute guidance](https://openai.devpost.com/updates/45402-deadline-tomorrow-last-minute-tips)
-also emphasizes a working demo, a clear README/test path and evidence of the
-required tools. Where an update and the rules differ, the rules govern.
+## Verdict
 
-## Judging alignment
-
-The rules list four equally weighted criteria:
-
-1. technological implementation;
-2. design;
-3. potential impact;
-4. quality of the idea.
-
-Kryvio's package maps these to the tested Product Truth architecture, coherent
-mobile/web experience, a specific daily-decision problem and the reversible
-cross-domain adaptation loop.
-
-## Final rules verdict
-
-**BLOCKED FOR PUBLICATION:** the submission window is closed, exact GPT-5.6
-evidence is unresolved, the final public video does not yet exist and the
-private-repository reviewer access/submission status cannot be verified from
-the repository.
+**POST-DEADLINE ADMINISTRATOR PERMISSION AND EXACT SPONSOR EVIDENCE ARE
+REQUIRED.** No Devpost, YouTube or repository-visibility action is authorized
+by this document.

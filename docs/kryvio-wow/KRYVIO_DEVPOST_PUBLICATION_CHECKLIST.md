@@ -1,72 +1,66 @@
 # Kryvio Devpost Owner Publication Checklist
 
-Status: owner actions only. This checklist does not authorize publication,
-deployment or repository visibility changes.
+Status: no publication is authorized by this checklist.
 
-## Eligibility and timing
+## Submission and deadline
 
-- [ ] Confirm that a valid Kryvio submission was entered before the official
-      deadline.
-- [ ] Confirm with Devpost/OpenAI whether any post-deadline repository or
-      submission update is permitted.
-- [ ] Confirm entrant/team eligibility and the selected `Apps for Your Life`
-      category.
-- [ ] Verify exact GPT-5.6 evidence and the qualifying Build Week dates.
-- [ ] Obtain the qualifying Codex `/feedback` Session ID.
+- [x] Verify the Kryvio project exists in the OpenAI Build Week gallery.
+- [x] Verify an older public YouTube video is currently embedded.
+- [x] Verify the official post-deadline notice forbids ordinary changes.
+- [ ] Obtain written administrator permission for any correction.
+- [ ] Confirm the exact permitted correction scope before changing Devpost or
+      repository materials.
+
+## Sponsor evidence
+
+- [ ] Provide the qualifying Codex `/feedback` Session ID.
+- [ ] Provide first-party evidence that the qualifying session used GPT-5.6.
+- [ ] Tie that session to core work in the submission period.
+- [ ] With administrator permission, remove or substantiate the currently
+      public `gpt-5.6` tag.
 
 ## Repository and judge access
 
-- [ ] Review the final Devpost copy against the public claims matrix.
-- [ ] Verify the repository link.
-- [ ] If private, grant the official reviewer accounts listed in the rules
-      access and test access in a clean session.
-- [ ] Put synthetic judge credentials only in the private Devpost testing
-      instructions.
-- [ ] Verify the judge account is non-owner, non-admin and has no payment data.
+- [ ] Verify the repository field visible to judges.
+- [ ] If private, grant the exact official reviewer accounts access.
+- [ ] Test repository and synthetic judge-account access in a clean session.
+- [ ] Keep credentials only in private Devpost testing instructions.
 
-## Screenshots
+## Screenshots and thumbnail
 
-- [x] Capture all eight current screenshots from one frozen Mobile QA
-      build/fixture.
-- [x] Review every public candidate for notifications, email, IDs, paths, debug UI,
-      Preview labels and inconsistent values.
-- [ ] Verify meal-image attribution/license for the Food Scan crop.
-- [ ] Approve captions and crops.
-- [x] Record bytes, dimensions and SHA-256 in the media manifest.
+- [x] Review all eight current candidates.
+- [x] Approve five candidates for owner review.
+- [x] Remove Food Scan media because meal-image rights are unknown.
+- [x] Mark two typography-defect screenshots for replacement.
+- [x] Intentionally omit a generated Coach-answer screenshot.
+- [ ] Owner approves the final five screenshots and captions.
+- [ ] Owner approves the thumbnail.
 
-## Video
+## Video and audio
 
-- [x] Capture browser-rendered Mobile QA Today, progression, Recovery and Body
-      shots; physical-Samsung media remains separate.
-- [x] Capture a real Food Scan provider review.
-- [ ] Repair and reverify the Coach generated-answer grounding mismatch before
-      recording an answer shot.
-- [ ] Record and approve the owner voiceover.
-- [x] Export and decode the silent 80-second review draft end to end.
-- [x] Export and decode the silent 30-second review draft end to end.
-- [ ] Watch the final narrated 80-second and 30-second exports end to end.
-- [ ] Review captions, audio, privacy, copyright and canonical-value
-      consistency frame by frame.
-- [ ] Approve the thumbnail built from fresh current screenshots.
-- [x] Record media hashes and technical metadata.
+- [x] Export safe silent 80-second and 30-second owner-review drafts.
+- [x] Decode both drafts and confirm zero black segments.
+- [x] Create and hash English 80-second and 30-second SRT files.
+- [ ] Record real owner narration.
+- [ ] Mix narration without clipping or unlicensed music.
+- [ ] Export final H.264/yuv420p video with AAC audio.
+- [ ] Review both narrated exports end to end and frame by frame.
+- [ ] Verify captions, privacy, copyright and Product Truth consistency.
 
 ## YouTube and Devpost
 
-- [ ] Upload the approved main video to YouTube only when permitted.
-- [ ] Set required visibility and verify signed-out playback with audio.
-- [ ] Copy the final URL into the Devpost submission only when modifications
-      are permitted.
-- [ ] Verify project name, tagline, team details, repository and demo links.
-- [ ] Verify sponsor-tool evidence and existing-project disclosure.
-- [ ] Perform a final private-data and copyright review.
-- [ ] Submit before the applicable deadline or obtain explicit administrator
-      authorization for any correction.
-- [ ] Save the submission confirmation and final published URLs.
+- [ ] Upload only after owner and administrator approval.
+- [ ] Verify public or permitted-unlisted playback while signed out.
+- [ ] Replace the Devpost video link only within written permission.
+- [ ] Apply only approved text/tag corrections.
+- [ ] Save administrator approval and final URLs.
 
 ## Release boundaries
 
-- [ ] Do not call the unsigned APK store-ready.
-- [ ] Do not enable Production billing or deploy Production as part of Devpost
-      content preparation.
-- [ ] Keep Android signing, Play Internal Testing, account deletion, Data
-      Safety and legal/operator approval as separate release gates.
+- [x] No deployment, migration, store action or Production mutation in this
+      workblock.
+- [x] Verify that the Vercel project is not Git-linked and that the repository
+      contains no automatic deployment workflow before the documentation push.
+- [ ] Do not call an unsigned APK store-ready.
+- [ ] Keep signing, Play Internal Testing, account deletion, Data Safety and
+      legal/operator review as separate launch gates.

@@ -217,3 +217,30 @@ Die vollstaendige Evidenz steht in
 [COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md](./COACH_ACTION_PREVIEW_GOLDEN_PATH_RESULTS.md).
 
 **Urteil: COACH ACTION GOLDEN PATH PASS.**
+
+## Generated-answer Grounding Boundary - 2026-08-13
+
+Generated language is now explicitly downstream of canonical Product Truth.
+Web and Android send a minimal context reference from the same Daily view model
+used by Today. The server reloads account-scoped state, rejects stale decision
+or readiness versions, and verifies that Product Truth did not change while
+the provider was running.
+
+Provider output is structurally limited to an answer, decision/evidence keys,
+confidence band, approved knowledge references, an allowlisted action ID and a
+safety boundary. A deterministic semantic verifier rejects unsupported
+workout state, HRV/sleep values or trends, readiness numbers, exercise/load
+details, foreign scope IDs, mutations and medical conclusions.
+
+One bounded regeneration is allowed. Otherwise Kryvio returns a deterministic
+fallback built only from canonical fields. Raw invalid output is neither
+returned nor logged. The provider cannot create routes or persistence
+payloads; server-owned actions still require confirmation.
+
+Focused and clean-chain verification pass. The live five-question publication
+matrix approved only two question-specific provider runs; two later calls were
+rate-limited and one failed the strict explicit-missing-evidence assertion.
+Therefore Coach Home is public-media eligible, while a generated-answer
+screenshot is intentionally omitted. See
+[KRYVIO_COACH_GROUNDING_CONTRACT.md](./KRYVIO_COACH_GROUNDING_CONTRACT.md) and
+[KRYVIO_COACH_PROVIDER_VERIFICATION.md](./KRYVIO_COACH_PROVIDER_VERIFICATION.md).

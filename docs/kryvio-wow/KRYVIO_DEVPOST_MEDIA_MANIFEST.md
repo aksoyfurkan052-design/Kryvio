@@ -2,69 +2,70 @@
 
 Status date: 2026-08-13
 
-Repository policy: media files remain outside Git.
-External storage: owner-controlled media package outside Git.
+Repository policy: media remains outside Git in an owner-controlled package.
+Raw Preview captures and private failure evidence are not public candidates.
 
-Eight fresh screenshots, one thumbnail and two silent review-draft videos were
-created from the frozen Mobile QA build and the synthetic Alex Preview fixture.
-None is uploaded or owner-approved. Raw captures retain the Preview marker in
-private storage; public candidates are deterministic crops that remove only the
-environment header.
+## Screenshot decisions
 
-## Screenshots
+| Filename | State | Dimensions | Bytes | SHA-256 | Decision | Reason |
+| --- | --- | --- | ---: | --- | --- | --- |
+| `01-today-decision.png` | Today | 390x694 | 32,729 | `6CC5F172920BF0145F0490A4A61553CBECDE7CA2E2E4AB0DAE5E96F2F1D068F9` | APPROVE FOR OWNER REVIEW | One focus, action and readiness; privacy PASS. |
+| `02-training-progression.png` | Progression list | 390x779 | 31,708 | `6AD531C7298497CE5EF4A0197E17F2707D86E0DD7B518DA864A612689ED9D68C` | REPLACE | Visible value-spacing defects reduce readability. |
+| `03-training-evidence-diff.png` | Confirmation diff | 390x779 | 29,181 | `E520816B12F34485D34A4393F82542651EFC59CA271EF858BF3D9B663312CA85` | APPROVE FOR OWNER REVIEW | Exact diff and confirmation boundary visible. |
+| `04-recovery.png` | Missing-HRV Recovery | 390x779 | 34,558 | `1284349D913569501D7D4822E7EFCC7FCED358EF0B29BC51382BB25031B4A0BF` | APPROVE FOR OWNER REVIEW | Missing evidence remains visible. |
+| `05-food-scan-review.png` | Food Scan review | 390x779 | 47,813 | `230A3ECD59D75C8912A2F9AC3C6A669ED3C9D1350C0F430861305F187FE53208` | REMOVE | Meal-image provenance is unknown. |
+| `06-coach-home.png` | Canonical Coach Home | 390x779 | 33,873 | `DC1790BDDE51960460963D9F4D84641A916F5EA51DB103AA9BE6E77715A3956F` | APPROVE FOR OWNER REVIEW | Same decision/readiness as Today; no generated answer. |
+| `07-body-composition.png` | Estimate provenance | 390x779 | 31,260 | `8EE50B43C296CA6459FB08FB7CC7540F24ED94BD1232BB20E5D956FBEA887BA6` | APPROVE FOR OWNER REVIEW | Optional estimate and confidence visible. |
+| `08-post-workout-connected-proof.png` | Progression history | 390x779 | 26,077 | `DE039723262CD7020B9510C096F599E0748BAA8EAF8C7644B9831B81D6068352` | REPLACE | Empty dash values and spacing weaken the proof. |
 
-| Filename | Source/state | Locale | Dimensions | Bytes | SHA-256 | Privacy | Copyright | Approval |
-| --- | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `01-today-decision.png` | Mobile QA / Today | EN | 390x694 | 32,729 | `6CC5F172920BF0145F0490A4A61553CBECDE7CA2E2E4AB0DAE5E96F2F1D068F9` | PASS | Product UI | OWNER REVIEW |
-| `02-training-progression.png` | Mobile QA / current proposal | EN | 390x779 | 31,708 | `6AD531C7298497CE5EF4A0197E17F2707D86E0DD7B518DA864A612689ED9D68C` | PASS | Product UI | OWNER REVIEW |
-| `03-training-evidence-diff.png` | Mobile QA / confirmable diff | EN | 390x779 | 29,181 | `E520816B12F34485D34A4393F82542651EFC59CA271EF858BF3D9B663312CA85` | PASS | Product UI | OWNER REVIEW |
-| `04-recovery.png` | Mobile QA / missing-HRV state | EN | 390x779 | 34,558 | `1284349D913569501D7D4822E7EFCC7FCED358EF0B29BC51382BB25031B4A0BF` | PASS | Product UI | OWNER REVIEW |
-| `05-food-scan-review.png` | Mobile QA / real provider review | EN | 390x779 | 47,813 | `230A3ECD59D75C8912A2F9AC3C6A669ED3C9D1350C0F430861305F187FE53208` | PASS | Product UI plus repository meal scene; license review pending | OWNER REVIEW |
-| `06-coach-home.png` | Mobile QA / canonical Coach home | EN | 390x779 | 33,873 | `DC1790BDDE51960460963D9F4D84641A916F5EA51DB103AA9BE6E77715A3956F` | PASS | Product UI | OWNER REVIEW |
-| `07-body-composition.png` | Mobile QA / estimate provenance | EN | 390x779 | 31,260 | `8EE50B43C296CA6459FB08FB7CC7540F24ED94BD1232BB20E5D956FBEA887BA6` | PASS | Product UI | OWNER REVIEW |
-| `08-post-workout-connected-proof.png` | Mobile QA / server-confirmed progression history | EN | 390x779 | 26,077 | `DE039723262CD7020B9510C096F599E0748BAA8EAF8C7644B9831B81D6068352` | PASS | Product UI | OWNER REVIEW |
+Approved candidate count: **5/8**. Replace: 2. Remove: 1.
 
-Capture source: the frozen Mobile QA web assets at a 390x844 Chrome viewport,
-using the same synthetic Preview account and Product Truth as the Android QA
-build. `01` removes the 150-pixel environment header; `02` through `08` remove
-the 65-pixel environment strip. No pixels were generated or retouched inside
-the product frame. These are browser-rendered Mobile QA candidates, not
-physical-Samsung captures.
+The generated-answer candidate `06b-coach-grounded-answer.png` was not
+created. The bounded provider publication matrix did not fully pass.
 
-## Video exports
+## Review video exports
 
-| Filename | Target | Duration | Codec | Audio | Bytes | SHA-256 | Privacy | Approval |
-| --- | --- | --- | --- | --- | ---: | --- | --- | --- |
-| `kryvio-devpost-demo-draft-80s.mp4` | 1920x1080, 16:9, 30 fps | 80.03 s | H.264 / yuv420p | None; owner voiceover required | 1,629,743 | `CE4308F1562B74CEBB22361F4AD7B4C79A38BF6D07710C465827BE2BA921A71D` | PASS | REVIEW DRAFT ONLY |
-| `kryvio-devpost-demo-draft-30s.mp4` | 1920x1080, 16:9, 30 fps | 30.03 s | H.264 / yuv420p | None; owner voiceover required | 944,682 | `92F057E0AC8A6AD543427A0D309B9956EC512A7080174C83B9E8D666C8866E67` | PASS | REVIEW DRAFT ONLY |
+| Filename | Duration | Video | Audio | Bytes | SHA-256 | Status |
+| --- | ---: | --- | --- | ---: | --- | --- |
+| `kryvio-devpost-demo-owner-review-80s.mp4` | 80.03 s | H.264, yuv420p, 1920x1080, 30 fps | None | 1,345,087 | `07DFC2CF27A1AAD57D8B6DD6F4811892A0E899E630EFF453FD0DEDA78015FDF7` | SAFE SILENT OWNER-REVIEW DRAFT |
+| `kryvio-devpost-demo-owner-review-30s.mp4` | 30.03 s | H.264, yuv420p, 1920x1080, 30 fps | None | 770,527 | `A3103EFBB54C96FA5CE9B63BAE079014D348D32BB18C5D6CE0CB587234BA91B5` | SAFE SILENT OWNER-REVIEW DRAFT |
 
-Both drafts decode end to end without an H.264 error. They are still-image
-review cuts, not final narrated demos, and do not satisfy the official audio
-requirement.
+Both videos decode end to end. Black-frame detection found zero segments.
+Their seven source frames were visually reviewed. They omit Food Scan, the two
+typography-defect screenshots and every generated Coach answer.
+
+The older silent drafts are superseded and not publication candidates because
+their sequence includes the unlicensed meal image.
+
+## External subtitles
+
+| Filename | Bytes | SHA-256 | Timing | Status |
+| --- | ---: | --- | --- | --- |
+| `kryvio-devpost-demo-80s.en.srt` | 914 | `7E888FE7BFBADF0BBCCF91A6A02727FA42A778B2C7619717DD9CF5073B2ED1AC` | 0:00-1:20 | READY FOR OWNER REVIEW |
+| `kryvio-devpost-demo-30s.en.srt` | 600 | `ADE42A3DED681AE45B6247BB1570919CA5780A4E46CAF0EA8BC3B29CFFBC105C` | 0:00-0:30 | READY FOR OWNER REVIEW |
+
+Subtitles contain no generated-answer, meal-media, medical, launch-readiness
+or GPT-5.6 claim.
 
 ## Thumbnail
 
-| Filename | Target | Dimensions | Bytes | SHA-256 | Privacy | Copyright | Approval |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `kryvio-devpost-thumbnail.jpg` | Current Today and Recovery screenshots plus owned typography | 1280x720 | 153,032 | `31B215BED1FCDC3C13FA5B36D30458910632D668A6CA307BAA0D78A6796E76EE` | PASS | Product UI and original layout | OWNER REVIEW |
+| Filename | Dimensions | Bytes | SHA-256 | Decision |
+| --- | --- | ---: | --- | --- |
+| `kryvio-devpost-thumbnail.jpg` | 1280x720 | 153,032 | `31B215BED1FCDC3C13FA5B36D30458910632D668A6CA307BAA0D78A6796E76EE` | TECHNICAL/CLAIM REVIEW PASS; OWNER APPROVAL OPEN |
 
-## Recording availability
+The thumbnail uses current Today and Recovery product UI plus original
+typography. It contains no Preview marker, third-party logo, random person,
+medical claim or fabricated transformation.
 
-- Chrome capture path: PASS using the owner-approved Chrome browser.
-- Food Scan: PASS with the real Preview provider and the repository synthetic
-  meal scene resized to the QA contract; the review was not saved as a meal.
-- Coach home: PASS for canonical decision/readiness presentation.
-- Coach generated-answer publication gate: FAIL. Two fresh provider answers
-  referred to completed training, and one referred to HRV trends while the
-  canonical state reported missing HRV. The private failure capture is excluded
-  from this public manifest and the generated-answer shot must not be published.
-- Samsung: no new physical capture in this media workblock.
-- Encoder: BlueStacks-bundled FFmpeg 4.4.4 produced and decoded both H.264
-  drafts; audio is intentionally absent pending owner narration.
+## Final-media status
 
-## Final review fields
+- Owner narration: not recorded.
+- Final 80-second MP4 with AAC audio: not created.
+- Final 30-second MP4 with AAC audio: not created.
+- Final audio mix: not available.
+- Final narrated frame-by-frame review: blocked by missing audio/export.
+- Upload: not performed.
+- Existing public Devpost video: remains unchanged and is not this RC1 draft.
 
-Before publication, the owner must approve every crop and caption, verify the
-meal-scene publication license, record narration/captions, watch both final
-exports frame by frame, close the Coach grounding mismatch, and confirm that a
-post-deadline update is permitted. Media remains outside Git.
+Owner approval, narration, final audio synchronization and post-deadline
+administrator permission remain mandatory.

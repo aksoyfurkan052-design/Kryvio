@@ -1,93 +1,98 @@
 # Kryvio YouTube Upload Package
 
-Status: copy ready; silent review videos and a thumbnail exist outside Git.
-Final owner narration, generated-Coach grounding repair, owner approval and a
-public URL do not exist. No upload is authorized by this document.
+Status: owner-review assets are prepared; no upload is authorized.
 
-## Main video
+## Existing public video
 
-**Review draft:** `kryvio-devpost-demo-draft-80s.mp4`
+The current Devpost project embeds:
 
-**Final filename after narration:** `kryvio-devpost-demo-80s-v1.mp4`
+`https://www.youtube.com/watch?v=K1QNSeE-Nnk`
 
-**Title:** `Kryvio - One Clear Next Action | OpenAI Build Week Demo`
+It remains unchanged and is not the grounded RC1 replacement described below.
 
-**Description:**
+## Main replacement video
 
-> You track meals, workouts and recovery, but still have to decide what all of
-> that data means. Kryvio connects training, nutrition, recovery and body
-> context into one explainable next action.
->
-> This demo uses a synthetic non-owner account in an isolated Preview
-> environment. It shows a server-authoritative training progression derived
-> from comparable sessions, a before/after diff, explicit confirmation,
-> reversible outcome handling, honest missing-HRV context, reviewable Food
-> Scan and a Coach home tied to the same current decision and readiness.
+- Silent owner-review draft: `kryvio-devpost-demo-owner-review-80s.mp4`
+- Duration: 80.03 seconds
+- SHA-256:
+  `07DFC2CF27A1AAD57D8B6DD6F4811892A0E899E630EFF453FD0DEDA78015FDF7`
+- Final target filename: `kryvio-devpost-demo-final-80s.mp4`
+- Title: `Kryvio - One Clear Next Action | Product Demo`
+
+Suggested description:
+
+> Kryvio connects training, nutrition, recovery and body context into one
+> explainable next action. This demo uses a synthetic non-owner Preview
+> account. It shows one Today focus, honest missing-signal context, a bounded
+> training diff that requires confirmation, optional body estimates and a
+> Coach Home tied to the same current decision and readiness.
 >
 > Kryvio is an invite-only wellness closed beta, not a medical service or a
-> public store release. AI-recognized food and adaptive actions require user
-> review.
+> public store release. Persistent adaptive actions require review and
+> confirmation.
 >
-> Built with Next.js, React, TypeScript, Capacitor, Supabase and OpenAI-assisted
-> development/evaluation. The frozen RC1 baseline contains 1,085 automated
-> tests across 200 test files.
+> Built with Next.js, React, TypeScript, Capacitor and Supabase. Codex supported
+> implementation, testing, security review and documentation. The grounded
+> source chain passes 1,124 automated tests across 202 test files.
 >
 > Repository: https://github.com/aksoyfurkan052-design/Kryvio
 
-Do not add `GPT-5.6` to the title, description or tags until the exact evidence
-gate is closed.
+Do not add Food Scan media, a generated Coach answer or `GPT-5.6` without the
+missing evidence and permissions.
 
 ## 30-second cut
 
-**Review draft:** `kryvio-devpost-demo-draft-30s.mp4`
+- Silent owner-review draft: `kryvio-devpost-demo-owner-review-30s.mp4`
+- Duration: 30.03 seconds
+- SHA-256:
+  `A3103EFBB54C96FA5CE9B63BAE079014D348D32BB18C5D6CE0CB587234BA91B5`
+- Final target filename: `kryvio-devpost-demo-final-30s.mp4`
+- Title: `Kryvio in 30 Seconds - One Clear Next Action`
 
-**Final filename after narration:** `kryvio-devpost-demo-30s-v1.mp4`
+This is a condensed overview and does not replace any event-specific full demo
+requirement.
 
-**Title:** `Kryvio in 30 Seconds - Your Data, One Clear Next Action`
+## Audio and recording
 
-Use the same disclosure paragraph and repository link. State that it is a
-condensed product overview; do not imply that it replaces any required full
-demo explanation.
+- Required owner file: `kryvio-owner-voiceover-80s.wav`.
+- Optional short file: `kryvio-owner-voiceover-30s.wav`.
+- Preferred recording: mono WAV, 48 kHz, 24-bit or 16-bit PCM.
+- Record in a quiet room, 10-15 cm from the microphone, with stable distance.
+- Aim for peaks between -12 and -6 dBFS; never clip.
+- Read naturally; do not speed up to force timing.
+- Do not synthesize or clone the owner's voice.
+- Music: none recommended.
 
-## Suggested tags
+Pronunciation guide:
 
-`Kryvio`, `fitness`, `wellness`, `training`, `nutrition`, `recovery`,
-`Next.js`, `Capacitor`, `Supabase`, `Codex`, `OpenAI Build Week`
+- `HRV`: say each letter.
+- `Codex`: `CO-decks`.
+- `Kryvio`: use the owner's established brand pronunciation consistently.
+
+## Captions
+
+- `kryvio-devpost-demo-80s.en.srt`
+- `kryvio-devpost-demo-30s.en.srt`
+
+Both are timed, hashed and ready for owner wording review. Recheck timing after
+the final narration edit.
 
 ## Thumbnail
 
-- Candidate: `kryvio-devpost-thumbnail.jpg`.
-- 1280x720, 153,032 bytes.
-- SHA-256:
-  `31B215BED1FCDC3C13FA5B36D30458910632D668A6CA307BAA0D78A6796E76EE`.
-- Uses only fresh Today/Recovery product screenshots and original typography.
-- No fake UI, fabricated metric, third-party logo or medical claim.
-- Owner approval is still required.
+Candidate: `kryvio-devpost-thumbnail.jpg`, 1280x720.
 
-## Audio and captions
+SHA-256:
+`31B215BED1FCDC3C13FA5B36D30458910632D668A6CA307BAA0D78A6796E76EE`
 
-- Owner voiceover: required and not recorded.
-- Current review drafts are intentionally silent and are not upload-ready.
-- Music: none recommended; this avoids licensing risk and keeps speech clear.
-- Captions: English, manually reviewed for `Kryvio`, `Product Truth`, `HRV`,
-  `Capacitor`, numeric values and timing.
-- Audio must be present because the official demo requirement specifies audio.
+Technical, claim and privacy review pass. Owner approval remains open.
 
-## Upload checklist
+## Upload gate
 
-- [x] Silent review drafts decoded end to end after export.
-- [x] Draft durations are under three minutes: 80.03 s and 30.03 s.
-- [x] 1920x1080 H.264/yuv420p draft streams decode successfully.
-- [ ] Audio and captions are synchronized.
-- [ ] No notification, credential, email, ID, local path or debug overlay is
-      visible frame by frame.
-- [ ] No unlicensed music, logo or third-party screen is present.
-- [x] Thumbnail uses only current product media; owner approval remains open.
-- [ ] Generated Coach answer passes the canonical workout/HRV grounding gate.
-- [ ] Owner approves title, description, captions and thumbnail.
-- [ ] Upload is public and signed-out playback works.
-- [ ] Public URL is copied into Devpost only when modification is permitted.
+- [ ] Administrator allows post-deadline correction.
+- [ ] Owner approves narration, captions, screenshots and thumbnail.
+- [ ] Final video contains AAC audio and passes end-to-end review.
+- [ ] No private data, Preview marker, unsupported model claim or unlicensed
+      asset appears.
+- [ ] Signed-out playback succeeds.
 
-## Public URL
-
-`[INTENTIONALLY BLANK - OWNER PUBLICATION ACTION]`
+Replacement URL: `[INTENTIONALLY BLANK - OWNER PUBLICATION ACTION]`
