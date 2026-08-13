@@ -3,9 +3,10 @@ import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import { dailyCopy } from "./daily-copy"
 
-const experience = readFileSync(resolve(process.cwd(), "packages/product-ui/src/daily-experience.tsx"), "utf8")
-const readinessMeter = readFileSync(resolve(process.cwd(), "packages/product-ui/src/readiness-meter-view.tsx"), "utf8")
-const tokens = readFileSync(resolve(process.cwd(), "packages/product-ui/src/tokens.css"), "utf8")
+const readSource = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8").replace(/\r\n/g, "\n")
+const experience = readSource("packages/product-ui/src/daily-experience.tsx")
+const readinessMeter = readSource("packages/product-ui/src/readiness-meter-view.tsx")
+const tokens = readSource("packages/product-ui/src/tokens.css")
 
 describe("Part 5 daily experience component contracts", () => {
   it("exports the shared Today, briefing and Recovery components", () => {

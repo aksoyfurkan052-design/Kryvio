@@ -3,9 +3,10 @@ import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import { dailyCopy } from "./daily-copy"
 
-const experience = readFileSync(resolve(process.cwd(), "packages/product-ui/src/daily-experience.tsx"), "utf8")
-const tokens = readFileSync(resolve(process.cwd(), "packages/product-ui/src/tokens.css"), "utf8")
-const mobileStyles = readFileSync(resolve(process.cwd(), "mobile/src/styles.css"), "utf8")
+const readSource = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8").replace(/\r\n/g, "\n")
+const experience = readSource("packages/product-ui/src/daily-experience.tsx")
+const tokens = readSource("packages/product-ui/src/tokens.css")
+const mobileStyles = readSource("mobile/src/styles.css")
 const hero = experience.slice(
   experience.indexOf("export function DailyDecisionHero"),
   experience.indexOf("export function ReadinessSummary"),
