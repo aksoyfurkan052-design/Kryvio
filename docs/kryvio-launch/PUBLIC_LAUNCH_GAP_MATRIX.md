@@ -2,7 +2,7 @@
 
 | Area | Source status | External/runtime gap | Required owner evidence | Launch effect |
 | --- | --- | --- | --- | --- |
-| Production schema | exact additive migration, static audit, PostgreSQL 18 apply/reapply, RLS/A-B/export/index evidence PASS | migration not applied to Production | exact owner approval by path/version/hash/bytes, then controlled apply/verification | blocks public and paid |
+| Production schema | exact additive migration applied once; remote history, 22-table structure, RLS/grants/functions, data preservation and 7/7 index plans PASS | mutating A/B browser/runtime proof waits for Production Auth synthetic identities | configure Production Auth, then run the approved synthetic smoke matrix | runtime gate; schema no longer blocks |
 | Vercel environment | fail-closed build contract | live Production variables incomplete; deployed source is older | reviewed Production env presence and deploy approval | blocks public and paid |
 | Auth | signup/login/PKCE/recovery source present | Production OAuth, mail and redirect E2E missing | configure exact Production providers and run E2E | blocks public |
 | Legal/operator | routes and release guard present | operator facts/professional review absent | approved DE/EN/TR legal set and effective date | blocks public and paid |
@@ -23,6 +23,6 @@
 ## Release levels
 
 - Closed Beta: feasible after stable remote target, signed private artifact, auth/support/privacy and no P0/P1.
-- Public Web: source foundation prepared; blocked by Production migration apply, env, auth, legal/support/delete/monitoring/backup gates.
+- Public Web: source and Production schema foundations prepared; blocked by Vercel environment, Auth, legal/support/delete/monitoring/backup and first-deployment gates.
 - Paid Web: all public gates plus Stripe lifecycle, ordering, products/prices and support.
 - Google Play paid: all public gates plus signing, Internal Testing, declarations and Play lifecycle.

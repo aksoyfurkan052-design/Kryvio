@@ -8,7 +8,7 @@ This section supersedes any conflicting historical line later in this document.
 
 | Gate | Current result |
 | --- | --- |
-| Baseline | `main` / `origin/main` at `18f8ef78c60ef11635e884041fe2c0ca1bbc43fd`, 0/0 |
+| Baseline | `main` / `origin/main` at `a417d90ac7efecd17a2f4a91f36a8ee2ba3c5be9`, 0/0 before documentation closure |
 | Web foundation commit | `cfc0e10` - public release surface, auth/account/security/build environment |
 | Stripe Web commit | `68bd7e4` - fail-closed catalog/checkout/portal/webhook ordering |
 | Production schema commit | `e7592b2` - additive migration, static test, disposable DB harness |
@@ -21,12 +21,13 @@ This section supersedes any conflicting historical line later in this document.
 | Next Production / Preview | PASS / PASS, 63 static pages, 13 graph manifests each |
 | Production public smoke | public/auth/legal/support routes PASS; bounded degraded health response against deliberately unavailable synthetic DB |
 | Production internal routes | `/developer`, `/launch`, `/debug`, `/api/env-check` return 404 at runtime; QA API/debug routes absent from Production graph |
-| Production schema target | confirmed read-only and distinct from Preview |
+| Production schema target | confirmed Production and distinct from Preview; exact migration applied once |
 | Migration | `20260813152724`, 196,117 bytes, 5,139 LF lines, SHA-256 `48C683B2BCEDE2D273B08823EC7B9EAF8BA01AB53F5ED7B3890A5335A3D29525` |
 | Disposable DB | PostgreSQL 18 first apply + idempotent reapply + RLS/A-B/Stripe/quota/account/export/index matrix PASS |
-| Production mutation/deployment/billing/delete | none / none / disabled / not executed |
+| Remote apply | PASS - history 35 to 36; 73 tables; 22/22 target structures; 7/7 index plans |
+| Production mutation/deployment/billing/delete | exact approved migration only / none / disabled / not executed |
 
-The Web source foundation is ready for exact Production migration owner approval. Public traffic remains blocked until the migration is approved/applied and the Production Auth, Vercel environment, legal/operator/support, monitoring/backup, and account-delete gates are completed.
+The Web source and Production schema foundations are ready for the next owner gate. Public traffic remains blocked until Production Auth, Vercel environment, legal/operator/support, monitoring/backup, account-delete, first-deployment, and smoke gates are completed.
 
 The broader dirty candidate ran 209/209 files and 1,155/1,155 tests because it also contained one explicitly excluded untracked Mobile test file with three tests. The independent `npm ci` Web commit reconstruction is the authoritative release-chain count: 208/208 and 1,152/1,152.
 
@@ -144,4 +145,4 @@ With ignored synthetic Production configuration, `/`, auth entry, Privacy, Impri
 
 ## Current blocking truth
 
-The Web source and exact additive schema candidate now pass clean-chain source, build, static SQL, PostgreSQL 18 apply/reapply, RLS, account isolation, Stripe ordering/replay, quota, export, and index gates. Public Web remains blocked because the migration has not been owner-approved or applied, the live Vercel environment is not configured for the new fail-closed contract, Production Auth and mail are unverified, legal/operator/support controls are unverified, monitoring/restore ownership is open, and account deletion lacks separately authorized synthetic E2E. Paid Web additionally remains blocked on live Stripe commercial configuration and lifecycle E2E.
+The Web source and Production schema now pass clean-chain source, build, static SQL, PostgreSQL 18 apply/reapply, exact remote apply, history, RLS, grants, functions, data preservation, application-catalog, and index-plan gates. Public Web remains blocked because the live Vercel environment is not configured for the new fail-closed contract, Production Auth and mail are unverified, legal/operator/support controls are unverified, monitoring/restore ownership is open, account deletion lacks separately authorized synthetic E2E, and no Production deployment has been approved. Paid Web additionally remains blocked on live Stripe commercial configuration and lifecycle E2E.

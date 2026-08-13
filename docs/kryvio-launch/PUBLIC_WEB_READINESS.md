@@ -11,11 +11,11 @@ The repository contains 42 page routes and 74 API route handlers. Public/auth en
 | Landing / SEO / social | present; release-aware; real product image | build-tested | public mode and final origin | PARTIAL |
 | Signup / login | email/password and Google PKCE | prior Preview evidence | exact Production Auth/OAuth config | PARTIAL |
 | Password recovery | confirmation and update flow | automated contracts | Production mail delivery/template QA | PARTIAL |
-| Onboarding | persisted server flow | Preview golden paths | missing Production schema delta | BLOCKED |
-| Today / Nutrition / Training / Recovery | canonical Product Truth and real persisted data | extensive Preview/Android evidence | missing Production schema delta | BLOCKED |
-| Coach | grounded fallback and reversible action contracts | Preview action E2E | Production schema/provider config | BLOCKED |
-| Community / body composition / adaptive training | implemented | Preview-only schema/evidence | Production forward migration | BLOCKED |
-| Account / settings / devices | implemented with loading/error/offline states | prior QA | public account golden path after Production migration | PARTIAL |
+| Onboarding | persisted server flow; Production schema present | Preview golden paths | Production Auth and browser smoke | PARTIAL |
+| Today / Nutrition / Training / Recovery | canonical Product Truth; Production schema present | extensive Preview/Android evidence | Production Auth and browser smoke | PARTIAL |
+| Coach | grounded fallback and reversible action contracts; Production schema present | Preview action E2E | provider config and Production smoke | PARTIAL |
+| Community / body composition / adaptive training | implemented; Production schema present | Preview schema/evidence | Production Auth and browser smoke | PARTIAL |
+| Account / settings / devices | implemented with loading/error/offline states | prior QA | Production Auth account golden path | PARTIAL |
 | Membership | provider catalog prices; central capabilities | UI/contracts | billing catalog/products disabled | BLOCKED FOR PAID |
 | Export | paginated, streamed, account-scoped | automated contracts | high-volume Production-equivalent QA | PARTIAL |
 | Delete account | confirmation, recent auth, cleanup, idempotency | code/contracts | disposable-account owner-approved E2E | BLOCKED |
@@ -35,7 +35,7 @@ The repository contains 42 page routes and 74 API route handlers. Public/auth en
 
 ## Public launch minimum
 
-1. Apply approved Production forward migration.
+1. Completed: apply and verify the exact approved Production forward migration.
 2. Configure exact Production environment and Auth redirects.
 3. Verify signup, confirmation, recovery, Google login, onboarding and account logout in Production-equivalent smoke.
 4. Publish reviewed legal/operator content and verify role mailboxes.
@@ -50,4 +50,4 @@ Responsive browser captures passed at 320, 360, 390, 412, 768 and 1440 CSS pixel
 
 ## Verdict
 
-`PARTIAL — Production migration, legal/support and owner E2E gates remain.`
+`PARTIAL - Production schema ready; environment, Auth, legal/support, monitoring/backup, deployment and owner E2E gates remain.`

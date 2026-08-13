@@ -2,6 +2,10 @@
 
 Executed 2026-08-13 against disposable embedded PostgreSQL 18. No remote project was contacted and no Production data was used.
 
+## Remote closure
+
+The separately owner-approved migration was subsequently applied once to verified Production on 2026-08-13. The remote history moved from 35 to 36, all 22 required tables match the reviewed Preview structure, the security and query-plan checks passed, and Preview remained unchanged. See `PRODUCTION_MIGRATION_APPLY_RESULTS.md`. The dry-run results below remain the pre-apply evidence.
+
 ## Command contract
 
 The repository harness is `scripts/production-forward-db-dry-run.mjs`. Its PostgreSQL runtime is installed outside the repository in the operating-system temporary directory, so package manifests and lockfiles remain unchanged.
@@ -31,4 +35,4 @@ The repository harness is `scripts/production-forward-db-dry-run.mjs`. Its Postg
 
 - This is a Production-schema reconstruction, not a restore of Production data.
 - Provider-managed Auth, Storage internals, Vercel, Google OAuth, email delivery, and live Stripe cannot be proven by embedded PostgreSQL.
-- Remote history remains unchanged until a separately approved Production apply.
+- Provider-managed Auth, mail, Vercel configuration, deployment, and real synthetic-account Production E2E remain separate owner gates.

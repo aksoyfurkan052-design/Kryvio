@@ -1,6 +1,6 @@
 # Production Migration Plan
 
-The former planning-only state has been superseded by a measured, dry-run-tested additive candidate. No remote apply has occurred.
+The planning-only state is closed. The exact owner-approved additive candidate was applied once to verified Kryvio Production on 2026-08-13. No deployment, environment change, Auth change, billing activation, account deletion, or unrelated data mutation occurred.
 
 ## Candidate
 
@@ -21,17 +21,19 @@ The former planning-only state has been superseded by a measured, dry-run-tested
 - Disposable PostgreSQL 18 first apply and idempotent follow-up apply passed.
 - RLS, service grants, empty search paths, Stripe ordering/replay, quota environment isolation, Account A/B, 1,205-row export, and index plans passed.
 
-## Apply sequence after exact owner approval
+## Applied sequence
 
-1. Reconfirm target, migration history, hash, byte count, and conflict prechecks.
-2. Apply exactly version `20260813152724` to verified Kryvio Production.
-3. Verify remote history and object counts.
-4. Repeat security/RLS/account/Stripe/export checks with synthetic Production accounts.
-5. Keep public release and billing gates disabled.
-6. Stop for separate Vercel environment and deployment approval.
+1. Target, migration history, hash, byte count, and conflict prechecks were reconfirmed.
+2. Exactly version `20260813152724` was applied through an isolated CLI workdir.
+3. Production history advanced from 35 to 36 exactly once; Preview remained unchanged.
+4. Remote schema, RLS, grants, functions, data preservation, application catalog, and seven query plans passed.
+5. A mutating A/B Production matrix was deferred because no separately approved synthetic Production Auth identities were available.
+6. Public release and billing gates remain disabled pending separate Vercel environment, Auth, legal/support, monitoring/backup, account-delete, and deployment approvals.
 
 See `PRODUCTION_FORWARD_FIX_PLAN.md` for failure handling and `OWNER_PRODUCTION_MIGRATION_APPROVAL.md` for the exact approval payload.
 
 ## Gate
 
-`OWNER APPROVAL REQUIRED - PRODUCTION MIGRATION NOT APPLIED`
+`PRODUCTION SCHEMA READY - OWNER APPROVAL REQUIRED FOR VERCEL ENVIRONMENT AND AUTH CONFIGURATION`
+
+See `PRODUCTION_MIGRATION_APPLY_RESULTS.md` for the timestamped remote verification.

@@ -28,7 +28,7 @@
 ## Blocking configuration gaps
 
 1. Add and review the complete Production environment contract in Vercel.
-2. Upgrade Production Supabase schema through an owner-approved forward migration.
+2. Completed: Production Supabase schema upgraded through the exact owner-approved forward migration.
 3. Provide professionally reviewed operator/legal values before public or paid mode.
 4. Verify public support role-address delivery and ownership.
 5. Configure exact Production Auth Site URL and callback allowlist.

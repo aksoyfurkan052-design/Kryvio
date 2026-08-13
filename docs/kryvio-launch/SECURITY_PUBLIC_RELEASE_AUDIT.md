@@ -33,7 +33,7 @@ Status date: 2026-08-13. This covers the Web launch candidate only; no Productio
 
 ## Remaining external risks
 
-- The approved candidate migration has not been applied to Production.
+- The approved migration was applied once and passed remote RLS, grant, function, search-path, data-preservation, and query-plan verification. Production Auth and public runtime security E2E remain separate gates.
 - Production Auth/OAuth/mail/CAPTCHA and callback E2E remain owner-controlled gates.
 - Live Stripe products, webhook configuration, lifecycle E2E, tax/refund/legal configuration, and billing activation remain disabled.
 - Error monitoring, alert ownership, retention, and backup restore rehearsal remain open.

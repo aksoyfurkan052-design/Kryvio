@@ -9,6 +9,8 @@ Kryvio is a connected fitness system that combines nutrition, training, recovery
 
 > The deployed URL is an existing closed-beta build. This repository contains newer local work that has not been promoted as part of this submission-preparation pass.
 
+> Production schema status: the exact owner-approved additive Web migration `20260813152724` was applied and remotely verified on 2026-08-13. No Web deployment, traffic promotion, Auth configuration, billing activation, DNS change, or account deletion was performed. See [Production migration results](docs/kryvio-launch/PRODUCTION_MIGRATION_APPLY_RESULTS.md).
+
 ## Problem
 
 Fitness products often present nutrition, training, recovery, and wearable data as separate dashboards. Users still have to decide which number matters, whether the data is current, and what to do next.
@@ -86,7 +88,7 @@ npm.cmd run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Populate only the values needed for the flow being tested. The app is closed-beta and expects a compatible Supabase schema. Apply `supabase/schema.sql` and the ordered files in `supabase/migrations/` only to an isolated development or preview project. This preparation pass does not run live migrations.
+Populate only the values needed for the flow being tested. The app is closed-beta and expects a compatible Supabase schema. For local development, apply `supabase/schema.sql` and the ordered files in `supabase/migrations/` only to an isolated development or preview project. The separately approved Production migration is documented in the launch results; this setup command is not authorization for any additional live migration.
 
 ### Android
 
@@ -156,7 +158,7 @@ prepare owner review; they do not represent a public upload or Devpost edit.
 
 ## Limitations
 
-- This is an invite-only closed beta, not a public production release.
+- This is an invite-only closed beta, not a public production release. The Production schema is prepared, but the Vercel environment, Auth, legal/support, monitoring/backup, account-delete, deployment, and smoke gates remain open.
 - The isolated Preview fixture and canonical demo path pass, but this does not
   authorize a Production deployment or public launch.
 - Health Connect and native notification behavior require a compatible Android device.

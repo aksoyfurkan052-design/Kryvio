@@ -4,8 +4,8 @@ Actions are intentionally ordered. Do not skip forward into billing/store activa
 
 ## Stage 1 - Public foundation
 
-1. **Approve the exact Production migration.** Use the path/version/hash/byte payload in `OWNER_PRODUCTION_MIGRATION_APPROVAL.md`. Object diff, conflict prechecks, static audit, disposable apply/reapply, RLS, A/B, Stripe ordering, quota isolation, export, index and forward-fix reviews have passed. This approval authorizes no deployment or other mutation.
-2. **Apply and verify exactly the approved migration.** Reconfirm target/history/hash first, apply only the named version, then repeat object, RLS, grant, function, account and provider-order verification while public/billing gates remain disabled.
+1. **Completed - exact Production migration approved.** The owner approval named path, version, hash, and byte count and authorized no deployment or other mutation.
+2. **Completed - exact migration applied and verified.** Version `20260813152724` is registered once; Production now has the required 73-table contract, Preview is unchanged, and object/RLS/grant/function/data/index checks pass. See `PRODUCTION_MIGRATION_APPLY_RESULTS.md`.
 3. **Provide/approve Production environment configuration.** Add the matrix variables in Vercel Production without exposing values; verify Production/Preview isolation.
 4. **Provide final operator facts.** Confirm controller/operator identity, legal form/address/contact and all applicable Austrian/EU business facts.
 5. **Complete professional legal review.** Review Privacy, Terms, Imprint, subscription terms, withdrawal/cancel, Fair Use, Health/AI, processors, retention and DE/EN/TR publication copies.
@@ -33,7 +33,7 @@ Actions are intentionally ordered. Do not skip forward into billing/store activa
 
 ## Explicitly still prohibited
 
-- Production migration or data mutation without exact approval.
+- Any further Production migration or data mutation without a new exact approval.
 - Vercel Production deployment/promotion without approval.
 - Live Stripe/Google billing activation or product/price creation without approval.
 - Real signing secret generation/use, Play upload/publication or DNS change without approval.

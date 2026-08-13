@@ -24,4 +24,4 @@
 
 ## Public release gates
 
-The database contract is prepared, but authenticated Production browser E2E remains blocked until the exact migration is owner-approved and applied, Production Auth is configured, and a separate synthetic account-delete authorization is granted.
+The database contract and exact Production migration are complete. Authenticated Production browser E2E remains blocked until Production Auth is configured; account-delete E2E additionally requires its own synthetic-account authorization.

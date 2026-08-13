@@ -1,6 +1,6 @@
 # Web Launch Commit Readiness
 
-Status date: 2026-08-13. The three source/schema commits below passed their external clean-chain gates. The final documentation commit and push result are recorded in the workblock report after creation.
+Status date: 2026-08-13. The three source/schema commits below passed their external clean-chain gates. The exact schema migration was later applied and remotely verified; this document retains the source-chain evidence and records the closure below.
 
 ## Current gates
 
@@ -23,7 +23,7 @@ Status date: 2026-08-13. The three source/schema commits below passed their exte
 | A/B account/RLS/export/index matrix | PASS |
 | Migration hash freeze | PASS |
 | Production unchanged | PASS |
-| Remote migration applied | NO |
+| Remote migration applied | YES - version `20260813152724` once; see `PRODUCTION_MIGRATION_APPLY_RESULTS.md` |
 | Deployment performed | NO |
 | Billing activated | NO |
 | Account deletion performed | NO |
@@ -40,7 +40,6 @@ Adjacent Web/auth/account/security source is combined because the public access 
 
 ## External gates not closed by source commits
 
-- Exact Production migration owner approval and application
 - Vercel Production variable name/scope completion and owner review
 - Production Auth/OAuth/mail/CAPTCHA verification
 - operator facts, professional legal review, and role mailbox verification

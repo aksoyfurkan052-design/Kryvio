@@ -1,5 +1,7 @@
 # Owner Production Migration Approval
 
+Status: consumed on 2026-08-13. The exact migration below was applied once to verified Production and remotely verified. This file is retained as approval evidence and does not authorize another apply or any other Production action.
+
 ## Reviewed candidate
 
 | Field | Exact value |
@@ -29,4 +31,4 @@
 - Re-run conflict prechecks and verify no destructive SQL was introduced.
 - Verify the approval names exactly this path, version, hash, and byte count.
 
-This document is a request template only. The migration has not been applied.
+The copy-ready block below records the exact approval identity that was consumed. See `PRODUCTION_MIGRATION_APPLY_RESULTS.md` for the apply result.

@@ -1,6 +1,6 @@
-# Production Schema Snapshot
+# Pre-Apply Production Schema Snapshot
 
-Captured read-only on 2026-08-13. Project references, credentials, account rows, and private values are intentionally omitted.
+Captured read-only before the approved migration on 2026-08-13. Project references, credentials, account rows, and private values are intentionally omitted. Current post-apply structure is recorded in `PRODUCTION_MIGRATION_APPLY_RESULTS.md`.
 
 ## Target guard
 
