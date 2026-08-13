@@ -40,11 +40,11 @@ Canonical RC sources:
 Canonical Coach grounding, deterministic verification and fallback are now
 implemented and pushed. The bounded live provider publication matrix approved
 2/5 question-specific runs, so generated-answer media remains intentionally
-omitted. Five of eight screenshot candidates are approved for owner review;
+omitted. Seven current screenshot candidates are approved for owner review;
 Food Scan media is removed because the meal-image license is unknown. Safe
 silent 80-second and 30-second H.264 owner-review drafts plus external SRT
 files exist outside Git. Final owner narration, exact GPT-5.6 evidence,
-post-deadline administrator permission, repository reviewer access, Android
+post-deadline administrator permission, complete repository reviewer access, Android
 signing, Play Internal Testing, account-deletion E2E, Data Safety/Health
 declarations and legal/operator review remain explicit gates.
 
@@ -74,6 +74,8 @@ hashes are historical and do not override the RC1 manifest.
 - [Meal media license review](./KRYVIO_MEAL_MEDIA_LICENSE_REVIEW.md)
 - [Public claims matrix](./KRYVIO_PUBLIC_CLAIMS_MATRIX.md)
 - [Official Devpost rules check](./KRYVIO_DEVPOST_RULES_CHECK.md)
+- [Post-deadline permission matrix](./KRYVIO_DEVPOST_POST_DEADLINE_PERMISSION_MATRIX.md)
+- [Administrator permission request](./KRYVIO_DEVPOST_ADMIN_PERMISSION_REQUEST.md)
 - [Devpost content review](./KRYVIO_DEVPOST_CONTENT_REVIEW.md)
 - [GPT-5.6 evidence review](./KRYVIO_GPT56_EVIDENCE_REVIEW.md)
 - [Devpost demo script](./KRYVIO_DEVPOST_DEMO_SCRIPT.md)
@@ -82,6 +84,7 @@ hashes are historical and do not override the RC1 manifest.
 - [Final synthetic judge dataset](./KRYVIO_DEMO_DATASET_FINAL.md)
 - [Five-run demo rehearsal](./KRYVIO_DEVPOST_DEMO_REHEARSAL.md)
 - [Devpost media manifest](./KRYVIO_DEVPOST_MEDIA_MANIFEST.md)
+- [Final owner voiceover script](./KRYVIO_OWNER_VOICEOVER_SCRIPT_FINAL.md)
 - [YouTube upload package](./KRYVIO_YOUTUBE_UPLOAD_PACKAGE.md)
 - [Owner publication checklist](./KRYVIO_DEVPOST_PUBLICATION_CHECKLIST.md)
 - [Closed beta scope](./KRYVIO_CLOSED_BETA_SCOPE.md)

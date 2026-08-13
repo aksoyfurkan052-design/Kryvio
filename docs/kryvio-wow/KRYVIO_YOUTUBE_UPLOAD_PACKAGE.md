@@ -17,15 +17,18 @@ It remains unchanged and is not the grounded RC1 replacement described below.
 - SHA-256:
   `07DFC2CF27A1AAD57D8B6DD6F4811892A0E899E630EFF453FD0DEDA78015FDF7`
 - Final target filename: `kryvio-devpost-demo-final-80s.mp4`
-- Title: `Kryvio - One Clear Next Action | Product Demo`
+- Title: `Kryvio - Adaptive Fitness Intelligence | Devpost Demo`
 
 Suggested description:
 
-> Kryvio connects training, nutrition, recovery and body context into one
-> explainable next action. This demo uses a synthetic non-owner Preview
-> account. It shows one Today focus, honest missing-signal context, a bounded
-> training diff that requires confirmation, optional body estimates and a
-> Coach Home tied to the same current decision and readiness.
+> Fitness apps collect data, but the user still has to decide what matters
+> today. Kryvio connects training, nutrition, recovery and body context into
+> one explainable next action.
+>
+> This demo uses a synthetic non-owner Preview account. It shows one Today
+> focus, honest missing-signal context, a bounded training diff that requires
+> confirmation, optional body estimates and a Coach Home tied to the same
+> current decision and readiness.
 >
 > Kryvio is an invite-only wellness closed beta, not a medical service or a
 > public store release. Persistent adaptive actions require review and
@@ -33,8 +36,9 @@ Suggested description:
 >
 > Built with Next.js, React, TypeScript, Capacitor and Supabase. Codex supported
 > implementation, testing, security review and documentation. The grounded
-> source chain passes 1,124 automated tests across 202 test files.
+> source chain passes over 1,100 automated tests.
 >
+> Devpost: [INSERT FINAL DEVPOST URL]
 > Repository: https://github.com/aksoyfurkan052-design/Kryvio
 
 Do not add Food Scan media, a generated Coach answer or `GPT-5.6` without the
@@ -57,7 +61,7 @@ requirement.
 - Required owner file: `kryvio-owner-voiceover-80s.wav`.
 - Optional short file: `kryvio-owner-voiceover-30s.wav`.
 - Preferred recording: mono WAV, 48 kHz, 24-bit or 16-bit PCM.
-- Record in a quiet room, 10-15 cm from the microphone, with stable distance.
+- Record in a quiet room, 15-20 cm from the microphone, with stable distance.
 - Aim for peaks between -12 and -6 dBFS; never clip.
 - Read naturally; do not speed up to force timing.
 - Do not synthesize or clone the owner's voice.
@@ -96,3 +100,16 @@ Technical, claim and privacy review pass. Owner approval remains open.
 - [ ] Signed-out playback succeeds.
 
 Replacement URL: `[INTENTIONALLY BLANK - OWNER PUBLICATION ACTION]`
+
+## Owner upload checklist
+
+1. Upload `kryvio-devpost-demo-final-80s.mp4` only after administrator and
+   owner approval.
+2. Set visibility to **Public**; the official rules require a publicly visible
+   YouTube demo.
+3. Apply the title and reviewed description above.
+4. Verify audio and subtitle synchronization end to end.
+5. Open the URL signed out or in an incognito window and verify playback.
+6. Record the final URL in the owner checklist.
+
+The upload has not been performed.

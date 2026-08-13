@@ -15,6 +15,9 @@ remain authoritative.
 - The public Built With list currently contains `gpt-5.6`.
 - The public page does not visibly expose a repository link; judge-only fields
   were not available in the signed-out review.
+- The GitHub repository is private. Fresh read-only API verification found the
+  accepted `devposttesting` collaborator and one pending invitation whose
+  target is not exposed by the API. OpenAI reviewer acceptance is unresolved.
 
 Gallery presence confirms an accepted public submission, but the signed-out
 page does not expose the exact original submission timestamp.
@@ -54,10 +57,30 @@ authorize any Devpost correction.
 | `/feedback` Session ID | Not available in reviewed records | BLOCKED |
 | Demo under 3 minutes with audio | Safe 80.03-second visual draft exists; owner audio absent | BLOCKED |
 | Public YouTube URL | Older video exists; grounded replacement not uploaded | PARTIAL |
-| Repository access | Public page has no visible repo link | OWNER CHECK |
+| Repository access | Private repo; Devpost tester accepted; OpenAI reviewer acceptance unresolved | PARTIAL |
 | Judge account | Synthetic non-owner Preview account exists outside Git | PREPARATION PASS |
-| Rights/licenses | Five UI screenshots pass; meal image removed | PARTIAL |
+| Rights/licenses | Seven current UI screenshots pass technical review; meal image removed | PARTIAL |
 | Post-deadline change | Administrator approval absent | BLOCKED |
+
+A focused owner-inbox review found routine event messages but no written
+exception authorizing Kryvio edits. No request was sent.
+
+## Private repository access procedure
+
+The official rules permit a private repository only when it is shared with
+`testing@devpost.com` and `build-week-event@openai.com`. If Devpost/OpenAI
+authorizes the remaining access correction, the owner should:
+
+1. open the GitHub repository settings;
+2. open Collaborators and teams;
+3. verify that the accepted `devposttesting` account corresponds to the
+   Devpost testing requirement;
+4. add or re-invite `build-week-event@openai.com` only if the administrator
+   confirms that action is allowed;
+5. verify acceptance from a non-owner session; and
+6. retain the written permission and access evidence privately.
+
+Do not make the repository public and do not expose credentials.
 
 ## Video requirement
 

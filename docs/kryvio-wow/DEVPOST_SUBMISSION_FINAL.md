@@ -105,7 +105,7 @@ must not be claimed from the available records.
 - Canonical Today, Recovery and Coach presentation with stale-context rejection.
 - Account/environment isolation and exactly-once replay coverage.
 - English, German and Turkish system copy.
-- 1,124 automated tests across 202 test files on the grounded source chain.
+- Over 1,100 automated tests on the grounded source chain.
 - Passing Next, mobile, Capacitor and Android builds plus the documented
   Samsung smoke matrix.
 
@@ -134,6 +134,15 @@ development/evaluation.
 Do not include `GPT-5.6` unless the exact qualifying evidence and session ID are
 verified and the administrator authorizes the correction.
 
+## Qualified Food Scan wording
+
+If Food Scan is described without public meal media, use only:
+
+> In Preview, Food Scan identified visible components for user review before
+> saving.
+
+Provider availability and user confirmation remain explicit boundaries.
+
 ## Privacy / Health Boundary
 
 Kryvio is a wellness and fitness product, not a medical service. It does not
@@ -157,24 +166,22 @@ authorized while the deadline lock remains.
    action.
 2. **Preview before change:** The exact training diff is visible before
    confirmation.
-3. **Missing data stays missing:** Recovery keeps unavailable HRV visible.
-4. **One shared context:** Coach Home starts from Today's decision and
+3. **Current training plan:** Synthetic plan structure and next session are
+   visible without private data.
+4. **Missing data stays missing:** Recovery keeps unavailable HRV visible.
+5. **One shared context:** Coach Home starts from Today's decision and
    readiness; no generated-answer claim is shown.
-5. **Estimate provenance:** Optional body context is labeled as an estimate.
+6. **Estimate provenance:** Optional body context is labeled as an estimate.
+7. **Training history:** Complete synthetic session values support the
+   progression story without empty placeholders.
 
-Food Scan media is omitted because the meal-image license is unknown. Two
-additional training screenshots require replacement because visible spacing
-defects reduce judge readability.
+Food Scan media is omitted because the meal-image license is unknown. The two
+technically weak training screenshots were replaced with current synthetic
+captures; the superseded files are not publication candidates.
 
-## Administrator Request Draft
+## Administrator permission
 
-Subject: `Kryvio - request for limited post-deadline correction review`
-
-> Kryvio is an existing OpenAI Build Week submission. I request permission for
-> a narrowly scoped correction only: replace the existing demo video with a
-> grounded, privacy-reviewed version; update the matching captions; and remove
-> the unverified model-specific tag unless accepted evidence is confirmed.
-> This request adds no new product scope and does not change the submitted
-> category or team. No change will be made without written approval.
-
-Do not send this request without owner approval.
+The exact request and per-field permission matrix are prepared in
+`KRYVIO_DEVPOST_ADMIN_PERMISSION_REQUEST.md` and
+`KRYVIO_DEVPOST_POST_DEADLINE_PERMISSION_MATRIX.md`. They have not been sent.
+No Devpost edit is authorized without a written, item-specific reply.

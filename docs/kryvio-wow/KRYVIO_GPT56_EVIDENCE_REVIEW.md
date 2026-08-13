@@ -22,6 +22,8 @@ Session ID that ties the core Build Week work to GPT-5.6.
 | Change/test evidence tied to an exact qualifying session | Not available |
 | Generic Codex collaboration evidence | Present |
 | Configured Kryvio provider runtime | Does not prove GPT-5.6 |
+| Historical checklist text claiming evidence exists | Does not contain the required identifier or first-party model metadata |
+| Current Codex task/session identifier | Does not prove qualifying GPT-5.6 use during the submission period |
 
 ## Official requirement
 
@@ -64,6 +66,11 @@ Do not publish:
 
 Private account pages, tokens, billing records, conversations and local paths
 must not be published.
+
+Until the two required public-safe evidence elements exist, record the sponsor
+gate as:
+
+**SPONSOR EVIDENCE INCOMPLETE**
 
 ## Verdict
 

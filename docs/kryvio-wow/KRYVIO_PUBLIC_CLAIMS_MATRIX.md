@@ -23,10 +23,10 @@ It does not authorize publication.
 | Training adaptation | VERIFIED | `Training changes are proposed by server-authoritative rules` | Preview evidence; no silent mutation. |
 | Confirmation and undo | VERIFIED | `Preview, confirm and undo a bounded training change` | Versioned Preview path and replay checks. |
 | Offline durability | QUALIFIED | `Supported offline changes replay exactly once and stay account-bound` | Do not generalize to every write. |
-| Automated tests | VERIFIED | `1,124 automated tests across 202 test files` | Grounded source clean-chain run. |
+| Automated tests | VERIFIED | `Over 1,100 automated tests` | Exact grounded verification on 2026-08-13: 1,124 tests across 202 files. |
 | Dependency audit | QUALIFIED | `No known npm dependency vulnerabilities in the 2026-08-13 audit` | Time-bounded, not a security guarantee. |
 | Samsung verification | QUALIFIED | `Core Android navigation, Back, locale, cached start and reconnect were smoke-tested on Samsung` | Not complete device certification. |
-| Food Scan functionality | QUALIFIED | `In Preview, Food Scan produced an editable review before saving` | Provider and quota dependent; current meal image is not approved for public media. |
+| Food Scan functionality | QUALIFIED | `In Preview, Food Scan identified visible components for user review before saving` | Provider and quota dependent; current meal image is not approved for public media. |
 | Coach canonical context | VERIFIED | `Coach Home shows the same decision and readiness used by Today` | Shared context reference and parity tests. |
 | Coach generated safety boundary | VERIFIED | `Generated Coach text is structurally checked against canonical state and cannot authorize persistence` | Deterministic verifier and fallback tests. Do not show a generated answer in current public media. |
 | Health Connect | QUALIFIED | `Optional Android Health Connect reads permitted signals and reports missing or stale data` | Compatible device, permission and source data required. |
@@ -40,12 +40,16 @@ It does not authorize publication.
 | Item | Decision | Reason |
 | --- | --- | --- |
 | Today screenshot | APPROVE FOR OWNER REVIEW | Canonical decision and no private data. |
+| Training plan screenshot | APPROVE FOR OWNER REVIEW | Current synthetic plan; no Preview marker or private data. |
 | Training diff screenshot | APPROVE FOR OWNER REVIEW | Exact change and confirmation visible. |
 | Recovery screenshot | APPROVE FOR OWNER REVIEW | Missing HRV remains visible. |
 | Coach Home screenshot | APPROVE FOR OWNER REVIEW | Canonical context; no generated answer. |
 | Body Composition screenshot | APPROVE FOR OWNER REVIEW | Estimate provenance visible. |
+| Training history screenshot | APPROVE FOR OWNER REVIEW | Current synthetic history with complete values. |
 | Food Scan screenshot | REMOVE | Meal-image license unknown. |
 | Coach generated-answer screenshot | OMIT | Five-question publication matrix did not fully pass. |
+| Old training progression screenshot | SUPERSEDED | Replacement resolves value-spacing defects. |
+| Old post-workout screenshot | SUPERSEDED | Replacement removes empty dash values. |
 | Existing public `gpt-5.6` tag | CORRECTION REQUIRED | Exact model evidence is unavailable; deadline lock applies. |
 
 ## Hypotheses
