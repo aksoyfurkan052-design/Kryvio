@@ -15,7 +15,7 @@ The Production environment and initial Google Auth configuration are materially 
 - Production Auth is Google-only and Google provider is enabled.
 - Billing remains disabled.
 - Production schema and RLS foundation remain unchanged in this workblock.
-- 212/212 test files and 1,166/1,166 tests pass.
+- Clean committed chain: 211/211 test files and 1,163/1,163 tests pass. The broader dirty worktree also passes 212/212 and 1,166/1,166 because it contains one excluded untracked Mobile test file with three tests.
 - Typecheck and ESLint pass.
 - Next Production and Preview builds pass with 63 static pages and 13 verified graph manifests.
 - No QA/debug route exists in the Production graph.

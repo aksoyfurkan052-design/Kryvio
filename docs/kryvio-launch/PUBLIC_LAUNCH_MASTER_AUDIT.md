@@ -7,7 +7,7 @@ This section supersedes conflicting historical status lines below.
 | Gate | Current result |
 | --- | --- |
 | Source baseline | `main` at `f1102703a6234426eed71fd6e3233d5de2f437c7`; launch fixes remain uncommitted |
-| Tests | 212/212 files, 1,166/1,166 tests PASS |
+| Tests | clean committed chain 211/211 files, 1,163/1,163 tests PASS; broader dirty worktree 212/212 and 1,166/1,166 due one excluded untracked Mobile test file |
 | Typecheck / ESLint | PASS / PASS |
 | Next Production / Preview | PASS / PASS; 63 static pages; 13 graph manifests each |
 | Production environment | PASS - critical matrix complete, Closed Beta, Google-only, billing disabled |
