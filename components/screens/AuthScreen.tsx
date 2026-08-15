@@ -16,6 +16,7 @@ import { persistLocale, readStoredLocale } from "@/lib/localePreference"
 import { authCopy } from "@/lib/authCopy"
 import { authErrorMessage, buildAuthUrl, mapAuthError, sanitizeNextPath, type AuthFlowState, type AuthMode } from "@/lib/auth"
 import { postAuthDestination } from "@/lib/authClient"
+import { isEmailAuthEnabled } from "@/lib/authConfiguration"
 import type { Locale } from "@/lib/types"
 import { captureProductEvent } from "@/lib/analytics"
 import { withOperationDeadline } from "@kryvio/core"
@@ -36,6 +37,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const [captchaToken, setCaptchaToken] = useState("")
   const [captchaVersion, setCaptchaVersion] = useState(0)
   const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
+  const emailAuthEnabled = isEmailAuthEnabled(process.env.NEXT_PUBLIC_KRYVIO_AUTH_MODE)
   const c = authCopy(locale)
 
   useEffect(() => {
@@ -77,6 +79,10 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     event.preventDefault()
     setError("")
     setMessage("")
+    if (!emailAuthEnabled) {
+      setError(c.emailAuthUnavailableBody)
+      return
+    }
     const supabase = getSupabaseClient()
     if (!supabase || !liveMode) {
       presentError({ code: "configuration" })
@@ -218,19 +224,19 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   return (
     <AuthFrame locale={locale} onLocaleChange={updateLocale} title={mode === "login" ? c.loginTitle : c.registerTitle} body={mode === "login" ? c.loginBody : c.registerBody}>
-      <div className="grid grid-cols-2 rounded-lg border border-white/[0.09] bg-[#0b0c0e] p-1" aria-label={c.brand}>
+      {emailAuthEnabled && <div className="grid grid-cols-2 rounded-lg border border-white/[0.09] bg-[#0b0c0e] p-1" aria-label={c.brand}>
         <Link href={modeHref.login} aria-current={mode === "login" ? "page" : undefined} className={`grid h-10 place-items-center rounded-md text-sm font-semibold transition-colors duration-200 ${mode === "login" ? "bg-[#e2ded5] text-black" : "text-white/42 hover:text-white"}`}>{c.loginTab}</Link>
         <Link href={modeHref.register} aria-current={mode === "register" ? "page" : undefined} className={`grid h-10 place-items-center rounded-md text-sm font-semibold transition-colors duration-200 ${mode === "register" ? "bg-[#e2ded5] text-black" : "text-white/42 hover:text-white"}`}>{c.registerTab}</Link>
-      </div>
+      </div>}
 
-      <Button type="button" variant="secondary" onClick={social} disabled={Boolean(loading)} className="mt-4 w-full bg-white text-[#111214] hover:bg-[#f4f2ed]">
+      <Button type="button" onClick={social} disabled={Boolean(loading)} className={`${emailAuthEnabled ? "mt-4" : ""} w-full`}>
         {loading === "google" ? <Loader2 className="h-4 w-4 animate-spin" /> : <img src="/brand/google-g.svg" alt="" aria-hidden="true" className="h-4 w-4" />}
         {c.continueGoogle}
       </Button>
 
-      <div className="my-5 flex items-center gap-3 text-xs font-medium text-white/26"><span className="h-px flex-1 bg-white/[0.08]" /><span>{c.divider}</span><span className="h-px flex-1 bg-white/[0.08]" /></div>
+      {emailAuthEnabled && <div className="my-5 flex items-center gap-3 text-xs font-medium text-white/26"><span className="h-px flex-1 bg-white/[0.08]" /><span>{c.divider}</span><span className="h-px flex-1 bg-white/[0.08]" /></div>}
 
-      <form onSubmit={submit} className="grid gap-4">
+      {emailAuthEnabled && <form onSubmit={submit} className="grid gap-4">
         {mode === "register" && (
           <label htmlFor="auth-name" className="grid gap-2 text-sm font-semibold text-white/68">
             <span>{c.name}</span>
@@ -253,7 +259,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           {loading === "email" ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "login" ? <ArrowRight className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
           {mode === "login" ? c.loginAction : c.registerAction}
         </Button>
-      </form>
+      </form>}
 
       {mode === "register" && <p className="mt-5 text-center text-xs font-medium leading-5 text-white/32">{c.legalPrefix} <Link href="/agb" className="text-white/58 underline underline-offset-4">{c.terms}</Link> {c.legalJoin} <Link href="/datenschutz" className="text-white/58 underline underline-offset-4">{c.privacy}</Link>.</p>}
 

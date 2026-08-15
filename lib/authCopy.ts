@@ -58,6 +58,8 @@ const copy = {
     secureNote: "PKCE-geschützt. Kryvio speichert dein Passwort nicht im Browsercode.",
     language: "Sprache",
     loading: "Bitte warten",
+    emailAuthUnavailableTitle: "E-Mail-Anmeldung ist noch nicht verfügbar.",
+    emailAuthUnavailableBody: "Nutze Google, bis der verifizierte E-Mail-Versand für Kryvio eingerichtet ist.",
   },
   en: {
     brand: "Titanium Auth",
@@ -116,6 +118,8 @@ const copy = {
     secureNote: "PKCE protected. Kryvio never stores your password in browser code.",
     language: "Language",
     loading: "Please wait",
+    emailAuthUnavailableTitle: "Email sign-in is not available yet.",
+    emailAuthUnavailableBody: "Use Google until verified Kryvio email delivery is configured.",
   },
   tr: {
     brand: "Titanium Auth",
@@ -174,6 +178,8 @@ const copy = {
     secureNote: "PKCE korumalı. Kryvio şifreni tarayıcı kodunda saklamaz.",
     language: "Dil",
     loading: "Lütfen bekle",
+    emailAuthUnavailableTitle: "E-posta ile giriş henüz kullanılamıyor.",
+    emailAuthUnavailableBody: "Kryvio için doğrulanmış e-posta gönderimi yapılandırılana kadar Google'ı kullan.",
   },
 } as const
 

@@ -24,6 +24,7 @@ function environment(target) {
       ? "https://preview.example.test"
       : "https://app.example.test",
     KRYVIO_QA_ROUTE_OVERLAY_READY: target === "preview" ? "1" : "0",
+    NEXT_PUBLIC_KRYVIO_AUTH_MODE: target === "production" ? "google_only" : "email_and_google",
   }
 }
 
@@ -53,6 +54,7 @@ describe("Next build environment contract", () => {
     ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_secret_client_leak"],
     ["SUPABASE_SERVICE_ROLE_KEY", "sb_publishable_not_service"],
     ["KRYVIO_RELEASE_MODE", "preview"],
+    ["NEXT_PUBLIC_KRYVIO_AUTH_MODE", "enabled"],
   ])("rejects a mismatched Production %s", (key, value) => {
     expect(() => validateBuildEnvironment("production", {
       ...environment("production"),
@@ -69,5 +71,17 @@ describe("Next build environment contract", () => {
       ...environment("preview"),
       KRYVIO_QA_ROUTE_OVERLAY_READY: "0",
     }, { requireQaOverlay: true })).toThrowError("qa_route_overlay_missing")
+  })
+
+  it("requires an explicit Auth mode for Production without changing Preview defaults", () => {
+    expect(() => validateBuildEnvironment("production", {
+      ...environment("production"),
+      NEXT_PUBLIC_KRYVIO_AUTH_MODE: "",
+    }, { requireQaOverlay: true })).toThrowError("required_environment_missing:NEXT_PUBLIC_KRYVIO_AUTH_MODE")
+
+    expect(validateBuildEnvironment("preview", {
+      ...environment("preview"),
+      NEXT_PUBLIC_KRYVIO_AUTH_MODE: "",
+    }, { requireQaOverlay: true })).toMatchObject({ authMode: "email_and_google" })
   })
 })

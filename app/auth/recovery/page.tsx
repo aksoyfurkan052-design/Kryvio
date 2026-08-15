@@ -13,6 +13,7 @@ import { getSupabaseClient } from "@/lib/supabaseClient"
 import { authCopy } from "@/lib/authCopy"
 import { authErrorMessage, buildAuthUrl, mapAuthError } from "@/lib/auth"
 import { captureProductEvent } from "@/lib/analytics"
+import { isEmailAuthEnabled } from "@/lib/authConfiguration"
 
 export default function RecoveryPage() {
   const { locale, updateLocale } = useAuthLocale()
@@ -23,6 +24,15 @@ export default function RecoveryPage() {
   const [captchaToken, setCaptchaToken] = useState("")
   const [captchaVersion, setCaptchaVersion] = useState(0)
   const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
+  const emailAuthEnabled = isEmailAuthEnabled(process.env.NEXT_PUBLIC_KRYVIO_AUTH_MODE)
+
+  if (!emailAuthEnabled) {
+    return (
+      <AuthFrame locale={locale} onLocaleChange={updateLocale} title={c.emailAuthUnavailableTitle} body={c.emailAuthUnavailableBody}>
+        <Button href="/login" className="w-full"><ArrowLeft className="h-4 w-4" />{c.backToLogin}</Button>
+      </AuthFrame>
+    )
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

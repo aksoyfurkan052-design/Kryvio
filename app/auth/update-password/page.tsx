@@ -11,6 +11,7 @@ import { getSupabaseClient } from "@/lib/supabaseClient"
 import { authCopy } from "@/lib/authCopy"
 import { authErrorMessage, mapAuthError } from "@/lib/auth"
 import { captureProductEvent } from "@/lib/analytics"
+import { isEmailAuthEnabled } from "@/lib/authConfiguration"
 
 const strongPasswordPattern = "(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{12,}"
 
@@ -23,8 +24,10 @@ export default function UpdatePasswordPage() {
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState("")
+  const emailAuthEnabled = isEmailAuthEnabled(process.env.NEXT_PUBLIC_KRYVIO_AUTH_MODE)
 
   useEffect(() => {
+    if (!emailAuthEnabled) return
     const supabase = getSupabaseClient()
     if (!supabase) {
       setSessionState("missing")
@@ -33,7 +36,15 @@ export default function UpdatePasswordPage() {
     void supabase.auth.getSession()
       .then(({ data }) => setSessionState(data.session ? "ready" : "missing"))
       .catch(() => setSessionState("missing"))
-  }, [])
+  }, [emailAuthEnabled])
+
+  if (!emailAuthEnabled) {
+    return (
+      <AuthFrame locale={locale} onLocaleChange={updateLocale} title={c.emailAuthUnavailableTitle} body={c.emailAuthUnavailableBody}>
+        <Button href="/login" className="w-full">{c.backToLogin}</Button>
+      </AuthFrame>
+    )
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

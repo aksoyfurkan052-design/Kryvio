@@ -1,5 +1,6 @@
 const VALID_TARGETS = new Set(["production", "preview"])
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"])
+const PUBLIC_AUTH_MODES = new Set(["email_and_google", "google_only"])
 
 export class BuildEnvironmentError extends Error {
   constructor(code) {
@@ -70,7 +71,15 @@ export function validateBuildEnvironment(targetInput, env = process.env, options
     if (target === "production" && qaOverlayReady) throw new BuildEnvironmentError("qa_route_overlay_in_production")
   }
 
-  return Object.freeze({ target, appOrigin, releaseMode })
+  const authMode = String(env.NEXT_PUBLIC_KRYVIO_AUTH_MODE || "").trim().toLowerCase()
+  if (target === "production" && !authMode) {
+    throw new BuildEnvironmentError("required_environment_missing:NEXT_PUBLIC_KRYVIO_AUTH_MODE")
+  }
+  if (authMode && !PUBLIC_AUTH_MODES.has(authMode)) {
+    throw new BuildEnvironmentError("public_auth_mode_invalid")
+  }
+
+  return Object.freeze({ target, appOrigin, releaseMode, authMode: authMode || "email_and_google" })
 }
 
 function required(env, key) {
