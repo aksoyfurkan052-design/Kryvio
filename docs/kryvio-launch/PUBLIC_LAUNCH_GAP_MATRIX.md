@@ -5,11 +5,14 @@
 | Area | Current result | Remaining gate |
 | --- | --- | --- |
 | Production environment | PASS | keep values owner-controlled and fail-closed |
-| Google Auth | PARTIAL PASS | staged re-login must return to the same staged origin |
+| Google Auth | PARTIAL PASS | default Supabase project host remains user-visible; staged re-login must return to the same staged origin |
+| Google branding | BLOCKED | accurate console branding, verified support contact, final public pages, and Google brand verification |
+| Auth domain | BLOCKED BY OWNER COST DECISION | no owned domain evidenced; current Supabase Free plan has neither custom nor vanity-domain entitlement |
 | Account golden path | PARTIAL PASS | retest local Body Composition and hydration fixes on replacement staging |
-| Source parity | FAIL | current staged candidate predates three local fixes |
-| Tests/builds | PASS | rerun after final commit and replacement staging |
-| Legal/operator/support | BLOCKED | professional review and mailbox ownership/delivery evidence |
+| Source parity | PASS | replacement protected candidate was built from exact reviewed `main` |
+| Staged deployment | PASS WITH PROTECTION | candidate is `READY`; authenticated route smoke passed; canonical alias unchanged |
+| Tests/builds | PASS | 212/212 files and 1,166/1,166 tests; TypeScript, ESLint, audits, and Vercel build pass |
+| Legal/operator/support | BLOCKED | professional review and mailbox ownership/delivery evidence; configured brand-domain role mailboxes currently have no DNS/MX evidence |
 | Monitoring/backup | BLOCKED | owner, alerts, and restore rehearsal |
 | Account Delete | BLOCKED | separate destructive synthetic-account authorization |
 | Traffic promotion | BLOCKED | all gates above, then separate owner approval |
@@ -35,6 +38,16 @@ The historical matrix below is retained for traceability.
 | Supabase security | RLS/grants strong | leaked-password protection disabled; advisor/perf findings | cost decision and remediation review | risk gate |
 | Data retention | draft reflects intent | automatic cleanup/verified lifecycle incomplete | approved retention schedule and implementation | legal/operations gate |
 | Public URL/domain | Vercel HTTPS works | stable brand domain optional but useful | decide Vercel-only vs custom domain/mail | owner decision |
+
+The replacement candidate closes source parity but not interactive OAuth E2E.
+Its exact callback was not added to Production Auth, and no Google/Supabase
+provider setting was changed.
+
+For Google brand verification and removal of the random Supabase OAuth host, a
+brand domain is no longer merely cosmetic: Google requires a verifiable owned
+domain for public brand approval, and Supabase requires a custom or vanity
+domain to change the Auth callback identity. See
+`OAUTH_BRANDING_CURRENT_REQUIREMENTS.md`.
 
 ## Release levels
 

@@ -2,6 +2,39 @@
 
 Status date: 2026-08-15.
 
+## Current replacement candidate
+
+- Source: exact detached reconstruction of `main` at
+  `6acd5903fe93cc70463dfe1a2b9b13d6afed756e`.
+- Candidate type: Vercel Production-environment build created with
+  `--prod --skip-domain`.
+- Deployment status: `READY`.
+- Generated deployment URL:
+  `https://kryvio-v24-adaptive-i18n-culikbn7j.vercel.app`.
+- Deployment Protection: enabled. Unauthenticated requests are redirected to
+  Vercel SSO; this is not a public Kryvio response.
+- Canonical public alias: unchanged and still resolves to the earlier July
+  deployment.
+- Traffic promotion, billing activation, migration, DNS change, and provider
+  mutation: not performed.
+
+Authenticated Vercel CLI smoke checks reached the actual protected candidate:
+
+| Check | Result |
+| --- | --- |
+| `/`, `/datenschutz`, `/terms`, `/impressum` | 200 PASS |
+| `/health-ai`, `/support`, `/login` | 200 PASS |
+| `/debug`, `/api/env-check`, unknown route | 404 PASS |
+| CSP, HSTS, frame, nosniff, referrer, permissions headers | PASS |
+| Source parity with reviewed `main` | PASS |
+
+The protected candidate closes the previous source-parity gap. It does not
+close the OAuth E2E gate: its exact callback was not added to Production Auth,
+and the Google/Supabase provider configuration was not mutated. No interactive
+account-selection or consent PASS is claimed for this deployment.
+
+## Historical prior candidate
+
 ## Deployment identity
 
 - Candidate type: Vercel Production build with `--skip-domain`.
@@ -11,7 +44,9 @@ Status date: 2026-08-15.
 - Billing activation: not performed.
 - Candidate source: baseline plus the first Auth configuration patch only.
 
-The candidate is no longer source-identical to the final local review because three runtime regressions were fixed after deployment. A replacement staged candidate is required.
+This historical candidate was no longer source-identical to the final local
+review because three runtime regressions were fixed after deployment. The
+replacement candidate above supersedes that source-parity blocker.
 
 ## Smoke and security
 
@@ -41,7 +76,7 @@ The earlier Body Composition POST 400 occurred before the most recent 1,000-even
   - Membership median wall time 862 ms, slowest 983 ms.
 - These are controlled browser wall times, not claimed Web Vitals or Time to First Meaningful Content.
 
-## Current blockers
+## Historical blockers at time of prior candidate
 
 1. Replacement staging must include the hydration, Body Composition date, and retry-copy fixes.
 2. Google re-login must return to that same staged origin.

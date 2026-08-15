@@ -3,15 +3,21 @@
 ## Current next actions - 2026-08-15
 
 1. **Completed - reviewed Web fixes committed and pushed.** Auth, hydration, Body Composition date, retry copy, tests, and launch documentation are on `main`; clean-chain verification passed.
-2. Authorize one replacement staged Production deployment from the current reviewed `main` using `--skip-domain`; do not change the canonical alias.
-3. Confirm the exact replacement staged callback in Production Supabase Auth and repeat same-origin Google login/re-login.
-4. Repeat the non-destructive synthetic account golden path, including Body Composition save and zero hydration warnings.
-5. Complete professional legal/operator review and role-mailbox delivery/reply evidence.
-6. Assign monitoring/security escalation ownership and complete a disposable backup restore rehearsal.
-7. Separately authorize disposable Account Delete E2E if the public launch gate is to close.
-8. Only after all evidence passes, request a separate canonical traffic-promotion review.
+2. **OAuth owner cost decision required.** Identify or purchase an owned Kryvio brand domain and decide whether to upgrade the Supabase organization from Free. The public baseline is USD 25/month for Pro plus USD 10/month for the Custom Domain add-on, before any domain-registration cost or usage overages. No purchase is authorized.
+3. Complete professional legal/operator review and verify a real support-capable mailbox before Google brand verification. The currently configured brand-domain role addresses have no authoritative DNS/MX evidence.
+4. Configure Google Branding with accurate Kryvio name/logo/public links and minimal identity scopes, then submit only when the owned-domain and legal gates are complete.
+5. After the domain/cost decision, prepare the branded Supabase callback while retaining the default callback for rollback.
+6. **Completed - replacement staged Production deployment.** Reviewed `main` was rebuilt in the Production environment with `--skip-domain`; the candidate is `READY`, protected by Vercel SSO, and the canonical alias remains unchanged.
+7. Confirm the exact replacement staged callback in Production Supabase Auth and repeat same-origin Google login/re-login, account chooser, consent, PKCE, cancellation, replay, and external-`next` tests.
+8. Repeat the non-destructive synthetic account golden path, including Body Composition save and zero hydration warnings.
+9. Assign monitoring/security escalation ownership and complete a disposable backup restore rehearsal.
+10. Separately authorize disposable Account Delete E2E if the public launch gate is to close.
+11. Only after all evidence passes, request a separate canonical traffic-promotion review.
 
-No current authorization permits another deployment, alias change, traffic promotion, billing activation, account deletion, migration, DNS change, or store action.
+The OAuth branding workblock permits a staged `--skip-domain` deployment and
+accurate provider configuration, but does not permit a domain purchase, paid
+Supabase plan/add-on, canonical alias change, traffic promotion, billing
+activation, account deletion, migration, legal publication, or store action.
 
 Actions are intentionally ordered. Do not skip forward into billing/store activation while public data, legal or support gates are incomplete.
 
