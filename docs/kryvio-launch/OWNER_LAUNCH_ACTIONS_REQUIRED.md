@@ -2,8 +2,8 @@
 
 ## Current next actions - 2026-08-15
 
-1. Review and commit the Auth, hydration, Body Composition date, retry-copy, tests, and launch-documentation changes.
-2. Authorize one replacement staged Production deployment from that exact commit using `--skip-domain`; do not change the canonical alias.
+1. **Completed - reviewed Web fixes committed and pushed.** Auth, hydration, Body Composition date, retry copy, tests, and launch documentation are on `main`; clean-chain verification passed.
+2. Authorize one replacement staged Production deployment from the current reviewed `main` using `--skip-domain`; do not change the canonical alias.
 3. Confirm the exact replacement staged callback in Production Supabase Auth and repeat same-origin Google login/re-login.
 4. Repeat the non-destructive synthetic account golden path, including Body Composition save and zero hydration warnings.
 5. Complete professional legal/operator review and role-mailbox delivery/reply evidence.

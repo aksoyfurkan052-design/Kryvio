@@ -34,6 +34,6 @@ The Production environment and initial Google Auth configuration are materially 
 
 ## Next owner authorization
 
-Authorize one replacement Vercel staged Production deployment from the final reviewed commit using `--skip-domain`, with no canonical alias change. The authorization should also permit one synthetic Google re-login and non-destructive account golden-path repeat. Traffic promotion must remain a separate later decision.
+Authorize one replacement Vercel staged Production deployment from the current reviewed `main` using `--skip-domain`, with no canonical alias change. The authorization should also permit one synthetic Google re-login and non-destructive account golden-path repeat. Traffic promotion must remain a separate later decision.
 
 No promotion payload is supplied because the staged gates do not all pass.
