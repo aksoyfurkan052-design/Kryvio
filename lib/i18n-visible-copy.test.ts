@@ -40,6 +40,12 @@ function source(path: string) {
 }
 
 describe("visible localization sweep", () => {
+  it("uses a generic localized retry label outside scanner-specific actions", () => {
+    expect(t("en", "tryAgain")).toBe("Try again")
+    expect(t("de", "tryAgain")).toBe("Erneut versuchen")
+    expect(t("tr", "tryAgain")).toBe("Tekrar dene")
+  })
+
   it("keeps known visible system strings in central i18n files instead of screens", () => {
     for (const file of visibleScreenFiles) {
       const content = source(file)

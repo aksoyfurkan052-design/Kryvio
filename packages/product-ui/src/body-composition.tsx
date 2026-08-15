@@ -14,6 +14,7 @@ import {
   type ProductTruthSnapshot,
 } from "@kryvio/core"
 import { AppModal } from "./overlays"
+import { bodyCompositionDateToIso } from "./body-composition-date"
 
 type BodyTruth = NonNullable<ProductTruthSnapshot["bodyComposition"]>
 
@@ -100,7 +101,7 @@ export function BodyCompositionPanel({ locale, snapshot, history = [], busy = fa
     event.preventDefault()
     if (!onSave || busy || typeof bodyFatPercent !== "number" || !Number.isFinite(bodyFatPercent)) return
     if (bodyCompositionValueWarnings(bodyFatPercent).length && !window.confirm(c.unusual)) return
-    void Promise.resolve(onSave({ bodyFatPercent, measuredAt: localDateToIso(measuredAt), source, deviceProvider: deviceProvider.trim() || null, note: note.trim() || null })).then(() => setEditing(false)).catch(() => undefined)
+    void Promise.resolve(onSave({ bodyFatPercent, measuredAt: bodyCompositionDateToIso(measuredAt), source, deviceProvider: deviceProvider.trim() || null, note: note.trim() || null })).then(() => setEditing(false)).catch(() => undefined)
   }
   const energy = snapshot.energyModel
   const observed = energy.observedExpenditure?.estimatedTdee ?? null
@@ -166,12 +167,6 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 function dateInput(value?: string | null) {
   const date = value ? new Date(value) : new Date()
   return localCalendarDate(Number.isFinite(date.getTime()) ? date : new Date())
-}
-
-function localDateToIso(value: string) {
-  const [year, month, day] = value.split("-").map(Number)
-  const date = new Date(year, Math.max(0, month - 1), day, 12, 0, 0, 0)
-  return Number.isFinite(date.getTime()) ? date.toISOString() : new Date().toISOString()
 }
 
 function localCalendarDate(date: Date) {

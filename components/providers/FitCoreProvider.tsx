@@ -163,8 +163,7 @@ function readPreferredLocale() {
   return readStoredLocale()
 }
 
-function localizedInitialState(): AppState {
-  const locale = readPreferredLocale()
+function localizedInitialState(locale: Settings["locale"] = readPreferredLocale()): AppState {
   const preview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "app"
   return {
     ...initialState,
@@ -1138,13 +1137,22 @@ export function FitCoreProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState("")
   const [sync, setSync] = useState<{ status: "idle" | "saving" | "saved" | "error"; message: string; lastSyncedAt: string }>({ status: "idle", message: "Bereit", lastSyncedAt: "" })
   const [planStatus, setPlanStatus] = useState<PlanStatus>("unknown")
-  const [state, setState] = useState<AppState>(() => localizedInitialState())
+  const [state, setState] = useState<AppState>(() => localizedInitialState("en"))
   const stateRef = useRef(state)
 
   const commitState = useCallback((next: AppState) => {
     stateRef.current = next
     setState(next)
   }, [])
+
+  useEffect(() => {
+    const preferredLocale = readPreferredLocale()
+    if (stateRef.current.settings.locale === preferredLocale) return
+    commitState({
+      ...stateRef.current,
+      settings: { ...stateRef.current.settings, locale: preferredLocale },
+    })
+  }, [commitState])
 
   const applyOptimisticSessionState = useCallback((currentSession: Session) => {
     const cachedPlan = readPlanStatusCache(currentSession.user.id)
