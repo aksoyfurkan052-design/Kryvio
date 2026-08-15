@@ -1,5 +1,15 @@
 # Kryvio Web Launch Documentation
 
+## Current staged Production review - 2026-08-15
+
+1. `PRODUCTION_TRAFFIC_PROMOTION_READINESS.md` - current no-promotion decision and exact next gate.
+2. `STAGED_PRODUCTION_DEPLOYMENT_RESULTS.md` - deployed candidate identity, smoke, logs, performance, and source-parity gap.
+3. `PRODUCTION_ENV_AUTH_CONFIGURATION_RESULTS.md` - Production environment and Auth configuration truth.
+4. `PRODUCTION_GOOGLE_OAUTH_E2E.md` - initial login, logout/Back, and failed staged re-login return.
+5. `PRODUCTION_ACCOUNT_GOLDEN_PATH.md` - synthetic account flows, passed steps, and blocked runtime fixes.
+
+The sequence below is historical foundation documentation and remains valid where it does not conflict with the current staged review.
+
 Current Web foundation sequence:
 
 1. `PUBLIC_LAUNCH_MASTER_AUDIT.md` - canonical current release truth.

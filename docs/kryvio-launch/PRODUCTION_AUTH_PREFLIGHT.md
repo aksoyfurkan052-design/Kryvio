@@ -1,5 +1,20 @@
 # Production Auth Preflight
 
+## Current result - 2026-08-15
+
+This section supersedes the historical preflight below.
+
+- Production Google provider and separate Production client: enabled and verified.
+- Site URL and narrow HTTPS redirect allowlist: configured; no localhost or wildcard.
+- Public UI: Google-only; email login, registration, recovery, and update-password controls fail closed.
+- Initial staged login/session/reload: PASS with one synthetic account.
+- Logout and browser Back protection: PASS.
+- Final re-login: FAIL because the requested staged callback fell back to the canonical Production root.
+- Custom SMTP: absent by design for this Google-only release posture.
+- Public traffic: blocked pending same-origin callback repeat on source-identical replacement staging.
+
+See `PRODUCTION_GOOGLE_OAUTH_E2E.md`.
+
 Status: source contract reviewed; owner-controlled Production provider verification remains open. No Auth configuration was changed.
 
 ## Source readiness

@@ -1,5 +1,18 @@
 # Owner Launch Actions Required
 
+## Current next actions - 2026-08-15
+
+1. Review and commit the Auth, hydration, Body Composition date, retry-copy, tests, and launch-documentation changes.
+2. Authorize one replacement staged Production deployment from that exact commit using `--skip-domain`; do not change the canonical alias.
+3. Confirm the exact replacement staged callback in Production Supabase Auth and repeat same-origin Google login/re-login.
+4. Repeat the non-destructive synthetic account golden path, including Body Composition save and zero hydration warnings.
+5. Complete professional legal/operator review and role-mailbox delivery/reply evidence.
+6. Assign monitoring/security escalation ownership and complete a disposable backup restore rehearsal.
+7. Separately authorize disposable Account Delete E2E if the public launch gate is to close.
+8. Only after all evidence passes, request a separate canonical traffic-promotion review.
+
+No current authorization permits another deployment, alias change, traffic promotion, billing activation, account deletion, migration, DNS change, or store action.
+
 Actions are intentionally ordered. Do not skip forward into billing/store activation while public data, legal or support gates are incomplete.
 
 ## Stage 1 - Public foundation

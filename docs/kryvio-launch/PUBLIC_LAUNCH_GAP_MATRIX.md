@@ -1,5 +1,21 @@
 # Public Launch Gap Matrix
 
+## Current delta - 2026-08-15
+
+| Area | Current result | Remaining gate |
+| --- | --- | --- |
+| Production environment | PASS | keep values owner-controlled and fail-closed |
+| Google Auth | PARTIAL PASS | staged re-login must return to the same staged origin |
+| Account golden path | PARTIAL PASS | retest local Body Composition and hydration fixes on replacement staging |
+| Source parity | FAIL | current staged candidate predates three local fixes |
+| Tests/builds | PASS | rerun after final commit and replacement staging |
+| Legal/operator/support | BLOCKED | professional review and mailbox ownership/delivery evidence |
+| Monitoring/backup | BLOCKED | owner, alerts, and restore rehearsal |
+| Account Delete | BLOCKED | separate destructive synthetic-account authorization |
+| Traffic promotion | BLOCKED | all gates above, then separate owner approval |
+
+The historical matrix below is retained for traceability.
+
 | Area | Source status | External/runtime gap | Required owner evidence | Launch effect |
 | --- | --- | --- | --- | --- |
 | Production schema | exact additive migration applied once; remote history, 22-table structure, RLS/grants/functions, data preservation and 7/7 index plans PASS | mutating A/B browser/runtime proof waits for Production Auth synthetic identities | configure Production Auth, then run the approved synthetic smoke matrix | runtime gate; schema no longer blocks |

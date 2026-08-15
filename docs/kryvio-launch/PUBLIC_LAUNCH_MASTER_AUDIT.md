@@ -1,5 +1,30 @@
 # Public Launch Master Audit
 
+## Current staged Production truth - 2026-08-15
+
+This section supersedes conflicting historical status lines below.
+
+| Gate | Current result |
+| --- | --- |
+| Source baseline | `main` at `f1102703a6234426eed71fd6e3233d5de2f437c7`; launch fixes remain uncommitted |
+| Tests | 212/212 files, 1,166/1,166 tests PASS |
+| Typecheck / ESLint | PASS / PASS |
+| Next Production / Preview | PASS / PASS; 63 static pages; 13 graph manifests each |
+| Production environment | PASS - critical matrix complete, Closed Beta, Google-only, billing disabled |
+| Initial staged Google login/session | PASS |
+| Logout / Back protection | PASS / PASS |
+| Final staged re-login | FAIL - redirected to canonical Production root |
+| Account golden path | PARTIAL PASS - profile, locale, Today, Nutrition, Recovery, Coach, Training smoke, Membership, Devices, export |
+| Body Composition | staged FAIL, local fix PASS by unit tests; replacement staging required |
+| Hydration | staged warning, local contract fix PASS; replacement staging required |
+| Runtime logs | latest 1,000 events: 0 5xx/errors/warnings/leak indicators |
+| Traffic promotion | NOT PERFORMED and NOT READY |
+| Production schema/billing/delete | unchanged / disabled / not executed |
+
+Current verdict: `PRODUCTION CONFIGURATION PASS - STAGED DEPLOYMENT REVIEW REMAINS`.
+
+See `STAGED_PRODUCTION_DEPLOYMENT_RESULTS.md`, `PRODUCTION_ACCOUNT_GOLDEN_PATH.md`, and `PRODUCTION_TRAFFIC_PROMOTION_READINESS.md`.
+
 Status date: 2026-08-13. This report describes the locally reviewed source candidate and read-only provider state. It is not a deployment approval, legal opinion, store submission, or claim that external owner gates are complete.
 
 ## Current Web launch foundation truth

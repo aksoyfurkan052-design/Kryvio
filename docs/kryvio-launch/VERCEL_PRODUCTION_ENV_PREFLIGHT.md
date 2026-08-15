@@ -1,5 +1,22 @@
 # Vercel Production Environment Preflight
 
+## Current result - 2026-08-15
+
+This section supersedes the historical 2026-08-13 preflight below.
+
+- Critical Production environment: 15/15 present and non-empty.
+- Target: Production, distinct from Preview.
+- Release mode: Closed Beta.
+- Auth mode: `google_only`.
+- Billing: disabled and fail-closed.
+- Production build: PASS, 63 static pages and 13 verified graph manifests.
+- Preview build: PASS, 63 static pages and 13 verified graph manifests.
+- Production graph: no QA/debug routes.
+- Canonical alias: unchanged; no traffic promotion.
+- Gate: replacement source-identical staging and same-origin OAuth return remain required.
+
+See `PRODUCTION_ENV_AUTH_CONFIGURATION_RESULTS.md` and `PRODUCTION_TRAFFIC_PROMOTION_READINESS.md`.
+
 Read-only inspection date: 2026-08-13. Variable names and scopes were inspected; no values are documented and no environment value was changed.
 
 ## Project and push behavior
